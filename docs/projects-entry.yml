@@ -1,0 +1,9 @@
+# Entrada para o projects.yml do site (#26). Colar tal qual depois do deploy.
+- slug: proposta-pdf
+  title: Proposta comercial em PDF
+  description: Formulário, preview A4 e PDF com capa tipográfica, em português e inglês, gerado em Node sem navegador.
+  stack: [Next.js 16, TypeScript, react-pdf, zod]
+  demo: https://proposta-pdf.edsondev.com.br
+  repo: https://github.com/edsoncantuaria/proposta-pdf
+  print: docs/screenshots/pdf-capa.png
+  status: v0.1.0
