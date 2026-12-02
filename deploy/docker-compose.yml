@@ -1,0 +1,36 @@
+# Uso na VPS: /opt/vitrines/proposta-pdf/ (compose + código). Não publica porta;
+# o cloudflared entra na rede externa vitrines-edge e aponta para proposta-pdf:3000.
+services:
+  proposta-pdf:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: proposta-pdf:0.1.0
+    container_name: proposta-pdf
+    restart: unless-stopped
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: "0.25"
+    pids_limit: 100
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /app/.next/cache:size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      NODE_OPTIONS: --max-old-space-size=128
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    networks: [vitrines-edge]
+
+networks:
+  vitrines-edge:
+    external: true

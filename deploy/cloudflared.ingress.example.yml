@@ -1,0 +1,5 @@
+# Trecho do config.yml do cloudflared existente (exemplo; não contém credenciais).
+ingress:
+  - hostname: proposta-pdf.edsondev.com.br
+    service: http://proposta-pdf:3000
+  - service: http_status:404
