@@ -139,7 +139,7 @@ Docker (imagem standalone, volume em `/data`, 192 MB): ver [deploy/README.md](de
 
 ```sh
 npm run lint && npm run typecheck && npm test   # 150 testes unitários e de integração
-npm run e2e                                      # compila e roda 87 testes Playwright (jornadas, axe, visual em 1440 e 390)
+npm run e2e                                      # compila e roda 85 testes Playwright (jornadas, axe, visual em 1440 e 390)
 npm run lighthouse                               # exige build
 ```
 

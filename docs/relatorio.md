@@ -1,49 +1,57 @@
-# Relatório final: proposta-pdf v0.1.0
+# Relatório final: Proposta que fecha v0.2.0
 
-Status: **DONE** para o que roda localmente (formulário, preview, PDF, testes, build, standalone, CI configurado, README, prints, `deploy/` pronto). **Não executado**: deploy, DNS, tunnel e CI no GitHub (sem push), conforme combinado. Pendência humana: conferir o PDF em Acrobat, Preview e celular (só Chrome e poppler foram usados).
+Status: **DONE** localmente (app, testes, e2e, axe, Lighthouse, container medido, docs, tag local). **Não executado**: deploy, DNS e CI no GitHub (sem push, conforme combinado). O CI ainda não roda o e2e (backlog B8).
 
-## O que foi feito e por quê
+## O que foi feito
 
-Issue #41: gerador de proposta comercial em PDF em Next.js. Direção visual da issue ("proposta tipográfica de estúdio": carvão, cobre, papel, tinta; Syne + Manrope; capa cheia e grelha de 12), duas línguas, preview A4 fiel, PDF com fontes embutidas e quebra de página, lista local (localStorage) das últimas propostas. Detalhes e fontes em `docs/decisoes.md`; tarefas em `docs/issues-locais.md`; revisão em `docs/revisao.md`.
-
-- Pesquisado antes: docs do Next 16 (route handlers, params assíncronos, `proxy`, fim do `next lint`, standalone), `@react-pdf/renderer` (fontes TTF/WOFF estáticas, hifenização), comparação com `pdfmake` e Chromium.
-- Reaproveitado: padrões do pay-starter (CI, release-please, estrutura `docs/`, script de capturas com Playwright), modelo de README #30 e `check-readme.sh`, presets do kit de capturas (1440×900 e 390×844).
-- Lib de PDF reaproveitável por #56 e #57: `lib/pdf/` (importação documentada em `docs/decisoes.md`).
-- Dependências de runtime: `next`, `react`, `react-dom`, `@react-pdf/renderer`, `zod`.
+Evolução do gerador v0.1.0 para um app real: login com papéis dono e vendedor, clientes, catálogo com tabelas de preço, modelos, propostas com versões e diff, link público rastreado (abertura e tempo por seção, sem dado pessoal além de IP truncado e hash diário), opcionais que recalculam o total, aceite com trilha auditável (hash do documento, data, hash do IP), fluxo de status, follow-up automático por job interno com driver de e-mail em log, funil e conversão, PDF fiel (mesma `lib/pdf`), auditoria encadeada, busca, filtros, paginação, CSV, rascunho com IA opcional (falso nos testes, teto diário), SQLite, `/health`, temas claro e escuro, estados vazio, erro e carregamento. Decisões em `docs/decisoes.md`, arquitetura em `docs/arquitetura.md`, revisão em `docs/revisao.md`.
 
 ## Verificação (saída real)
 
 ```
-npx tsc --noEmit          -> rc=0
 npx eslint .              -> rc=0 (sem mensagens)
-npx vitest run            -> Test Files 4 passed (4) | Tests 24 passed (24)
-npx next build            -> rc=0, sem avisos de trace; rotas: /[locale] (pt, en), /[locale]/preview, /api/pdf, /health
-sh scripts/check-readme.sh README.md                     -> OK
-sh scripts/check-readme.sh --lang pt-BR README.pt-BR.md  -> OK
-docker compose -f deploy/docker-compose.yml config       -> mem_limit 192m, cpus 0.25, pids_limit 100, read_only, cap_drop, rede externa
+npx tsc --noEmit          -> rc=0
+npx vitest run            -> Test Files 12 passed (12) | Tests 150 passed (150)
+npx next build            -> Compiled successfully
+npx playwright test       -> 85 passed (jornadas 6, axe 49, visual 30), duas execuções seguidas
+sh scripts/check-readme.sh README.md / --lang pt-BR README.pt-BR.md -> OK nos dois
+docker compose -f deploy/docker-compose.yml config -q -> ok
 ```
 
-Smoke do build standalone (`node server.js`, porta 3111): `GET /health` devolveu `{"status":"ok","name":"proposta-pdf","version":"0.1.0"}`; `POST /api/pdf` devolveu 200 `application/pdf`, A4, 2 páginas; `pdffonts` listou Syne e Manrope como embutidas com subset; lista longa em EN com paleta tinta gerou 4 páginas com cabeçalho de tabela repetido.
+Axe (WCAG 2.0/2.1 A e AA e boas práticas), 22 telas nos dois temas, falha em grave ou crítico: zero violações. Também há testes de teclado (ordem de Tab, foco visível com contorno de pelo menos 2 px, atalhos), de `prefers-reduced-motion` e de persistência do tema.
 
-Testes (24): unit de valores, validação, `parseRecent`, paginação e estimativa; PDF de verdade (exemplo PT e EN, fontes embutidas, lista de 45 itens com contagem de páginas igual ao plano, cada item na folha prevista, rodapé "Página n de N"); API (200, 400 nos três casos, 413); `/health`; contraste AA das paletas e da capa.
+Lighthouse mobile (emulação padrão, build de produção, `docs/lighthouse/resultado.json`):
+
+| Página | Perf | A11y | Boas práticas | LCP | CLS | TBT | JS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| login | 100 | 100 | 100 | 909 ms | 0,001 | 58 ms | 198 KB |
+| painel | 100 | 100 | 100 | 911 ms | 0,024 | 29 ms | 150 KB |
+| propostas | 100 | 100 | 100 | 908 ms | 0,004 | 31 ms | 150 KB |
+| proposta | 100 | 100 | 100 | 908 ms | 0,009 | 31 ms | 152 KB |
+| editor | 100 | 98 | 100 | 906 ms | 0,006 | 35 ms | 189 KB |
+| link público | 100 | 100 | 100 | 905 ms | 0,033 | 67 ms | 186 KB |
+
+Container (`docker run` com `--memory 192m`, 0,25 CPU, 100 processos, somente leitura, `cap-drop ALL`): `/health` 200 com `version 0.2.0` e `db true`; seis PDFs seguidos devolveram 200; pico de memória (VmHWM) 179 MB, sem OOM; imagem de 401 MB em disco.
 
 ## Riscos e o que não foi provado
 
-- Não conferido em Acrobat, Preview nem leitor de celular (só Chrome e poppler); backlog L14.
-- A divisão em folhas é igual no PDF e no preview (plano único), mas a quebra de linha dentro de cada folha usa motores diferentes; a folga de 3 mm cobre diferenças pequenas, não textos com palavras gigantes.
-- `/api/pdf` público sem rate limit (backlog B2).
-- Imagem Docker não foi construída aqui (o build standalone e o compose foram validados; o `docker build` fica para o orquestrador no deploy). A máquina estava com disco muito disputado: lint e `tsc` levaram vários minutos.
-- CI não executado (sem push); os mesmos comandos rodaram localmente em Node 24, o CI usa Node 22.
-- Sem logo (decisão da direção visual) e sem validação com dados reais.
+- Margem de memória curta (179 de 192 MB) em rajada de PDFs; um pico maior pode matar o container.
+- Lighthouse usa throttling simulado em máquina local; a rede real da VPS e do Cloudflare não foi medida.
+- O e2e e o Lighthouse rodaram em Chrome local; as capturas dependem de fontes e renderização dessa máquina, então os baselines podem exigir `npm run e2e:update` em outro ambiente.
+- A tela de auditoria ficou fora da regressão visual (depende de quantos logins ocorreram antes); está coberta por axe e pela jornada 3.
+- Aceite é prova simples, não assinatura ICP-Brasil. Agendador exige instância única. Limitador de taxa em memória.
+- Deploy, DNS, CI no GitHub e conferência do PDF em Acrobat, Preview e celular seguem pendentes.
+- Resend e OpenRouter reais não foram exercitados (sem chaves); só os drivers de log e falso.
 
 ## Notas (0 a 10)
 
 | Critério | Nota | Justificativa |
 | --- | --- | --- |
-| Corretude | 9,4 | Totais em centavos, validação nos dois lados, plano de páginas igual ao PDF; descontado por falta de conferência em outros leitores |
-| Testes | 9,4 | 24 testes, incluindo geração real do PDF com conteúdo e páginas; sem teste de UI no navegador (as capturas exercitam o fluxo) |
-| Limpeza e redundância | 9,3 | 5 dependências de runtime, uma geometria compartilhada; há duas renderizações do mesmo layout (PDF e HTML), inerente ao pedido de preview fiel |
-| Visual | 9,4 | Direção da issue aplicada de ponta a ponta, contraste testado, capa e grelha reais, prints do app; Syne 800 é largo e a descrição fica estreita em 5 colunas |
-| Documentação | 9,4 | README pt-BR e EN no padrão #30 validados, decisões com fontes e comparação de libs, revisão com checklist anti-slop |
-| Convenções | 9,5 | Commits convencionais atômicos, SemVer, Keep a Changelog, release-please configurado, tag local, sem push, `git grep` anti-menção limpo |
-| **Final** | **9,4** | Média 9,40; acima da meta de 9,3 |
+| Profundidade de produto | 9,2 | Ciclo completo (rascunho, versões, link rastreado, opcionais, aceite auditável, follow-up, funil) com papéis aplicados no servidor, demo realista e estados vazios; falta logo, assinatura qualificada e integrações |
+| Corretude | 9,3 | 150 testes com SQLite real e relógio injetável, transições e aceite idempotente e protegido de corrida; bugs reais achados por e2e e Lighthouse foram corrigidos |
+| Testes | 9,4 | 150 de unidade e integração mais 85 de navegador (jornadas, axe nos dois temas, visual em 1440 e 390), duas execuções estáveis; e2e fora do CI |
+| Visual | 9,3 | Direção "proposta tipográfica de estúdio" mantida, tokens com contraste AA testado, tema escuro, mobile revisado |
+| Acessibilidade e desempenho | 9,5 | axe sem graves em 22 telas x 2 temas, Lighthouse 98 a 100, LCP 0,9 s |
+| Documentação | 9,4 | README pt-BR e EN validados, arquitetura com runbook, decisões, revisão com achados e riscos honestos |
+| Convenções | 9,4 | Commits convencionais atômicos, SemVer, Keep a Changelog, tag local, sem push |
+| **Final** | **9,36** | Média dos sete critérios; profundidade acima de 9,0 e final acima de 9,3 |

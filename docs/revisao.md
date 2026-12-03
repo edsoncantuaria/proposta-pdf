@@ -44,7 +44,7 @@ Escopo: todos os commits de `chore: estrutura inicial` até `HEAD` (projeto novo
 
 # Revisão da v0.2.0
 
-Escopo: `git diff v0.1.0..HEAD` (117 arquivos). Método: leitura dos módulos de domínio e das rotas, lint, `tsc`, 150 testes, 87 testes Playwright, axe e Lighthouse em build de produção, e um container real com os limites do compose. Sem revisor automático externo.
+Escopo: `git diff v0.1.0..HEAD` (117 arquivos). Método: leitura dos módulos de domínio e das rotas, lint, `tsc`, 150 testes, 85 testes Playwright, axe e Lighthouse em build de produção, e um container real com os limites do compose. Sem revisor automático externo.
 
 | # | Gravidade | Achado | Resolução |
 | --- | --- | --- | --- |
@@ -59,4 +59,4 @@ Escopo: `git diff v0.1.0..HEAD` (117 arquivos). Método: leitura dos módulos de
 | 9 | baixa | `transform={(b)=>b}` inútil e prop `priceTableId` sem uso | removidos |
 | 10 | informativa | Pico de 179 MB de 192 MB sob PDFs em rajada | aceito e documentado em `docs/arquitetura.md`; margem curta |
 
-Checklist anti-slop com prints reais: `docs/screenshots/painel.png`, `painel-escuro.png`, `versoes-diff.png`, `publica-mobile.png` e os 32 baselines em `tests-e2e/__screenshots__/`. Sem gradiente roxo, sem emoji decorativo, sem lorem ipsum, sem segredo (`git grep` e `git log` rodados). Dados da demo são fictícios e a interface avisa.
+Checklist anti-slop com prints reais: `docs/screenshots/painel.png`, `painel-escuro.png`, `versoes-diff.png`, `publica-mobile.png` e os 30 baselines em `tests-e2e/__screenshots__/`. Sem gradiente roxo, sem emoji decorativo, sem lorem ipsum, sem segredo (`git grep` e `git log` rodados). Dados da demo são fictícios e a interface avisa.

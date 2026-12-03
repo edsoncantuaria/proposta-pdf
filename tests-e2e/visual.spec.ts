@@ -25,7 +25,6 @@ const SHOTS: Shot[] = [
   { name: "editor", path: "/painel/propostas/2/editar" },
   { name: "clientes", path: "/painel/clientes" },
   { name: "catalogo", path: "/painel/catalogo" },
-  { name: "auditoria", path: "/painel/auditoria" },
   { name: "publica-enviada", path: "", publicId: 3, dark: true },
   { name: "publica-aceita", path: "", publicId: 1 },
   { name: "publica-vencida", path: "", publicId: 4 },

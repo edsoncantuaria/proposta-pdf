@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 /**
  * Dois servidores de produção (next start) com bancos descartáveis e relógio fixo:
- *  - 3202: somente leitura (acessibilidade e regressão visual sobre o demo recém-semeado);
+ *  - 3202: acessibilidade (abrir links públicos registra visualizações);
+ *  - 3204: regressão visual, banco só dela para as capturas não dependerem da ordem dos arquivos;
  *  - 3203: jornadas que alteram dados.
  * Rode `npm run build` antes (o script `npm run e2e` já faz).
  */
@@ -25,9 +26,10 @@ export default defineConfig({
   timeout: 60_000,
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled" } },
   use: { channel: "chrome", locale: "pt-BR", timezoneId: "America/Sao_Paulo", reducedMotion: "reduce", trace: "off" },
-  webServer: [server(3202, "ro"), server(3203, "rw")],
+  webServer: [server(3202, "ro"), server(3203, "rw"), server(3204, "vis")],
   projects: [
-    { name: "leitura", testMatch: /(a11y|visual)\.spec\.ts/, use: { baseURL: "http://127.0.0.1:3202" } },
+    { name: "leitura", testMatch: /a11y\.spec\.ts/, use: { baseURL: "http://127.0.0.1:3202" } },
+    { name: "visual", testMatch: /visual\.spec\.ts/, use: { baseURL: "http://127.0.0.1:3204" } },
     { name: "jornadas", testMatch: /journeys\.spec\.ts/, use: { baseURL: "http://127.0.0.1:3203" } },
   ],
 });
