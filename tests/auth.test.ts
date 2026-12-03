@@ -48,6 +48,11 @@ describe("login e sessão", () => {
     expect((await login(u.email, PASSWORD, "3.3.3.3")).token).toBeTruthy();
   });
 
+  it("logins corretos repetidos nunca disparam o bloqueio", async () => {
+    const u = await makeUser("seller", "Rafael Teixeira");
+    for (let i = 0; i < 12; i++) expect((await login(u.email, PASSWORD, "5.5.5.5")).token).toBeTruthy();
+  });
+
   it("usuário inativo não entra e a sessão cai", async () => {
     const owner = await makeUser("owner", "Marina Prado");
     const u = await makeUser("seller", "Rafael Teixeira");
