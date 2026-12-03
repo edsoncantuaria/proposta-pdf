@@ -8,6 +8,7 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ### Added
 
+- Attach a PDF signed outside Brio (gov.br or ICP-Brasil certificate, PAdES). Brio checks the file is this version (the document code printed on it), that it was not changed after signing and that the signature matches the embedded certificate, then shows signer, issuer and date. Certificate chain and revocation are NOT checked: a link to the official ITI validator is next to it.
 - Currency per proposal (BRL or USD). English proposals default to USD, Portuguese to BRL; the choice is free and values are never converted. PDF, client link, lists, follow-up message and exports use it. Today and Results never add BRL to USD: one total per currency, and a currency switch in Results.
 - Optional authenticator (TOTP, RFC 6238): once on, sending and extending a proposal also require a 6-digit code (or a single-use recovery code). Secret encrypted at rest, codes not reusable, disabling needs password and code. Recorded in the signature method.
 - The editor lists exactly what is missing before sending (client, client email, issuer data, title, item names, quantity 0, phase and clause titles), focuses the field on click and flags items priced at 0 as a warning.

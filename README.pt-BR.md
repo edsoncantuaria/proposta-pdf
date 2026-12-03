@@ -38,6 +38,7 @@ Stack: Next.js 16 (App Router, TypeScript), SQLite via `node:sqlite`, `@react-pd
 
 - Rascunho por IA (opcional): descreva a proposta e receba um rascunho editável; modelo grátis do OpenRouter primeiro, DeepSeek barato de reserva. O texto vai ao provedor: não coloque segredo de cliente.
 - Autenticador (TOTP) opcional para enviar e assinar, com códigos de recuperação.
+- gov.br / ICP-Brasil opcional: assine o PDF fora do Brio e anexe; o Brio confere documento e integridade da assinatura e mostra o assinante (a cadeia do certificado quem confere é o validador do ITI).
 - Assinatura eletrônica: quem emite assina ao enviar (senha da conta); o cliente assina com nome, CPF/CNPJ e código de 6 dígitos por e-mail; registro com selo Ed25519 e página pública de verificação. Sem ICP-Brasil e sem carimbo de tempo de terceiro. Não é aconselhamento jurídico: peça a um advogado para revisar os modelos de cláusula.
 - Não é contrato, fatura, cobrança nem Pix.
 - Não dispara e-mail em massa: o produto não envia nada sozinho.

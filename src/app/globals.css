@@ -224,3 +224,10 @@ a.tab { display: inline-flex; align-items: center; text-decoration: none; color:
 .sign-panel .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .qr { width: 192px; height: 192px; background: #fff; border-radius: var(--r-md); padding: 6px; flex: none; }
 .codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; font-family: ui-monospace, monospace; font-size: 14px; padding: 12px; border: 1px dashed var(--input); border-radius: var(--r-md); background: var(--muted); }
+.ext .steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.ext .steps a, .ext a[target] { display: inline-flex; align-items: center; gap: 4px; color: var(--primary-text); font-weight: 700; }
+.ext-result { border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 7%, var(--card)); border-radius: var(--r-md); padding: 12px 14px; display: grid; gap: 8px; }
+.ext-result svg { color: var(--success); vertical-align: -3px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0; }
+.kv dt { color: var(--muted-foreground); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }

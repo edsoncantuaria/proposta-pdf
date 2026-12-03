@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { stepAt, hotp, base32Decode } from "../../src/lib/totp";
+import { signedPdf } from "../helpers/signedPdf";
 import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, tinyPng, signAsClient, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
 
 // As jornadas rodam uma vez (no projeto desktop); a aparência fica em visual.spec.ts, nos dois tamanhos.
@@ -329,4 +330,29 @@ test("13. autenticador: ativar, enviar exige o código, recuperação e desativa
   await page.getByLabel("Código do autenticador").fill(codes[0]);
   await page.getByRole("button", { name: "Desativar autenticador" }).last().click();
   await expect(page.getByText("Desligado").first()).toBeVisible();
+});
+
+test("14. PDF assinado no gov.br/ICP-Brasil: anexa, confere o assinante e recusa arquivo de outro documento", async ({ page }) => {
+  await signup(page);
+  await newProposalFromTemplate(page);
+  await addClientInEditor(page, "Cliente ICP", "icp@cliente.test");
+  await sendAndGetLink(page);
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  const hash = ((await (await page.request.get(`/api/proposals/${id}`)).json()) as { proposal: { latest: { docHash: string } } }).proposal.latest.docHash;
+  const file = page.locator("#ext-file");
+
+  await file.setInputFiles({ name: "outra.pdf", mimeType: "application/pdf", buffer: signedPdf("f".repeat(64)) });
+  await expect(page.locator("p.err")).toContainText("não é desta versão");
+
+  await file.setInputFiles({ name: "proposta-assinada.pdf", mimeType: "application/pdf", buffer: signedPdf(hash, { name: "ESTUDIO E2E:52998224725" }) });
+  const res = page.getByTestId("external-result");
+  await expect(res).toContainText("Assinatura conferida");
+  await expect(res).toContainText("ESTUDIO E2E:52998224725");
+  await page.reload();
+  await expect(page.getByTestId("external-result")).toContainText("proposta-assinada.pdf");
+  const dl = await page.request.get(`/api/proposals/${id}/signed-pdf`);
+  expect(dl.headers()["content-type"]).toContain("application/pdf");
+
+  await page.getByRole("button", { name: "Remover" }).click();
+  await expect(page.getByTestId("external-result")).toHaveCount(0);
 });

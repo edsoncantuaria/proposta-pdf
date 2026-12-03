@@ -52,13 +52,13 @@ export function expireDue(db: Db, workspaceId?: string): number {
   return rows.length;
 }
 
-function ownedProposal(db: Db, ws: string, id: string) {
+export function ownedProposal(db: Db, ws: string, id: string) {
   const p = db.prepare("SELECT * FROM proposals WHERE id=? AND workspace_id=?").get(id, ws) as { id: string; number: number; client_id: string | null; created_at: string } | undefined;
   if (!p) throw notFound();
   return p;
 }
 
-function latestRow(db: Db, proposalId: string): VersionRow {
+export function latestRow(db: Db, proposalId: string): VersionRow {
   return db.prepare("SELECT * FROM versions WHERE proposal_id=? ORDER BY version DESC LIMIT 1").get(proposalId) as VersionRow;
 }
 

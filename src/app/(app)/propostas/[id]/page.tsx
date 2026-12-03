@@ -4,6 +4,7 @@ import { requireSession, serverBase } from "@/lib/http";
 import { getProfile, listCatalog, listClients } from "@/lib/service/library";
 import { listSignatures } from "@/lib/service/signatures";
 import { totpEnabled } from "@/lib/service/totp";
+import { getExternalSignature } from "@/lib/service/external";
 import { AppError } from "@/lib/service/errors";
 import { getProposal, listComments, listEvents } from "@/lib/service/proposals";
 import { notFound } from "next/navigation";
@@ -30,6 +31,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       base={await serverBase()}
       signatures={listSignatures(db, proposal.latest.id)}
       totp={totpEnabled(db, s.userId)}
+      external={getExternalSignature(db, proposal.latest.id)}
     />
   );
 }

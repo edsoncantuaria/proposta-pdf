@@ -42,6 +42,7 @@ Stack: Next.js 16 (App Router, TypeScript), SQLite through `node:sqlite`, `@reac
 
 - AI draft (optional): describe the proposal and get an editable draft; free OpenRouter model first, DeepSeek as cheap fallback. Your text goes to the provider, so keep client secrets out.
 - Optional authenticator (TOTP) for sending and signing, with recovery codes.
+- Optional gov.br / ICP-Brasil: sign the PDF outside, attach it; Brio checks document and signature integrity and shows the signer (the ITI validator checks the certificate chain).
 - Electronic signature: issuer signs on sending (account password), client signs with name, CPF/CNPJ and an emailed 6-digit code; Ed25519-sealed record, public verification page. No ICP-Brasil, no trusted timestamp. Not legal advice: have a lawyer review the clause templates.
 - Not contracts, invoices, billing or payments.
 - Not bulk email: nothing is sent by the product itself.

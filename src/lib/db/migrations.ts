@@ -184,4 +184,19 @@ CREATE TABLE recovery_codes (
 CREATE INDEX idx_recovery_user ON recovery_codes(user_id);
 `,
   },
+  {
+    id: 5,
+    name: "pdf_assinado_externo",
+    sql: `
+CREATE TABLE external_signatures (
+  version_id TEXT PRIMARY KEY REFERENCES versions(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  pdf BLOB NOT NULL,
+  signatures TEXT NOT NULL,
+  uploaded_at TEXT NOT NULL
+);
+`,
+  },
 ];

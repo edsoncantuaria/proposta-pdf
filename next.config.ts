@@ -6,7 +6,7 @@ const config: NextConfig = {
   devIndicators: false,
   agentRules: false, // o next dev escreveria um AGENTS.md na raiz; este projeto não o versiona
   experimental: { agentUpgrade: false },
-  serverExternalPackages: ["@react-pdf/renderer", "nodemailer"],
+  serverExternalPackages: ["@react-pdf/renderer", "nodemailer", "pdfjs-dist"],
   async headers() {
     return [
       {
