@@ -42,7 +42,7 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
                 <li key={g.code} className="stack" style={{ gap: 2 }}>
                   <b>{g.role === "issuer" ? x.ver_role_issuer : x.ver_role_client}: {g.name}</b>
                   <span className="hint">{g.documentMasked} · {g.email}</span>
-                  <span className="hint num">{x.ver_signedAt} {dateFmt(L, g.signedAt, true)} · IP {g.ip} · {g.method === "codigo_por_email" ? x.pdf_method_client : x.pdf_method_issuer}</span>
+                  <span className="hint num">{x.ver_signedAt} {dateFmt(L, g.signedAt, true)} · IP {g.ip} · {g.method === "codigo_por_email" ? x.pdf_method_client : g.method === "conta_senha_e_autenticador" ? x.pdf_method_issuer_otp : x.pdf_method_issuer}</span>
                   <span className="hint">{g.sealValid ? x.ver_sealOk : x.ver_sealBad} · {x.ver_code}: {g.code}</span>
                 </li>
               ))}

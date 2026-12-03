@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { stepAt, hotp, base32Decode } from "../../src/lib/totp";
 import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, tinyPng, signAsClient, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
 
 // As jornadas rodam uma vez (no projeto desktop); a aparência fica em visual.spec.ts, nos dois tamanhos.
@@ -257,4 +258,68 @@ test("11. propostas paginadas e relatório com dados", async ({ page, request, b
   const csv = await page.request.get("/api/report?period=365");
   expect(csv.headers()["content-type"]).toContain("text/csv");
   void request;
+});
+
+test("12. campos faltando: o editor lista o que falta e leva ao campo; quantidade 0 não perde o rascunho", async ({ page }) => {
+  await signup(page);
+  await newProposalFromTemplate(page);
+  await page.getByLabel("Qtd. 1").fill("0");
+  await page.getByLabel("Item 1", { exact: true }).fill("");
+  await waitSaved(page); // rascunho incompleto salva do mesmo jeito
+  await page.getByRole("button", { name: "Enviar proposta" }).click();
+  const box = page.locator(".problems");
+  await expect(box).toContainText("Escolha o cliente");
+  await expect(box).toContainText("Item 1: falta o nome");
+  await expect(box).toContainText("Item 1: a quantidade precisa ser maior que 0");
+  await expect(page.getByLabel("Item 1", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await box.getByRole("button", { name: "Ir ao campo" }).first().click();
+  await expect(page.locator("#client")).toBeFocused();
+  await page.reload();
+  await expect(page.getByLabel("Qtd. 1")).toHaveValue("0");
+  // corrige tudo e a lista some
+  await addClientInEditor(page, "Cliente Completo", "completo@cliente.test");
+  await page.getByLabel("Item 1", { exact: true }).fill("Design das telas");
+  await page.getByLabel("Qtd. 1").fill("1");
+  await waitSaved(page);
+  await page.getByRole("button", { name: "Enviar proposta" }).click();
+  await expect(page.getByRole("heading", { name: "Assinar e enviar" })).toBeVisible(); // sem pendência: abre a confirmação
+});
+
+test("13. autenticador: ativar, enviar exige o código, recuperação e desativar", async ({ page }) => {
+  await signup(page);
+  await page.goto("/conta");
+  await page.locator("summary", { hasText: "Segurança" }).click();
+  await page.getByRole("button", { name: "Ativar autenticador" }).click();
+  const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
+  const at = (ms: number) => hotp(base32Decode(secret), stepAt(ms));
+  await page.getByLabel("Código de 6 dígitos").fill(at(Date.now()));
+  await page.getByRole("button", { name: "Confirmar e ativar" }).click();
+  await expect(page.getByTestId("recovery-codes")).toBeVisible();
+  const codes = (await page.getByTestId("recovery-codes").locator("span").allTextContents()).map((c) => c.trim());
+  expect(codes).toHaveLength(8);
+  await page.getByRole("button", { name: "Já guardei" }).click();
+  await expect(page.getByText("Autenticador ativo")).toBeVisible();
+
+  await newProposalFromTemplate(page);
+  await addClientInEditor(page, "Cliente OTP", "otp@cliente.test");
+  await waitSaved(page);
+  await page.getByRole("button", { name: "Enviar proposta" }).click();
+  await page.getByLabel("Sua senha").fill(PASSWORD);
+  await expect(page.getByRole("button", { name: "Assinar e enviar" })).toBeDisabled(); // falta o código
+  await page.getByLabel("Código do autenticador").fill("000000");
+  await page.getByRole("button", { name: "Assinar e enviar" }).click();
+  await expect(page.locator("p.err")).toContainText("Código do autenticador incorreto");
+  // o passo atual já foi usado na ativação: usa o próximo (a janela aceita 1 passo à frente)
+  await page.getByLabel("Código do autenticador").fill(at(Date.now() + 30_000));
+  await page.getByRole("button", { name: "Assinar e enviar" }).click();
+  await expect(page.getByTestId("public-link")).toBeVisible();
+
+  // recuperação: código de uso único para desativar
+  await page.goto("/conta");
+  await page.locator("summary", { hasText: "Segurança" }).click();
+  await page.getByRole("button", { name: "Desativar autenticador" }).first().click();
+  await page.getByLabel("Sua senha").fill(PASSWORD);
+  await page.getByLabel("Código do autenticador").fill(codes[0]);
+  await page.getByRole("button", { name: "Desativar autenticador" }).last().click();
+  await expect(page.getByText("Desligado").first()).toBeVisible();
 });

@@ -12,7 +12,7 @@ import { followUpMessage } from "@/lib/followup";
 import { dateFmt, errMessage, tr } from "@/lib/i18n";
 import { clausePresets, tx } from "@/lib/i18n-extra";
 import { tu } from "@/lib/i18n-ui";
-import { isTaxId } from "@/lib/br";
+import { proposalProblems } from "@/lib/validate";
 import type { SignatureView } from "@/lib/service/signatures";
 import type { Profile } from "@/lib/service/library";
 import { calculateData, formatMoney } from "@/lib/money";
@@ -34,11 +34,13 @@ type Props = {
   signatures: SignatureView[];
   /** Modo modelo: edita um modelo salvo (sem cliente, envio, histórico). */
   template?: { id: string; name: string };
+  /** O autenticador (TOTP) está ativo: enviar e prorrogar pedem o código. */
+  totp?: boolean;
 };
 
 const strip = (d: ProposalView["latest"]["data"]): ProposalData => { const { snapshot: _s, ...rest } = d; void _s; return rest; };
 
-export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template }: Props) {
+export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false }: Props) {
   const t = tr(locale);
   const x = tx(locale);
   const acceptance = signatures.find((g) => g.role === "client");
@@ -58,6 +60,9 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
   const [signing, setSigning] = useState<null | "send" | "extend">(null);
   const [pw, setPw] = useState("");
+  const [otp, setOtp] = useState("");
+  const [showProblems, setShowProblems] = useState(false);
+  const problemsRef = useRef<HTMLElement>(null);
   const [tplTitle, setTplTitle] = useState(template?.name ?? "");
   const first = useRef(true);
   const link = v.token ? `${base}/p/${v.token}` : "";
@@ -83,6 +88,9 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
 
   const calc = useMemo(() => calculateData(data), [data]);
   const client = clientList.find((c) => c.id === clientId);
+  const problems = useMemo(() => (template ? [] : proposalProblems(data, { clientId, clientEmail: clientList.find((c) => c.id === clientId)?.email ?? "", profile, locale })), [data, clientId, clientList, profile, locale, template]);
+  const errors = problems.filter((p) => p.level === "error");
+  const bad = (field: string) => showProblems && problems.some((p) => p.field === field && p.level === "error");
   const money = (c: number) => formatMoney(c, data.lang);
 
   const doc: DocProps = {
@@ -100,19 +108,29 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     finally { setBusy(false); }
   }
 
+  function focusField(field: string) {
+    const el = document.querySelector<HTMLElement>(`[data-field="${field}"]`) ?? (field === "items" ? document.getElementById("s-it") : null);
+    if (!el) return;
+    el.closest("details")?.setAttribute("open", "");
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!(el instanceof HTMLDetailsElement)) el.focus({ preventScroll: true });
+  }
   function askSend() {
-    if (!clientId) return setMsg(t.sendNeedsClient);
-    if (!client?.email) return setMsg(x.sendClientEmail);
-    if (data.items.filter((i) => !i.optional).length === 0) return setMsg(t.sendNeedsItems);
-    if (!profile.legalName.trim() || !isTaxId(profile.document)) return setMsg(x.sendProfile);
-    setMsg(""); setSigning("send");
+    setMsg("");
+    if (errors.length > 0) {
+      setShowProblems(true);
+      setTimeout(() => problemsRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+      return;
+    }
+    setShowProblems(false); setSigning("send");
   }
   async function confirmSign() {
     const password = pw;
     await act(async () => {
-      if (signing === "send") { await api(`/api/proposals/${proposal.id}`, "PUT", { data, clientId }); await api(`/api/proposals/${proposal.id}/send`, "POST", { password }); }
-      else await api(`/api/proposals/${proposal.id}/extend`, "POST", { password });
-    }, () => { setSigning(null); setPw(""); });
+      if (signing === "send") { await api(`/api/proposals/${proposal.id}`, "PUT", { data, clientId }); await api(`/api/proposals/${proposal.id}/send`, "POST", { password, otp: otp || undefined }); }
+      else await api(`/api/proposals/${proposal.id}/extend`, "POST", { password, otp: otp || undefined });
+    }, () => { setSigning(null); setPw(""); setOtp(""); });
   }
 
   async function download() {
@@ -153,14 +171,34 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
       </div>
       <div aria-live="polite">{msg && <p className="err" role="alert">{msg}</p>}</div>
 
+      {draft && !template && showProblems && (
+        <section className={`problems${errors.length === 0 ? " warn" : ""}`} ref={problemsRef} aria-labelledby="prb" tabIndex={-1}>
+          <h2 id="prb" style={{ fontSize: 15 }}>{errors.length > 0 ? tu(locale).probTitle(errors.length) : tu(locale).probOk}</h2>
+          {problems.length > 0 && <ul>
+            {problems.map((p, i) => (
+              <li key={i}>
+                <span>{p.level === "warning" ? "⚠ " : ""}{p.text}</span>
+                {p.field === "profile" ? <Link className="link" href="/conta" style={{ fontWeight: 700 }}>{tu(locale).probGo}</Link> : <button type="button" className="link" onClick={() => focusField(p.field)}>{tu(locale).probGo}</button>}
+              </li>
+            ))}
+          </ul>}
+        </section>
+      )}
+
       {signing && (
-        <section className="card stack" aria-labelledby="cfm" style={{ borderColor: "var(--ring)" }}>
+        <section className="card sign-panel" aria-labelledby="cfm" style={{ borderColor: "var(--ring)" }}>
           <h2 id="cfm">{signing === "send" ? x.sendTitle : x.extendTitle}</h2>
           <p className="muted">{x.sendHelp}</p>
-          <form className="row" onSubmit={(e) => { e.preventDefault(); confirmSign(); }}>
-            <div className="f" style={{ flex: 1, minWidth: 200 }}><label htmlFor="pw">{x.sendPassword}</label><input id="pw" type="password" className="in" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus /></div>
-            <button className="btn btn-primary" disabled={busy || !pw}>{x.sendConfirm}</button>
-            <button type="button" className="btn btn-ghost" onClick={() => { setSigning(null); setPw(""); }}>{t.cancel}</button>
+          {problems.some((p) => p.level === "warning") && <ul className="problems warn" style={{ margin: 0 }}>{problems.filter((p) => p.level === "warning").map((p, i) => <li key={i}>⚠ {p.text}</li>)}</ul>}
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); confirmSign(); }}>
+            <div className="fields">
+              <div className="f"><label htmlFor="pw">{x.sendPassword}</label><input id="pw" type="password" className="in" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus /></div>
+              {totp && <div className="f"><label htmlFor="otp">{tu(locale).otpLabel}</label><input id="otp" className="in num" inputMode="text" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} required maxLength={12} /><span className="hint">{tu(locale).otpHelp}</span></div>}
+            </div>
+            <div className="actions">
+              <button className="btn btn-primary" disabled={busy || !pw || (totp && !otp)}>{x.sendConfirm}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => { setSigning(null); setPw(""); setOtp(""); }}>{t.cancel}</button>
+            </div>
           </form>
         </section>
       )}
@@ -206,7 +244,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   <div className="f"><label htmlFor="tplname">{tu(locale).templateName}</label><input id="tplname" className="in" value={tplTitle} maxLength={120} onChange={(e) => setTplTitle(e.target.value)} /><span className="hint">{tu(locale).templateHint}</span></div>
                 ) : (<>
                 <div className="f"><label htmlFor="client">{t.chooseClient}</label>
-                  <select id="client" className="in" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                  <select id="client" data-field="client" aria-invalid={bad("client")} className="in" value={clientId} onChange={(e) => setClientId(e.target.value)}>
                     <option value="">{t.noClient}</option>
                     {clientList.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
                   </select></div>
@@ -214,7 +252,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   <div className="grid2">
                     <div className="f"><label htmlFor="nc-name">{t.name}</label><input id="nc-name" className="in" value={newClient.name} maxLength={160} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} /></div>
                     <div className="f"><label htmlFor="nc-email">{t.email}</label><input id="nc-email" type="email" className="in" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} /></div>
-                    <div className="row">
+                    <div className="row" style={{ gridColumn: "1 / -1" }}>
                       <button className="btn btn-sm btn-primary" disabled={!newClient.name.trim() || busy} onClick={() => act(async () => {
                         const c = await api<{ id: string; name: string; company: string; email: string; document: string }>("/api/clients", "POST", { name: newClient.name, email: newClient.email });
                         setClientList((l) => [...l, c]); setClientId(c.id); setNewClient(null);
@@ -224,7 +262,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   </div>
                 ) : <div className="row"><button className="btn btn-sm" onClick={() => setNewClient({ name: "", email: "" })}><Plus aria-hidden="true" />{t.newClient}</button></div>}
                 </>)}
-                <div className="f"><label htmlFor="title">{t.proposalTitle}</label><input id="title" className="in" value={data.title} maxLength={200} onChange={(e) => set("title", e.target.value)} /></div>
+                <div className="f"><label htmlFor="title">{t.proposalTitle}</label><input id="title" data-field="title" aria-invalid={bad("title")} className="in" value={data.title} maxLength={200} onChange={(e) => set("title", e.target.value)} /></div>
                 <div className="f"><label htmlFor="scope">{t.scope}</label><textarea id="scope" className="in" value={data.scope} maxLength={8000} onChange={(e) => set("scope", e.target.value)} /></div>
               </Acc>
 
@@ -248,7 +286,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 {data.phases.map((ph, i) => (
                   <div className="itemrow" key={i}>
                     <div className="row" style={{ flexWrap: "nowrap" }}>
-                      <input aria-label={`${x.phaseName} ${i + 1}`} className="in" style={{ flex: 1 }} placeholder={x.phaseName} value={ph.name} maxLength={160} onChange={(e) => set("phases", data.phases.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)))} />
+                      <input aria-label={`${x.phaseName} ${i + 1}`} data-field={`phases.${i}.name`} aria-invalid={bad(`phases.${i}.name`)} className="in" style={{ flex: 1 }} placeholder={x.phaseName} value={ph.name} maxLength={160} onChange={(e) => set("phases", data.phases.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)))} />
                       <input aria-label={`${x.phaseDuration} ${i + 1}`} className="in" style={{ width: 150 }} placeholder={x.phaseDuration} value={ph.duration} maxLength={60} onChange={(e) => set("phases", data.phases.map((q, j) => (j === i ? { ...q, duration: e.target.value } : q)))} />
                       <button className="btn btn-sm btn-ghost" aria-label={`${x.removePhase} ${i + 1}`} onClick={() => set("phases", data.phases.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
                     </div>
@@ -262,7 +300,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 {data.items.map((it, i) => (
                   <div className="itemrow" key={i} data-testid="item-row">
                     <div className="row" style={{ flexWrap: "nowrap" }}>
-                      <input aria-label={`${t.itemName} ${i + 1}`} className="in" style={{ flex: 1 }} value={it.name} maxLength={200} onChange={(e) => setItem(i, { name: e.target.value })} />
+                      <input aria-label={`${t.itemName} ${i + 1}`} data-field={`items.${i}.name`} aria-invalid={bad(`items.${i}.name`)} className="in" style={{ flex: 1 }} value={it.name} maxLength={200} onChange={(e) => setItem(i, { name: e.target.value })} />
                       <button className="btn btn-sm btn-ghost" aria-label={`${t.delete} ${it.name || i + 1}`} onClick={() => set("items", data.items.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
                     </div>
                     <input aria-label={`${t.description} ${i + 1}`} className="in" placeholder={t.description} value={it.description ?? ""} maxLength={1000} onChange={(e) => setItem(i, { description: e.target.value })} />
@@ -271,9 +309,9 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                       <label className="row" style={{ gap: 6, flexWrap: "nowrap", whiteSpace: "nowrap" }}><input type="checkbox" checked={!!it.optional} onChange={(e) => setItem(i, { optional: e.target.checked })} />{x.itemOptional}</label>
                     </div>
                     <div className="line" style={{ gridTemplateColumns: "72px 1fr 1.3fr" }}>
-                      <QtyInput qtyH={it.qtyH} label={`${t.quantity} ${i + 1}`} onChange={(q) => setItem(i, { qtyH: q })} />
+                      <QtyInput qtyH={it.qtyH} field={`items.${i}.qty`} invalid={bad(`items.${i}.qty`)} label={`${t.quantity} ${i + 1}`} onChange={(q) => setItem(i, { qtyH: q })} />
                       <input aria-label={`${t.unit} ${i + 1}`} className="in" placeholder={t.unit} value={it.unit ?? ""} maxLength={20} onChange={(e) => setItem(i, { unit: e.target.value })} />
-                      <MoneyInput cents={it.priceCents} label={`${t.price} ${i + 1}`} locale={locale} onChange={(c) => setItem(i, { priceCents: c })} />
+                      <MoneyInput cents={it.priceCents} field={`items.${i}.price`} label={`${t.price} ${i + 1}`} locale={locale} onChange={(c) => setItem(i, { priceCents: c })} />
                     </div>
                     <div className="hint num" style={{ textAlign: "right" }}>{money(calc.lines[i]?.totalCents ?? 0)}</div>
                   </div>
@@ -336,7 +374,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 {data.clauses.map((cl, i) => (
                   <div className="itemrow" key={i}>
                     <div className="row" style={{ flexWrap: "nowrap" }}>
-                      <input aria-label={`${x.clauseTitle} ${i + 1}`} className="in" style={{ flex: 1 }} placeholder={x.clauseTitle} value={cl.title} maxLength={160} onChange={(e) => set("clauses", data.clauses.map((q, j) => (j === i ? { ...q, title: e.target.value } : q)))} />
+                      <input aria-label={`${x.clauseTitle} ${i + 1}`} data-field={`clauses.${i}.title`} aria-invalid={bad(`clauses.${i}.title`)} className="in" style={{ flex: 1 }} placeholder={x.clauseTitle} value={cl.title} maxLength={160} onChange={(e) => set("clauses", data.clauses.map((q, j) => (j === i ? { ...q, title: e.target.value } : q)))} />
                       <button className="btn btn-sm btn-ghost" aria-label={`${x.removeClause} ${i + 1}`} onClick={() => set("clauses", data.clauses.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
                     </div>
                     <textarea aria-label={`${x.clauseBody} ${i + 1}`} className="in" value={cl.body} maxLength={4000} onChange={(e) => set("clauses", data.clauses.map((q, j) => (j === i ? { ...q, body: e.target.value } : q)))} />

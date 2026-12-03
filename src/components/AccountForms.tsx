@@ -7,6 +7,7 @@ import { errMessage, tr } from "@/lib/i18n";
 import { tx } from "@/lib/i18n-extra";
 import { tu } from "@/lib/i18n-ui";
 import { Acc } from "./Acc";
+import { TotpSetup } from "./TotpSetup";
 import type { Profile } from "@/lib/service/library";
 import type { Locale } from "@/lib/types";
 
@@ -14,7 +15,7 @@ function setThemeCookie(v: string) {
   document.cookie = `brio_theme=${v}; path=/; max-age=31536000; samesite=lax`;
 }
 
-export function AccountForms({ locale, name, issuerEmail, email, theme, profile, mailOk }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark"; profile: Profile; mailOk: boolean }) {
+export function AccountForms({ locale, name, issuerEmail, email, theme, profile, mailOk, totp }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark"; profile: Profile; mailOk: boolean; totp: { enabled: boolean; recoveryLeft: number } }) {
   const t = tr(locale);
   const x = tx(locale);
   const u = tu(locale);
@@ -140,6 +141,10 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
           <div aria-live="polite">{msg && <span className="ok-msg">{msg}</span>}{err && <span className="err" role="alert">{err}</span>}</div>
         </div>
       </form>
+
+      <Acc id="security" title={u.secSecurity} hint={totp.enabled ? "✓" : u.totpOff}>
+        <TotpSetup locale={locale} enabled={totp.enabled} recoveryLeft={totp.recoveryLeft} />
+      </Acc>
 
       <Acc id="theme" title={t.theme}>
         <div className="seg" role="group" aria-label={t.theme} style={{ justifySelf: "start" }}>

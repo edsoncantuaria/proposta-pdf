@@ -168,4 +168,20 @@ CREATE INDEX idx_challenges_version ON signature_challenges(version_id, created_
     name: "logo_da_loja",
     sql: `ALTER TABLE workspaces ADD COLUMN logo TEXT NOT NULL DEFAULT '';`,
   },
+  {
+    id: 4,
+    name: "autenticador_totp",
+    sql: `
+ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE recovery_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  used_at TEXT
+);
+CREATE INDEX idx_recovery_user ON recovery_codes(user_id);
+`,
+  },
 ];

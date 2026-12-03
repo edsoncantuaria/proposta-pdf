@@ -68,6 +68,24 @@ describe("ciclo da proposta", () => {
   });
 });
 
+describe("rascunho aceita campo incompleto; enviar exige tudo", () => {
+  it("salva nome vazio e quantidade 0 sem perder o que foi digitado", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    const p = mkProposal(db, ws);
+    const data = sampleData({ title: "", items: [{ name: "", description: "", unit: "", group: "", optional: false, qtyH: 0, priceCents: 0 }] });
+    const saved = P.updateDraft(db, ws, p.id, { data });
+    expect(saved.latest.data.items[0].qtyH).toBe(0);
+    expect(saved.latest.data.title).toBe("");
+  });
+  it("enviar com campo em branco falha com fields_missing e não trava a versão", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    const p = mkProposal(db, ws);
+    P.updateDraft(db, ws, p.id, { data: sampleData({ items: [{ name: "Ok", description: "", unit: "", group: "", optional: false, qtyH: 100, priceCents: 100 }, { name: "", description: "", unit: "", group: "", optional: false, qtyH: 100, priceCents: 0 }] }), clientId: p.client!.id });
+    expect(code(() => sendAs(db, ws, p.id))).toBe("fields_missing");
+    expect(P.getProposal(db, ws, p.id).latest.status).toBe("rascunho");
+  });
+});
+
 describe("link público", () => {
   const setup = () => {
     const db = mkDb(); const { ws } = mkAccount(db);

@@ -8,6 +8,8 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ### Added
 
+- Optional authenticator (TOTP, RFC 6238): once on, sending and extending a proposal also require a 6-digit code (or a single-use recovery code). Secret encrypted at rest, codes not reusable, disabling needs password and code. Recorded in the signature method.
+- The editor lists exactly what is missing before sending (client, client email, issuer data, title, item names, quantity 0, phase and clause titles), focuses the field on click and flags items priced at 0 as a warning.
 - "Create with AI": describe the proposal in a prompt and get an editable draft. OpenRouter, free model first, cheap DeepSeek as fallback; optional (`BRIO_AI_KEY`). Output is validated and never executed; prices the user did not state stay blank.
 - Store logo (PNG/JPG, checked by bytes) on the PDF cover, client link and menu; frozen in the sent version.
 - Templates can be created (blank or from the sample) and edited.
@@ -15,6 +17,8 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ### Changed
 
+- Drafts always save, even with an empty item name or quantity 0; the strict check now happens when sending (`fields_missing`).
+- Sending and extending are rate limited; the sign panel no longer misaligns fields and buttons.
 - Proposals, clients, catalog and templates are paginated and searched in SQL (20 per page).
 - Full-width layout, compact form fields, collapsible editor and account sections, catalog and clients as tables.
 

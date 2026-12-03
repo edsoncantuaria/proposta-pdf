@@ -8,6 +8,7 @@ import { badRequest, conflict, AppError } from "./errors";
 
 export type Role = "issuer" | "client";
 export const METHOD_ISSUER = "conta_e_senha";
+export const METHOD_ISSUER_TOTP = "conta_senha_e_autenticador";
 export const METHOD_CLIENT = "codigo_por_email";
 
 const B32 = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

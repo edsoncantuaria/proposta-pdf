@@ -146,7 +146,7 @@ export function ProposalDocument(p: DocProps) {
         {g ? (
           <View style={{ marginTop: 6 }}>
             <Text style={s.mono}>{x.pdf_signedAt} {dateFmt(L, g.signedAt, true)}</Text>
-            <Text style={s.mono}>{g.email} · {g.method === "codigo_por_email" ? x.pdf_method_client : x.pdf_method_issuer}</Text>
+            <Text style={s.mono}>{g.email} · {g.method === "codigo_por_email" ? x.pdf_method_client : g.method === "conta_senha_e_autenticador" ? x.pdf_method_issuer_otp : x.pdf_method_issuer}</Text>
             <Text style={s.mono}>{x.pdf_ip} {g.ip}</Text>
             <Text style={s.mono}>{x.pdf_code}: {g.code}</Text>
           </View>

@@ -4,11 +4,12 @@ import { addDays, nowIso } from "@/lib/clock";
 import { canonical, newId, newToken, sha256 } from "@/lib/crypto";
 import { calculateData } from "@/lib/money";
 import { assertTransition, canTransition, isOpen, TransitionError, type Status } from "@/lib/status";
-import { emptyData, proposalDataSchema, type ProposalData, type Snapshot, type StoredData, type VersionRow, type Locale } from "@/lib/types";
+import { draftDataSchema, emptyData, proposalDataSchema, type ProposalData, type Snapshot, type StoredData, type VersionRow, type Locale } from "@/lib/types";
 import { AppError, badRequest, conflict, notFound } from "./errors";
 import { isTaxId } from "@/lib/br";
 import { verifyPassword } from "./auth";
-import { consumeChallenge, listSignatures, recordSignature, requestClientCode, METHOD_CLIENT, METHOD_ISSUER } from "./signatures";
+import { requireOtp } from "./totp";
+import { consumeChallenge, listSignatures, recordSignature, requestClientCode, METHOD_CLIENT, METHOD_ISSUER, METHOD_ISSUER_TOTP } from "./signatures";
 
 export type VersionView = {
   id: string; version: number; status: Status; data: StoredData; totalCents: number; token: string | null; docHash: string | null;
@@ -65,7 +66,7 @@ export function createProposal(db: Db, ws: string, input: { clientId?: string | 
   return tx(db, () => {
     if (input.clientId) assertClient(db, ws, input.clientId);
     const data = input.data ?? emptyData(input.locale);
-    const parsed = proposalDataSchema.parse(data);
+    const parsed = draftDataSchema.parse(data);
     const at = nowIso();
     const seq = (db.prepare("UPDATE workspaces SET proposal_seq = proposal_seq + 1 WHERE id=? RETURNING proposal_seq").get(ws) as { proposal_seq: number }).proposal_seq;
     const pid = newId();
@@ -157,7 +158,7 @@ export function updateDraft(db: Db, ws: string, id: string, input: { data: Propo
     ownedProposal(db, ws, id);
     const v = latestRow(db, id);
     if (v.status !== "rascunho") throw conflict("version_locked", "A versão enviada não pode ser editada; abra uma nova versão.");
-    const parsed = proposalDataSchema.parse(input.data);
+    const parsed = draftDataSchema.parse(input.data);
     if (input.clientId !== undefined) {
       if (input.clientId) assertClient(db, ws, input.clientId);
       db.prepare("UPDATE proposals SET client_id=? WHERE id=?").run(input.clientId, id);
@@ -175,7 +176,7 @@ export function docHash(number: number, version: number, data: StoredData): stri
  * Envia a versão: a pessoa dona da conta a assina (confirmando a senha) e o link do cliente é gerado.
  * A assinatura do emissor cobre o hash do documento exatamente como ele sai daqui.
  */
-export function sendVersion(db: Db, ws: string, id: string, auth: { userId: string; password: string; ip: string; userAgent: string }): ProposalView {
+export function sendVersion(db: Db, ws: string, id: string, auth: { userId: string; password: string; otp?: string; ip: string; userAgent: string }): ProposalView {
   return tx(db, () => {
     const p = ownedProposal(db, ws, id);
     const v = latestRow(db, id);
@@ -189,19 +190,21 @@ export function sendVersion(db: Db, ws: string, id: string, auth: { userId: stri
     const data = JSON.parse(v.data) as StoredData;
     if (!p.client_id) throw badRequest("client_required");
     if (data.items.filter((i) => !i.optional).length === 0) throw badRequest("items_required");
+    if (!proposalDataSchema.safeParse({ ...data, snapshot: undefined }).success) throw badRequest("fields_missing");
     const client = db.prepare("SELECT name, company, email, document FROM clients WHERE id=?").get(p.client_id) as NonNullable<Snapshot["client"]> & { document: string };
     if (!client.email) throw badRequest("client_email_required");
     const w = db.prepare("SELECT name, issuer_email AS email, legal_name AS legalName, document, phone, website, address, about, logo FROM workspaces WHERE id=?").get(ws) as NonNullable<Snapshot["issuer"]> & { legalName: string; document: string };
     if (!w.legalName.trim() || !isTaxId(w.document)) throw badRequest("issuer_incomplete");
     const user = db.prepare("SELECT email, password_hash FROM users WHERE id=? AND workspace_id=?").get(auth.userId, ws) as { email: string; password_hash: string } | undefined;
     if (!user || !verifyPassword(auth.password, user.password_hash)) throw new AppError(403, "password_wrong");
+    const usedOtp = requireOtp(db, auth.userId, auth.otp);
     data.snapshot = { client, issuer: w };
     const at = nowIso();
     const hash = docHash(p.number, v.version, data);
     db.prepare("UPDATE versions SET status='enviada', data=?, token=?, doc_hash=?, sent_at=?, expires_at=?, updated_at=? WHERE id=?").run(
       JSON.stringify(data), newToken(), hash, at, addDays(at, data.validityDays), at, v.id,
     );
-    recordSignature(db, { versionId: v.id, role: "issuer", name: w.legalName, document: w.document, email: user.email, method: METHOD_ISSUER, ip: auth.ip, userAgent: auth.userAgent, docHash: hash, proposalNumber: p.number, version: v.version });
+    recordSignature(db, { versionId: v.id, role: "issuer", name: w.legalName, document: w.document, email: user.email, method: usedOtp ? METHOD_ISSUER_TOTP : METHOD_ISSUER, ip: auth.ip, userAgent: auth.userAgent, docHash: hash, proposalNumber: p.number, version: v.version });
     logEvent(db, id, v.id, "sent", { validityDays: data.validityDays });
     logEvent(db, id, v.id, "signed_issuer");
     return getProposal(db, ws, id);
@@ -226,7 +229,7 @@ export function newVersion(db: Db, ws: string, id: string): ProposalView {
 }
 
 /** Prorrogar: proposta expirada vira nova versão já enviada, com nova validade. */
-export function extendValidity(db: Db, ws: string, id: string, days: number | undefined, auth: { userId: string; password: string; ip: string; userAgent: string }): ProposalView {
+export function extendValidity(db: Db, ws: string, id: string, days: number | undefined, auth: { userId: string; password: string; otp?: string; ip: string; userAgent: string }): ProposalView {
   return tx(db, () => {
     ownedProposal(db, ws, id);
     expireDue(db, ws);
