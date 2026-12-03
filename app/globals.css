@@ -1,4 +1,5 @@
-/* Tokens da direção "proposta tipográfica de estúdio": carvão, cobre, papel, tinta; Syne + Manrope. */
+/* Base e componentes. Os tokens ficam em tokens.css (única fonte). */
+@import "./tokens.css";
 
 @font-face { font-family: "Syne"; font-weight: 600; font-display: swap; src: url("/fonts/syne-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Syne"; font-weight: 700; font-display: swap; src: url("/fonts/syne-latin-700-normal.woff2") format("woff2"); }
@@ -7,39 +8,6 @@
 @font-face { font-family: "Manrope"; font-weight: 500; font-display: swap; src: url("/fonts/manrope-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("/fonts/manrope-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("/fonts/manrope-latin-700-normal.woff2") format("woff2"); }
-
-:root {
-  --bg: #f4efe6;
-  --fg: #1b1916;
-  --muted: #5c564e;
-  --rule: #d6cfc2;
-  --accent: #8f5524;
-  --copper: #b87333;
-  --btn: #242220;
-  --on-btn: #f4efe6;
-  --field: #faf7f1;
-  --danger: #a3261f;
-  --radius: 0;
-  --sans: "Manrope", system-ui, sans-serif;
-  --display: "Syne", "Manrope", sans-serif;
-  --mono: "Manrope", system-ui, sans-serif;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #242220;
-    --fg: #f4efe6;
-    --muted: #a8a196;
-    --rule: #3d3a36;
-    --accent: #d39a62;
-    --btn: #f4efe6;
-    --on-btn: #1b1916;
-    --field: #1b1916;
-    --danger: #f08a82;
-    color-scheme: dark;
-  }
-}
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -88,7 +56,7 @@ legend { padding: 0 .75rem 0 0; font: 700 1.125rem var(--display); }
 .hint { color: var(--muted); font-size: .8125rem; }
 input, select, textarea {
   width: 100%; font: 400 1rem/1.4 var(--sans); color: var(--fg); background: var(--field);
-  border: 1px solid var(--rule); border-radius: var(--radius); padding: .55rem .65rem; min-height: 2.5rem;
+  border: 1px solid var(--field-border); border-radius: var(--radius); padding: .55rem .65rem; min-height: 2.5rem;
 }
 input[type="number"] { font-family: var(--mono); font-size: .9375rem; }
 textarea { resize: vertical; min-height: 5.5rem; }
@@ -103,7 +71,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 
 .btn {
   font: 600 .9375rem var(--sans); border-radius: var(--radius); padding: .6rem 1rem; min-height: 2.5rem;
-  border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer;
+  border: 1px solid var(--field-border); background: transparent; color: var(--fg); cursor: pointer;
 }
 .btn:hover { border-color: var(--fg); }
 .btn[disabled] { opacity: .6; cursor: progress; }
@@ -141,5 +109,5 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .pv-cap { font: 400 .8125rem var(--mono); color: var(--muted); margin: .4rem 0 0; text-align: center; }
 .empty { max-width: 34rem; padding: 3rem 0; }
 
-@media (prefers-reduced-motion: no-preference) { .btn { transition: border-color .12s, color .12s; } }
+@media (prefers-reduced-motion: no-preference) { .btn { transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); } }
 @media print { .top, .foot, .pv-head, .pv-cap { display: none; } }

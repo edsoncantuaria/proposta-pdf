@@ -1,0 +1,82 @@
+/*
+ * Design tokens: única fonte de cor, tipo, espaço, raio, sombra e movimento.
+ * Direção "proposta tipográfica de estúdio": carvão, cobre, papel, tinta; Syne + Manrope.
+ * O tema vem de [data-theme] (definido antes da pintura por um script curto, ver lib/theme.ts).
+ * tests/tokens.test.ts mede o contraste AA dos pares abaixo nos dois temas.
+ */
+:root {
+  /* cor: superfícies e texto */
+  --bg: #f4efe6;
+  --surface: #faf7f1;
+  --sunken: #ece6da;
+  --fg: #1b1916;
+  --muted: #5c564e;
+  --rule: #d6cfc2;
+  --field: #fffdf9;
+  --field-border: #857e72;
+  /* cor: marca e ação */
+  --accent: #8f5524;
+  --copper: #b87333;
+  --btn: #242220;
+  --on-btn: #f4efe6;
+  /* cor: estado */
+  --danger: #a3261f;
+  --ok: #1f6b3a;
+  /* cor: chips de status (texto + fundo, par AA) */
+  --st-rascunho-fg: #4f4a43; --st-rascunho-bg: #e9e3d6;
+  --st-enviada-fg: #1d4a74; --st-enviada-bg: #dbe8f3;
+  --st-vista-fg: #664500; --st-vista-bg: #f3e4bf;
+  --st-aceita-fg: #1c5a31; --st-aceita-bg: #d6eadb;
+  --st-recusada-fg: #8a211b; --st-recusada-bg: #f2d8d5;
+  --st-expirada-fg: #45413b; --st-expirada-bg: #e2ddd3;
+  /* tipo */
+  --sans: "Manrope", system-ui, sans-serif;
+  --display: "Syne", "Manrope", sans-serif;
+  --mono: "Manrope", system-ui, sans-serif;
+  --fs-xs: .75rem;
+  --fs-sm: .875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: clamp(1.75rem, 4vw, 2.5rem);
+  /* espaço (escala de 4 px) */
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4rem;
+  /* forma */
+  --radius: 0;
+  --radius-chip: 2px;
+  --shadow-pop: 0 6px 24px rgb(0 0 0 / .14);
+  /* movimento: só com função, 120 a 240 ms, sem bounce */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #201e1c;
+  --surface: #2a2825;
+  --sunken: #191715;
+  --fg: #f4efe6;
+  --muted: #aaa398;
+  --rule: #3f3b36;
+  --field: #181614;
+  --field-border: #8d8679;
+  --accent: #d9a068;
+  --copper: #c98a4e;
+  --btn: #f4efe6;
+  --on-btn: #1b1916;
+  --danger: #f4958d;
+  --ok: #86d29a;
+  --st-rascunho-fg: #cdc6b9; --st-rascunho-bg: #38352f;
+  --st-enviada-fg: #a2c8ec; --st-enviada-bg: #1f3447;
+  --st-vista-fg: #ebcd7c; --st-vista-bg: #473811;
+  --st-aceita-fg: #94d6a5; --st-aceita-bg: #1d3a27;
+  --st-recusada-fg: #f4a8a1; --st-recusada-bg: #482220;
+  --st-expirada-fg: #c2bcb0; --st-expirada-bg: #393631;
+  --shadow-pop: 0 6px 24px rgb(0 0 0 / .5);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}

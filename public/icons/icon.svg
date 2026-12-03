@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Proposta que fecha">
+  <rect width="512" height="512" fill="#242220"/>
+  <path d="M144 88h168l72 72v264H144z" fill="#f4efe6"/>
+  <path d="M312 88v72h72z" fill="#d6cfc2"/>
+  <rect x="184" y="212" width="144" height="14" fill="#242220"/>
+  <rect x="184" y="252" width="176" height="14" fill="#242220" opacity=".55"/>
+  <rect x="184" y="292" width="120" height="14" fill="#242220" opacity=".55"/>
+  <path d="M184 366l40 40 96-96" fill="none" stroke="#b87333" stroke-width="26" stroke-linecap="square"/>
+</svg>
