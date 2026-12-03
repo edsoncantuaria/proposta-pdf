@@ -1,38 +1,49 @@
-# Identidade proposta: Firma (para aprovação)
+# Identidade proposta: Pronto (para aprovação)
 
-## Nome
+## Nome (regra B7: nome que funciona em PT e EN)
 
-**Firma.** Pedido do Edson: nome que sirva para PT e EN, já que o produto é bilíngue.
+O produto é bilíngue, então o nome precisa funcionar nos dois idiomas. O nome de trabalho original, **"Fechou"**, é gíria só do português: sem sentido e sem boa pronúncia para quem lê em inglês (e ainda colide com o app Fechou, `fechou.pro`, de orçamento de obra). Foi trocado, e a primeira troca (**"Firma"**) também foi reprovada na checagem de disponibilidade, abaixo.
 
-- **PT:** "firma" é assinatura ("reconhecer firma") e "firmar" é fechar um acordo. É também empresa, o que combina com freelancer e escritório pequeno.
-- **EN:** soa como *firm*: oferta firme, "firm up a deal", e *firm* como escritório. Não é uma palavra inglesa, mas se lê e se pronuncia sem esforço.
-- Também funciona em ES, IT e DE (em alemão *Firma* é empresa), o que não atrapalha um produto que pode crescer.
-- Encaixa na logo: o **f** do símbolo é o de *firma*, assentado na linha de assinatura.
-- Tom: curto, sério, sem piada. O verbo "Fecha." continua sendo o 4º passo da jornada; o nome não precisa repetir o verbo.
+### Candidatos avaliados (busca e checagens de 2026-12-03)
 
-**Substitui "Fechou".** A busca de 2026-12-03 achou um produto chamado Fechou (`fechou.pro`, B2B Stack), aplicativo de orçamento para profissional de serviço; por isso e por ser só português, o nome foi trocado. "Pacto" foi descartado: já existe app de condomínio e de proteção veicular com esse nome.
+| Nome | Em português | Em inglês | Pronúncia | Disponibilidade | Veredito |
+|---|---|---|---|---|---|
+| **Pronto** | "pronto": pronto, terminado; "Pronto." = feito | "pronto": sem demora, já (advérbio informal; Merriam-Webster, Oxford e Britannica; vem do espanhol) | PT *PRÔN-tu*, EN *PRON-toh*: próximas | Repo `edsoncantuaria/pronto` livre; `pronto.edsondev.com.br` sem registro DNS; busca **não achou produto de proposta**, mas há vários "Pronto" em outros ramos (POS, chat corporativo, serviços domésticos) | **Recomendado** |
+| **Brio** | "brio": vigor, dignidade, amor-próprio (Dicio) | "brio": vigor, vivacidade ("with brio"; Merriam-Webster, Dictionary.com) | PT *BRI-u*, EN *BREE-oh*: próximas | Repo e subdomínio livres; busca não achou produto de proposta | Viável. Mesma palavra e sentido positivo nos dois, mas **sem ligação com proposta**; existe o carro Honda Brio `[LIKELY]`, não verifiquei |
+| **Pacto** | "pacto": acordo | não é palavra inglesa, mas lê-se como *pact* | PT *PAC-tu*, EN *PAK-toh* | Repo e subdomínio livres; já existem apps "Pacto" de condomínio e de proteção veicular; nenhum de proposta | Viável. Sentido ótimo (acordo), porém formal e com leve ar de "pacto com o diabo" no inglês |
+| ~~Firma~~ | assinatura, empresa | *firm* (não é a palavra "firma") | ok | **Reprovado.** Existe o **Firma.dev** (API de assinatura eletrônica, EUA) e o "Firma Digital" (app do Bitrix24); em espanhol, "firma digital" é e-sign genérico. Colisão direta e promete assinatura avançada, que o produto não faz | Descartado |
+| ~~Propoz~~ | soa como "propõe" | soa como *propose* | ok | **Reprovado.** Existe o **Propoze** (gestão de propostas para freelancers, BetaList e Product Hunt) | Descartado |
+| ~~Forma~~ | forma | *form*, "pro forma" | ok | **Reprovado.** Existe o **Forma** (proposta-ao-pagamento para freelancer, Product Hunt) | Descartado |
+| ~~Aprove~~ | "aprove" (imperativo de aprovar) | parece "approve" digitado errado | pronúncia diverge (*a-PRO-vi* x *uh-PROOV*) | Apps de aprovação e de rastreamento com o mesmo nome | Descartado |
 
-> **Limites da checagem de nome.** A busca por "Firma" (proposta, freelancer, assinatura, Brasil) **não achou** produto de proposta com esse nome, mas a busca é fraca, a palavra é genérica e há muitas empresas com "Firma" no nome em países de língua alemã. **Ausência de resultado não prova ausência.** INPI e registros de domínio **não consultados**. Slug sugerido: `firma.edsondev.com.br`. Se algo conflitar, o resto da identidade fica e só o nome muda.
+Checagens que fiz: repositório `edsoncantuaria/<nome>` (GitHub API), subdomínio (`dig <nome>.edsondev.com.br`; sem curinga na zona), contas GitHub homônimas (existem, mas irrelevantes: o repositório fica sob `edsoncantuaria`), e busca de produto. Sem acento, sem cedilha, 5 a 6 letras, fácil de digitar.
+
+### Escolhido: **Pronto**
+- **Significa nos dois idiomas** a mesma coisa que o produto entrega: proposta *pronta*, e "pronto" como "sem demora". É a palavra que aparece no produto quando a proposta é enviada ou aceita ("Pronto. O link está copiado.").
+- **Tagline se traduz, o nome não:** PT "Proposta pronta, do envio ao aceite." / EN "Proposals, pronto: from send to signed off."
+- **Slug:** `pronto.edsondev.com.br`. O repositório continua `proposta-pdf` (nome da issue #41).
+- **Limites honestos:** é um nome concorrido em outros ramos (SEO difícil, fácil de confundir com os outros "Pronto"); **não achei** produto de proposta com ele, mas a busca é fraca e ausência de resultado não prova ausência. INPI e domínio próprio **não consultados**. Se o Edson preferir, **Brio** e **Pacto** entram sem mexer no resto (só a letra da logo muda).
 
 ## Logo (B6 do padrão): 3 caminhos explorados
 
-Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunhos/logo/`; teste de tamanho em `docs/rascunhos/logo/teste-tamanhos.png` (128, 48, 32, 16 px, preto e branco, fundo escuro).
+Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunhos/logo/`; testes de tamanho em `teste-tamanhos.png` (caminhos A, B, C) e na imagem do teste do "p" (128, 48, 32, 16 px, preto e branco, fundo escuro). Os três caminhos foram desenhados quando o nome ainda começava com "f"; o caminho C foi refeito para o "p" de Pronto (`pronto-p-assinatura.svg`) e para o "b" de Brio (`brio-b-assinatura.svg`).
 
 | Caminho | Ideia | 16 px | Preto e branco | Fundo escuro | Veredito |
 |---|---|---|---|---|---|
 | **A. Folha com aceite** (`a-folha-aceite.svg`) | Folha A4 com canto dobrado e um visto amarelo que vaza da folha | Lê-se como documento com visto | Funciona | **Some** (folha em tinta sobre preto) | Genérica: o visto lembra app de tarefas |
-| **B. Ponto final** (`b-ponto-final.svg`) | Quadrado amarelo com um ponto de tinta ("Firma." como frase fechada) | Legível | Funciona | Funciona | Ambígua: parece câmera ou bateria |
-| **C. f com linha de assinatura** (`c-f-assinatura.svg` e `c2-...2cores.svg`) | A letra f do nome, com a linha de assinatura embaixo | Legível | Funciona | Funciona | **Escolhida**, na versão de 2 cores |
+| **B. Ponto final** (`b-ponto-final.svg`) | Quadrado amarelo com um ponto de tinta | Legível | Funciona | Funciona | Ambígua: parece câmera ou bateria |
+| **C. Inicial sobre a linha de assinatura** | A inicial do nome assentada sobre a linha onde se assina um aceite | Legível | Funciona | Funciona | **Escolhida** |
 
-### Escolha: C2 (`c2-f-assinatura-2cores.svg`)
-- **Conceito em uma frase:** o f de "firma" assentado sobre a linha onde se assina um aceite.
-- **Forma:** quadrado de cantos arredondados (raio 16/64) amarelo `#F2C230`, f em tinta `#1E1A10` com travessa e curva de traço 7, linha de traço 3,5. Três traços e um quadrado.
-- **2 cores** (amarelo e tinta), sem gradiente, sem sombra. A primeira versão (C) tinha 3 cores e foi descartada por quebrar o limite do padrão.
-- **Fundo claro e escuro:** o quadrado amarelo sustenta o símbolo nos dois (medido: amarelo sobre preto 13,3:1; sobre o papel o quadrado é uma forma sólida, não texto). Versão monocromática: tinta, ou branco sobre escuro.
-- **Teste:** no `teste-tamanhos.png`, o C2 mantém f e linha em 16 px e em preto e branco. Hipótese `[GUESS]`: a linha de assinatura (traço de 3,5) é o detalhe mais fino e o primeiro a borrar em 16 px; se o teste do favicon real na Etapa C mostrar isso, o favicon usa o símbolo sem a linha.
-- **Risco assumido:** "f em quadrado" é um formato comum de ícone de app. O que distingue é a linha de assinatura e o amarelo; não afirmo que seja único.
-- **Versão com nome:** símbolo + "firma" em minúsculas, Hanken Grotesk 800, tracking −0,025 em. Respiro: metade da largura do símbolo em volta.
+### Escolha: C aplicada ao "p" (`pronto-p-assinatura.svg`)
+- **Conceito em uma frase:** o "p" de pronto assentado sobre a linha onde se assina o aceite.
+- **Forma:** quadrado de cantos arredondados (raio 16/64) amarelo `#F2C230`; haste e bojo do p em tinta `#1E1A10` (traço 7); linha de assinatura (traço 3,5). Não é um "p" tipográfico (a haste termina na linha, sem descendente): é um símbolo geométrico.
+- **2 cores** (amarelo e tinta), sem gradiente nem sombra.
+- **Fundo claro e escuro:** o quadrado amarelo sustenta o símbolo nos dois (amarelo sobre preto 13,3:1). Monocromática: tinta, ou branco sobre escuro.
+- **Teste:** o p se lê em 16 px, em preto e branco e sobre preto. Hipótese `[GUESS]`: a linha de 3,5 é o detalhe mais fino; se o favicon real da Etapa C borrar, o favicon usa o símbolo sem a linha.
+- **Risco assumido:** "inicial em quadrado" é um formato comum de ícone de app. O que distingue é a linha de assinatura e o amarelo; não afirmo que seja único.
+- **Versão com nome:** símbolo + "pronto" em minúsculas, Hanken Grotesk 800, tracking −0,025 em. Respiro: metade da largura do símbolo em volta.
 - **Entregáveis (Etapa C, em `design/logo/`):** SVG do símbolo, versão com nome, claro, escuro, monocromática, favicon, ícones PWA 192/512 e maskable, OG 1280×640. Usadas no app, na landing, no PDF e no README.
+- Os arquivos `c-f-assinatura.svg` e `c2-f-assinatura-2cores.svg` ficam como histórico da exploração.
 
 ## Cor
 
@@ -44,7 +55,7 @@ Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunh
 | Site do Edson | verde `#0b6b4f` |
 | Agenda do salão (tentativa de 2026-12-03) | argila `#E8825A` |
 | Tentativa antiga de proposta | cobre `#b87333` + carvão |
-| **Firma** | **amarelo `#F2C230` + tinta `#1E1A10`** |
+| **Pronto** | **amarelo `#F2C230` + tinta `#1E1A10`** |
 
 Gramática igual à do AestheticFlow: claro tingido pela marca, cartão branco, escuro AMOLED, `primary` para fundos e botões, `primary-text` para a marca como texto.
 
@@ -141,3 +152,6 @@ Prints **reais** do produto rodando, em moldura própria. **O Stitch gerou uma f
 - Com `modelId: GEMINI_3_5_FLASH_LITE` o retorno chegou dentro do prazo para a página pública mobile, PDF PT, PDF EN, catálogo e landing (topo).
 - **Editor:** três tentativas, duas com resposta só em texto (sem tela) e uma com `The operation timed out.`. Caí para HTML estático nos tokens (`docs/rascunhos/editor.html`, print `editor-1440.png`), como o brief permite.
 - O Stitch converteu a cor de marca `#F2C230` em `primary: #755b00` (mostarda escura) no design system dele. Em algumas telas os botões saíram mostarda escura em vez de amarelo. Rascunho, não produto: nos tokens do projeto o botão principal é `#F2C230`.
+
+### Stitch após a troca de nome (2026-12-03)
+Projeto e design system renomeados para "Pronto"; landing, as duas provas de PDF, catálogo e lista de propostas regeradas/editadas com a marca "p". A edição da tela mobile do link público deu timeout e **não foi confirmada**; o arquivo `publica-mobile.png` continua com a marca antiga ("fechou") e está só como referência de layout. Defeitos que persistem nas telas do Stitch (não entram no produto): lista de propostas sem os rótulos de grupo da barra lateral, datas de 2025 e valor duplicado na linha, três cards de métrica em vez de um número principal, pílulas amarelas. O app real segue `tokens.css` e `editor.html`, não os prints.

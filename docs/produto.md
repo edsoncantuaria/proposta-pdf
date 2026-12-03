@@ -1,6 +1,6 @@
 # Produto (Etapa A, para aprovação)
 
-Nome proposto: **Firma** (serve em PT e EN; ver `identidade.md`; antes se chamava "Fechou", trocado por colisão e por ser só português). Repositório: `proposta-pdf` (issue #41).
+Nome proposto: **Pronto** (funciona em PT e EN, regra B7; ver `identidade.md`, com os 3 candidatos e as checagens). Antes se chamou "Fechou" (gíria só em português, e já existe um app com esse nome) e "Firma" (colide com o Firma.dev). Repositório: `proposta-pdf` (issue #41).
 
 ## 1. Pessoa-alvo
 
