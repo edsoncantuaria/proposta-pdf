@@ -24,7 +24,7 @@
 </div>
 
 > [!IMPORTANT]
-> Version 0.1.0, single instance, demo and personal use. Acceptance is a simple record (name, time, document hash), not a certificate-based signature. Password-reset emails are written to a log file until an SMTP driver exists.
+> Version 0.2.0, single instance, demo and personal use. Proposals are signed electronically (advanced e-signature, Brazilian Law 14.063/2020), not with an ICP-Brasil certificate. Set `BRIO_SMTP_URL` so signature codes and password resets reach people; without it they go to a log file.
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Brio editor: item form on the left and the A4 PDF preview on the right" width="760">
@@ -40,7 +40,7 @@ Stack: Next.js 16 (App Router, TypeScript), SQLite through `node:sqlite`, `@reac
 
 ## What it is not
 
-- Not a digital-signature product: no ICP-Brasil, no certificates.
+- Electronic signature: issuer signs on sending (account password), client signs with name, CPF/CNPJ and an emailed 6-digit code; Ed25519-sealed record, public verification page. No ICP-Brasil, no trusted timestamp. Not legal advice: have a lawyer review the clause templates.
 - Not contracts, invoices, billing or payments.
 - Not bulk email: nothing is sent by the product itself.
 - Not multi-user: one owner per workspace (the schema already carries `workspace_id`).
@@ -102,7 +102,7 @@ Interface and PDF in Portuguese (default) and English. The language comes from t
 
 **Does the client need an account?** No. The link has a 128-bit token, an expiry and can be revoked.
 
-**Does acceptance hold as a signature?** It records name, time and the SHA-256 of the document. It is a simple acceptance; use a signing tool where a certificate is required.
+**Is the signature legally valid?** It is an advanced electronic signature (Law 14.063/2020; MP 2.200-2/2001 art. 10 §2): the parties agree to the method in a clause printed in the PDF. It stores name, tax ID, email, IP, server time, document SHA-256 and an Ed25519 seal, checkable at `/verificar`. It is not ICP-Brasil and the time is the server clock. Use a certificate where required, and have a lawyer review.
 
 **Can I get my data out?** Yes: JSON export, CSV, database backup, and account deletion in the Account screen.
 

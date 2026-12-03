@@ -67,7 +67,7 @@ Sem tela vazia fria: depois do passo 4, "Hoje" já mostra a proposta enviada e o
 Opcionais que o cliente liga e desliga com o total recalculando; equipe com papéis; envio por e-mail pelo próprio produto; rascunho de escopo com IA (OpenRouter), só se justificar o custo.
 
 ### Fora (de propósito)
-- Assinatura digital avançada (ICP-Brasil, certificado). O aceite é **simples**: nome, data e hora, hash SHA-256 do documento, trecho do IP em hash. O produto diz isso na tela e no PDF.
+- Assinatura com certificado ICP-Brasil e carimbo de tempo de terceiro. (Mudança na v0.2.0: o aceite deixou de ser "simples" e virou assinatura eletrônica avançada, Lei 14.063/2020; ver `decisoes.md`, item 5.)
 - Disparo de e-mail em massa.
 - Contrato, fatura, cobrança, Pix. (Bonsai e HoneyBook fazem; aqui seria outro produto.)
 - CRM, funil de vendas, pipeline.
@@ -114,7 +114,7 @@ Opcionais que o cliente liga e desliga com o total recalculando; equipe com pap�
 | Template | Modelo |
 | Lead, deal, pipeline | Cliente, proposta |
 | Webhook, token, API, slug | (não aparece; "link da proposta") |
-| Signature, e-signature | Aceite |
+| Signature, e-signature | Assinatura eletrônica (ou aceite) |
 | Draft, sent, viewed | Rascunho, enviada, vista |
 | Follow-up (na interface) | Lembrar o cliente |
 | Expire | Vencer, vence em |

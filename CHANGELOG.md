@@ -6,6 +6,22 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- Complete professional proposal: context, objectives, approach, scope, deliverables, out of scope, assumptions, timeline phases, grouped items, optional items (outside the total), payment methods, clauses with presets (revisions, IP, confidentiality, cancellation, deadlines, LGPD), next steps and an "About" block from the issuer profile.
+- Issuer profile (legal name, CPF/CNPJ, phone, website, address, about, payment details) and client tax ID.
+- Electronic signature (Law 14.063/2020): issuer signs on sending with the account password; client signs with name, CPF/CNPJ and a 6-digit code sent by email, with explicit consent. Records IP, user agent, server time, document SHA-256 and an Ed25519 seal.
+- Public verification page (`/verificar`) that recomputes the hash and checks the seal; signature record and verification code in the PDF.
+- SMTP delivery (`BRIO_SMTP_URL`, `BRIO_MAIL_FROM`); `BRIO_MAIL_LOG=1` to allow log-only mail in demos.
+- Signature evidence travels in the JSON export.
+
+### Changed
+
+- Sending and extending validity now require the account password. The "simple acceptance" of 0.1.0 is replaced by the signature flow.
+- Not ICP-Brasil and no trusted timestamp; clause templates need legal review.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
@@ -19,5 +35,6 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 - JSON export and import, CSV import and export, database backup, account deletion.
 - PWA, light and dark themes, landing page, Brio logo and icons.
 - Tests: unit, integration, Playwright journeys, axe, visual regression at 1440 and 390.
-[Unreleased]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/edsoncantuaria/proposta-pdf/releases/tag/v0.1.0

@@ -20,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> Versão 0.1.0, instância única, uso próprio e demonstração. O aceite é um registro simples (nome, hora, hash do documento), não assinatura com certificado. E-mails de recuperação de senha vão para um arquivo de log até existir um driver SMTP.
+> Versão 0.2.0, instância única, uso próprio e demonstração. A proposta é assinada eletronicamente (assinatura eletrônica avançada, Lei 14.063/2020), sem certificado ICP-Brasil. Defina `BRIO_SMTP_URL` para o código de assinatura e a recuperação de senha chegarem às pessoas; sem isso vão para um arquivo de log.
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Editor do Brio: formulário de itens à esquerda e a prévia do PDF A4 à direita" width="760">
@@ -36,7 +36,7 @@ Stack: Next.js 16 (App Router, TypeScript), SQLite via `node:sqlite`, `@react-pd
 
 ## O que não é
 
-- Não é assinatura digital: sem ICP-Brasil, sem certificado.
+- Assinatura eletrônica: quem emite assina ao enviar (senha da conta); o cliente assina com nome, CPF/CNPJ e código de 6 dígitos por e-mail; registro com selo Ed25519 e página pública de verificação. Sem ICP-Brasil e sem carimbo de tempo de terceiro. Não é aconselhamento jurídico: peça a um advogado para revisar os modelos de cláusula.
 - Não é contrato, fatura, cobrança nem Pix.
 - Não dispara e-mail em massa: o produto não envia nada sozinho.
 - Não é multiusuário: um dono por espaço (o esquema já traz `workspace_id`).
@@ -98,7 +98,7 @@ Interface e PDF em português (padrão) e inglês. O idioma vem da conta, depois
 
 **O cliente precisa criar conta?** Não. O link tem token de 128 bits, validade e pode ser revogado.
 
-**O aceite vale como assinatura?** Registra nome, hora e o SHA-256 do documento. É aceite simples; use uma ferramenta de assinatura onde exigirem certificado.
+**A assinatura tem validade jurídica?** É assinatura eletrônica avançada (Lei 14.063/2020; MP 2.200-2/2001, art. 10, § 2º): as partes concordam com o método numa cláusula impressa no PDF. Guarda nome, CPF/CNPJ, e-mail, IP, hora do servidor, SHA-256 do documento e selo Ed25519, conferíveis em `/verificar`. Não é ICP-Brasil e a hora é a do relógio do servidor. Onde exigirem certificado, use um; e peça revisão a um advogado.
 
 **Consigo tirar meus dados?** Sim: exportação em JSON, CSV, backup do banco e exclusão da conta na tela Conta e dados.
 

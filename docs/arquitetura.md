@@ -45,3 +45,12 @@ Token de 128 bits (base64url, 22 caracteres) em `versions.token`. Sem login. A p
 ## Implantação
 
 `npm run build` gera o servidor standalone (`.next/standalone`) e copia `static/` e `public/` (`scripts/standalone.mjs`). O `Dockerfile` empacota isso com `/data` como volume. Instância única: o limite de taxa e o job vivem em memória.
+
+## Assinatura eletrônica (v0.2.0)
+
+- **Tabelas** (migração 2): `signing_keys` (par Ed25519 por instalação), `signatures` (uma por papel e versão), `signature_challenges` (código de 6 dígitos, guardado em hash, 10 minutos, tentativas limitadas).
+- **Hash do documento:** SHA-256 do JSON canônico `{número, versão, dados + snapshot de emissor e cliente}`. A versão enviada é imutável, então o hash não muda.
+- **Emissor:** ao enviar (ou prorrogar), reconfirma a senha; a assinatura grava nome/razão social, CPF/CNPJ, e-mail, IP, user-agent, hora.
+- **Cliente:** nome + CPF/CNPJ (dígito verificador) → código por e-mail ao endereço cadastrado na proposta → código + consentimento → assinatura e estado `aceita`. Idempotente.
+- **Selo:** Ed25519 sobre os campos da assinatura + hash. `/verificar/<código>` recalcula o hash a partir do banco e confere o selo; documento ou assinatura alterados aparecem como divergentes.
+- **Limites declarados:** não é ICP-Brasil; hora do servidor, sem carimbo de tempo de terceiro; quem opera o banco guarda a chave. Propostas importadas de JSON não carregam assinatura verificável (a evidência vem junto no export, mas o selo só vale na instalação de origem).

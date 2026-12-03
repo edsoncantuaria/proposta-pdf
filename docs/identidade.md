@@ -122,7 +122,7 @@ Menu por intenção:
 | **Papel** (padrão) | Miolo e capa clara | fundo `#FBF9F2`, texto `#1E1A10`, filete `#E8E2D0`, destaque `#6F5200` para texto e amarelo só como fundo de selo |
 | **Tinta** | Capa escura de página cheia, miolo em papel | fundo `#1E1A10`, texto `#FBF9F2`, valor em `#F2C230` |
 
-Tipografia do PDF igual à do app. A capa mostra título do projeto, cliente, total, prazo e validade; o miolo, escopo, tabela, totais, condições e o aviso "Aceite simples, não é assinatura digital".
+Tipografia do PDF igual à do app. A capa mostra título do projeto, cliente, total, prazo e validade; o miolo, escopo, tabela, totais, condições e o registro de assinaturas eletrônicas (v0.2.0).
 
 ## Landing: seções escolhidas do repertório
 
