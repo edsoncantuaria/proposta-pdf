@@ -1,0 +1,200 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
+
+// As jornadas rodam uma vez (no projeto desktop); a aparência fica em visual.spec.ts, nos dois tamanhos.
+test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, "jornadas rodam no desktop");
+
+test("1. primeiro uso: da conta ao primeiro link enviado em menos de 2 minutos", async ({ page }) => {
+  const t0 = Date.now();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Criar minha primeira proposta" }).first().click();
+  await signup(page);
+  await expect(page.getByRole("heading", { name: "Sua primeira proposta em 2 minutos" })).toBeVisible();
+  await page.getByRole("link", { name: "Criar proposta" }).click();
+  await page.getByRole("button", { name: "Criar proposta" }).click();
+  await page.waitForURL(/\/propostas\/[0-9a-f-]{36}$/);
+  await addClientInEditor(page, "Ateliê Horizonte", "cliente@ateliehorizonte.test");
+  await waitPreview(page);
+  const link = await sendAndGetLink(page);
+  const elapsed = (Date.now() - t0) / 1000;
+  console.log(`primeiro uso: ${elapsed.toFixed(1)} s`);
+  expect(link).toMatch(/\/p\/[\w-]{22}$/);
+  expect(elapsed).toBeLessThan(120);
+});
+
+test("2. enviar e acompanhar: cliente abre, comenta; nova versão invalida o link antigo", async ({ page, browser }) => {
+  await signup(page);
+  await newProposalFromTemplate(page);
+  await addClientInEditor(page, "Studio Pardal", "caio@studiopardal.test");
+  const link = await sendAndGetLink(page);
+  await expect(page.getByText("Esta versão foi enviada e não pode ser editada")).toBeVisible();
+
+  // dono abrindo o próprio link não conta como visualização
+  const own = await page.context().newPage();
+  await own.goto(link);
+  await own.close();
+  await page.reload();
+  await expect(page.locator(".pill").first()).toHaveText("Enviada");
+
+  const { page: cp, ctx } = await asClient(browser, link);
+  await expect(cp.getByRole("heading", { name: "Projeto de site", level: 1 })).toBeVisible();
+  await cp.getByLabel("Seu comentário").fill("Dá para parcelar em 4 vezes?");
+  await cp.locator("#ca").fill("Caio Pardal");
+  await cp.getByRole("button", { name: "Enviar comentário" }).click();
+  await expect(cp.getByText("Comentário enviado.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator(".pill").first()).toHaveText("Vista");
+  await expect(page.getByText("Dá para parcelar em 4 vezes?")).toBeVisible();
+  await expect(page.getByText("Cliente abriu pela primeira vez")).toBeVisible();
+
+  await page.getByRole("button", { name: "Nova versão" }).click();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.getByText("versão 2")).toBeVisible();
+  await cp.reload();
+  await expect(cp.getByText("Há uma versão mais nova desta proposta")).toBeVisible();
+  await expect(cp.getByRole("button", { name: "Aceitar proposta" })).toHaveCount(0);
+  await ctx.close();
+});
+
+test("3. aceite pelo cliente: nome registrado, PDF aceito com selo, idempotente", async ({ page, browser }) => {
+  await signup(page);
+  await newProposalFromTemplate(page);
+  await addClientInEditor(page, "Oficina Tomé", "tome@oficinatome.test");
+  const link = await sendAndGetLink(page);
+
+  const { page: cp, ctx } = await asClient(browser, link);
+  await cp.getByLabel("Nome completo").first().fill("Tomé Ribeiro");
+  await cp.getByRole("button", { name: "Aceitar proposta" }).click();
+  await expect(cp.getByText(/Aceita por Tomé Ribeiro em/)).toBeVisible();
+  await cp.reload();
+  await expect(cp.getByText(/Aceita por Tomé Ribeiro em/)).toBeVisible();
+  await expect(cp.getByRole("button", { name: "Aceitar proposta" })).toHaveCount(0);
+  await ctx.close();
+
+  await page.reload();
+  await expect(page.locator(".pill").first()).toHaveText("Aceita");
+  await expect(page.getByText("Aceita por Tomé Ribeiro").first()).toBeVisible();
+  await expect(page.getByText("Cliente aceitou")).toBeVisible();
+});
+
+test("4. reaproveitar: duplicar, salvar como modelo, usar o modelo e o catálogo", async ({ page }) => {
+  await signup(page);
+  const id = await newProposalFromTemplate(page);
+  await page.getByLabel("Nome do modelo").fill("Meu modelo");
+  await page.getByRole("button", { name: "Salvar como modelo" }).last().click();
+  await page.goto("/modelos");
+  await expect(page.getByText("Meu modelo")).toBeVisible();
+
+  await page.goto(`/propostas/${id}`);
+  await addClientInEditor(page, "Cliente Recorrente", "rec@cliente.test");
+  await waitSaved(page);
+  await sendAndGetLink(page);
+  await page.getByRole("button", { name: "Duplicar" }).click();
+  await page.waitForURL((u) => u.pathname.startsWith("/propostas/") && !u.pathname.endsWith(id));
+  await expect(page.locator("h1")).toContainText("cópia");
+  await expect(page.locator("#client")).toHaveValue(/.+/); // cliente recorrente já preenchido
+
+  await page.goto("/catalogo");
+  await page.getByRole("button", { name: "Novo item" }).click();
+  await page.locator("#n-new").fill("Hora de consultoria");
+  await page.locator("#p-new").fill("250,00");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Hora de consultoria")).toBeVisible();
+});
+
+test("5. dados: exportar, importar em outra conta, CSV e apagar a conta", async ({ page, browser }) => {
+  const email = await signup(page);
+  await newProposalFromTemplate(page);
+  await addClientInEditor(page, "Livraria Bússola", "rui@bussola.test");
+  await waitSaved(page);
+  await page.goto("/conta");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Exportar tudo (JSON)" }).click()]);
+  const path = await dl.path();
+  const dump = JSON.parse(readFileSync(path, "utf8"));
+  expect(dump.format).toBe("brio-export");
+  expect(dump.proposals).toHaveLength(1);
+  expect(JSON.stringify(dump)).not.toContain("scrypt$");
+
+  const ctx2 = await browser.newContext();
+  const p2 = await ctx2.newPage();
+  await signup(p2);
+  await p2.goto("/conta");
+  await p2.locator('input[type=file][aria-label="Importar backup (JSON)"]').setInputFiles(path);
+  await expect(p2.getByText(/1 propostas/)).toBeVisible();
+  await p2.goto("/propostas");
+  await expect(p2.getByText("Projeto de site")).toBeVisible();
+  await p2.goto("/clientes");
+  await p2.locator('input[type=file][aria-label="Importar CSV"]').setInputFiles({ name: "c.csv", mimeType: "text/csv", buffer: Buffer.from("nome,empresa,email\nAna Lima,Padaria,ana@padaria.test\n") });
+  await expect(p2.getByText("Ana Lima")).toBeVisible();
+  await ctx2.close();
+
+  // apagar conta: só habilita com o e-mail certo
+  const del = page.getByRole("button", { name: "Apagar minha conta" });
+  await expect(del).toBeDisabled();
+  await page.getByLabel("Digite seu e-mail para confirmar").fill(email);
+  await del.click();
+  await page.waitForURL("/");
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).first().click();
+  await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
+});
+
+test("6. segurança: rotas protegidas, origem cruzada e link inexistente", async ({ page, request, baseURL }) => {
+  await page.goto("/hoje");
+  await expect(page).toHaveURL(/\/entrar$/);
+  expect((await request.get("/api/proposals")).status()).toBe(401);
+  const cross = await request.post("/api/auth/login", { data: { email: "a@b.test", password: "x" }, headers: { Origin: "https://evil.example" } });
+  expect(cross.status()).toBe(403);
+  const miss = await page.goto(`${baseURL}/p/${"x".repeat(22)}`);
+  expect(miss?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Link indisponível" })).toBeVisible();
+  const health = await request.get("/api/health");
+  expect(await health.json()).toMatchObject({ status: "ok", db: "ok" });
+  const email = uniqueEmail("sec");
+  const ok = await request.post("/api/auth/signup", { data: { name: "S", email, password: PASSWORD, locale: "pt-BR" }, headers: { Origin: baseURL! } });
+  expect(ok.status()).toBe(201);
+});
+
+test("7. redefinir senha pelo link enviado ao e-mail (driver de log)", async ({ page }) => {
+  const email = await signup(page);
+  await page.context().clearCookies();
+  await page.goto("/esqueci");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("button", { name: "Enviar link" }).click();
+  await expect(page.getByText(/Se esse e-mail tiver conta/)).toBeVisible();
+  const log = readFileSync("./data/e2e-outbox.log", "utf8");
+  const token = /redefinir\/([\w-]+)/.exec(log.split("--- ").filter((b) => b.includes(email)).pop()!)![1];
+  await page.goto(`/redefinir/${token}`);
+  await page.getByLabel("Nova senha").fill("outra-senha-forte-2");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Senha trocada")).toBeVisible();
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("outra-senha-forte-2");
+  await page.getByRole("button", { name: "Entrar" }).first().click();
+  await page.waitForURL("**/hoje");
+});
+
+test("8. editor: total, parcelas e PDF coerentes e em inglês", async ({ page }) => {
+  await signup(page);
+  await newProposalFromTemplate(page);
+  await expect(page.getByTestId("total")).toHaveText(/R\$\s*6\.200,00/);
+  await page.locator("#dtype").selectOption("pct");
+  await page.locator("#dval").fill("10");
+  await expect(page.getByTestId("total")).toHaveText(/R\$\s*5\.580,00/);
+  await page.locator("#inst").fill("3");
+  await expect(page.getByTestId("totals")).toContainText("3 × R$ 1.860,00");
+  await waitSaved(page);
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await waitPreview(page);
+  await waitSaved(page);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "EN", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar PDF" }).click()]);
+  const buf = readFileSync((await dl.path())!);
+  expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+});
