@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, signAsClient, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
+import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, tinyPng, signAsClient, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
 
 // As jornadas rodam uma vez (no projeto desktop); a aparência fica em visual.spec.ts, nos dois tamanhos.
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, "jornadas rodam no desktop");
@@ -113,6 +113,7 @@ test("5. dados: exportar, importar em outra conta, CSV e apagar a conta", async 
   await addClientInEditor(page, "Livraria Bússola", "rui@bussola.test");
   await waitSaved(page);
   await page.goto("/conta");
+  await page.locator("summary", { hasText: "Seus dados" }).click();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Exportar tudo (JSON)" }).click()]);
   const path = await dl.path();
   const dump = JSON.parse(readFileSync(path, "utf8"));
@@ -124,6 +125,7 @@ test("5. dados: exportar, importar em outra conta, CSV e apagar a conta", async 
   const p2 = await ctx2.newPage();
   await signup(p2);
   await p2.goto("/conta");
+  await p2.locator("summary", { hasText: "Seus dados" }).click();
   await p2.locator('input[type=file][aria-label="Importar backup (JSON)"]').setInputFiles(path);
   await expect(p2.getByText(/1 propostas/)).toBeVisible();
   await p2.goto("/propostas");
@@ -134,6 +136,7 @@ test("5. dados: exportar, importar em outra conta, CSV e apagar a conta", async 
   await ctx2.close();
 
   // apagar conta: só habilita com o e-mail certo
+  await page.locator("summary", { hasText: "Apagar conta" }).click();
   const del = page.getByRole("button", { name: "Apagar minha conta" });
   await expect(del).toBeDisabled();
   await page.getByLabel("Digite seu e-mail para confirmar").fill(email);
@@ -200,4 +203,58 @@ test("8. editor: total, parcelas e PDF coerentes e em inglês", async ({ page })
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar PDF" }).click()]);
   const buf = readFileSync((await dl.path())!);
   expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("9. modelos: criar em branco, editar o conteúdo e usar numa proposta nova", async ({ page }) => {
+  await signup(page);
+  await page.goto("/modelos");
+  await page.getByRole("button", { name: "Novo modelo" }).click();
+  await page.getByLabel("Nome do modelo").fill("Landing page rápida");
+  await page.getByLabel("Começar de").selectOption("blank");
+  await page.getByRole("button", { name: "Criar e editar" }).click();
+  await page.waitForURL(/\/modelos\/[0-9a-f-]{36}$/);
+  await page.locator("#scope").fill("Uma página com formulário de contato.");
+  await page.getByRole("button", { name: "Item em branco" }).click();
+  await page.getByLabel("Item 1", { exact: true }).fill("Página única");
+  await waitSaved(page);
+  await page.goto("/modelos");
+  await expect(page.getByText("Landing page rápida")).toBeVisible();
+  await page.locator(".card", { hasText: "Landing page rápida" }).getByRole("link", { name: "Usar" }).click();
+  await page.getByRole("button", { name: "Criar proposta" }).click();
+  await page.waitForURL(/\/propostas\/[0-9a-f-]{36}$/);
+  await expect(page.locator("#scope")).toHaveValue("Uma página com formulário de contato.");
+});
+
+test("10. logo da loja: envia PNG, aparece no menu e some ao remover", async ({ page }) => {
+  await signup(page);
+  await page.goto("/conta");
+  const png = tinyPng();
+  await page.locator('input[type=file][aria-label="Escolher imagem"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText("Logo salvo.")).toBeVisible();
+  await expect(page.locator(".store img")).toBeVisible();
+  await page.getByRole("button", { name: "Remover logo" }).click();
+  await expect(page.getByText("Logo removido.")).toBeVisible();
+  await expect(page.locator(".store img")).toHaveCount(0);
+});
+
+test("11. propostas paginadas e relatório com dados", async ({ page, request, baseURL }) => {
+  await signup(page);
+  await page.goto("/propostas");
+  await expect(page.getByRole("heading", { name: "Propostas", level: 1 })).toBeVisible();
+  for (const n of [1, 2, 3]) {
+    const r = await page.request.post("/api/proposals", { data: { clientId: null }, headers: { Origin: baseURL! } });
+    expect(r.status()).toBe(201);
+    void n;
+  }
+  await page.goto("/propostas?q=nova");
+  await expect(page.locator(".tbl tbody tr")).toHaveCount(3);
+  await page.goto("/propostas?q=nada-disso");
+  await expect(page.getByText("Nada encontrado")).toBeVisible();
+  await page.goto("/resultados");
+  await expect(page.getByRole("heading", { name: "Resultados", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "12 meses" }).click();
+  await expect(page).toHaveURL(/period=365/);
+  const csv = await page.request.get("/api/report?period=365");
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  void request;
 });

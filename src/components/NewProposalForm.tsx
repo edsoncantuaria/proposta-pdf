@@ -25,7 +25,7 @@ export function NewProposalForm({ locale, templates, clients, initialTemplate }:
     }
   }
   return (
-    <form className="card card-xl stack" onSubmit={submit} style={{ maxWidth: 560 }}>
+    <form className="card card-xl stack" onSubmit={submit} style={{ maxWidth: 820 }}>
       <div className="f">
         <label htmlFor="tpl">{t.fromTemplate}</label>
         <select id="tpl" className="in" value={tpl} onChange={(e) => setTpl(e.target.value)}>

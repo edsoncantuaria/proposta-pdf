@@ -71,7 +71,7 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
   return (
     <main id="main" className="public" lang={L}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <span className="row" style={{ gap: 8 }}><Mark size={24} /><b>{snap.issuer.name}</b></span>
+        <span className="row" style={{ gap: 8 }}>{snap.issuer.logo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={snap.issuer.logo} alt="" style={{ height: 32, width: "auto", maxWidth: 140, objectFit: "contain" }} /> : <Mark size={24} />}<b>{snap.issuer.name}</b></span>
         <span className="hint">{t.publicProposal(view.proposalNumber)} · {t.version} {v.version}</span>
       </div>
 

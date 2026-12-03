@@ -61,7 +61,7 @@ export type ProposalData = z.infer<typeof proposalDataSchema>;
 
 export type Snapshot = {
   client: { name: string; company: string; email: string; document?: string };
-  issuer: { name: string; email: string; legalName?: string; document?: string; phone?: string; website?: string; address?: string; about?: string };
+  issuer: { name: string; email: string; legalName?: string; document?: string; phone?: string; website?: string; address?: string; about?: string; logo?: string };
 };
 export type StoredData = ProposalData & { snapshot?: Snapshot };
 

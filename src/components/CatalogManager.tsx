@@ -1,12 +1,15 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Package, Plus } from "lucide-react";
+import Link from "next/link";
+import { Package, Plus, Search } from "lucide-react";
+import { Pager } from "./Pager";
 import { CsvImport } from "./CsvImport";
 import { MoneyInput } from "./Inputs";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
+import { tu } from "@/lib/i18n-ui";
 import type { Locale } from "@/lib/types";
 
 type Row = { id: string; name: string; description: string; unit: string; priceCents: number };
@@ -31,7 +34,7 @@ function ItemForm({ row, locale, onDone }: { row?: Row; locale: Locale; onDone: 
   }
   return (
     <form className="card stack" onSubmit={submit}>
-      <div className="grid2">
+      <div className="grid3">
         <div className="f"><label htmlFor={`n-${id}`}>{t.name}</label><input id={`n-${id}`} name="name" className="in" defaultValue={row?.name} required maxLength={200} /></div>
         <div className="f"><label htmlFor={`u-${id}`}>{t.unit}</label><input id={`u-${id}`} name="unit" className="in" defaultValue={row?.unit} maxLength={20} /></div>
         <div className="f"><label htmlFor={`p-${id}`}>{t.price}</label><MoneyInput id={`p-${id}`} cents={cents} onChange={setCents} locale={locale} /></div>
@@ -47,27 +50,45 @@ function ItemForm({ row, locale, onDone }: { row?: Row; locale: Locale; onDone: 
   );
 }
 
-export function CatalogManager({ items, locale }: { items: Row[]; locale: Locale }) {
+export function CatalogManager({ items, total, page, q, locale }: { items: Row[]; total: number; page: number; q: string; locale: Locale }) {
   const t = tr(locale);
+  const u = tu(locale);
   const [editing, setEditing] = useState<string | null>(null);
+  const current = items.find((r) => r.id === editing);
   return (
-    <div className="stack" style={{ gap: 20 }}>
+    <div className="stack" style={{ gap: 18 }}>
       <div className="page-head">
         <h1>{t.catalogTitle}</h1>
         <button className="btn btn-primary" onClick={() => setEditing("new")}><Plus aria-hidden="true" />{t.newItem}</button>
       </div>
       {editing === "new" && <ItemForm locale={locale} onDone={() => setEditing(null)} />}
-      {items.length === 0 && editing !== "new" ? (
+      {current && <ItemForm key={current.id} row={current} locale={locale} onDone={() => setEditing(null)} />}
+      {total === 0 && !q && editing !== "new" ? (
         <div className="empty"><span className="ibox"><Package aria-hidden="true" /></span><h2>{t.noCatalog}</h2><p className="muted" style={{ maxWidth: 420 }}>{t.noCatalogBody}</p></div>
       ) : (
-        <div className="list">
-          {items.map((r) => editing === r.id ? <ItemForm key={r.id} row={r} locale={locale} onDone={() => setEditing(null)} /> : (
-            <button key={r.id} className="item" style={{ textAlign: "left", cursor: "pointer", font: "inherit" }} onClick={() => setEditing(r.id)}>
-              <span><span className="t">{r.name}</span>{r.description && <span className="s" style={{ display: "block" }}>{r.description}</span>}</span>
-              <span className="r"><b className="num">{formatMoney(r.priceCents, locale)}</b>{r.unit && <span className="s">/ {r.unit}</span>}</span>
-            </button>
-          ))}
-        </div>
+        <>
+          <form className="toolbar" action="/catalogo" role="search">
+            <div className="f grow"><label className="sr" htmlFor="kq">{u.search}</label><input id="kq" name="q" type="search" className="in" placeholder={u.search} defaultValue={q} maxLength={80} /></div>
+            <button className="btn"><Search aria-hidden="true" />{u.search}</button>
+            {q && <Link className="btn btn-ghost" href="/catalogo">{u.clear}</Link>}
+          </form>
+          {items.length === 0 ? <p className="muted">{u.noMatch}</p> : (
+            <div className="tbl-wrap">
+              <table className="tbl">
+                <thead><tr><th scope="col">{u.colItem}</th><th scope="col">{u.colDescription}</th><th scope="col">{u.colUnit}</th><th scope="col" className="n">{u.colPrice}</th><th scope="col"><span className="sr">{t.edit}</span></th></tr></thead>
+                <tbody>
+                  {items.map((r) => (
+                    <tr key={r.id}>
+                      <td><b>{r.name}</b></td><td className="muted">{r.description || "—"}</td><td>{r.unit || "—"}</td><td className="n"><b>{formatMoney(r.priceCents, locale)}</b></td>
+                      <td className="n"><button className="btn btn-sm" onClick={() => { setEditing(r.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${t.edit} ${r.name}`}>{t.edit}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Pager base="/catalogo" params={{ q }} page={page} total={total} labels={{ prev: u.prev, next: u.next, of: u.of }} />
+        </>
       )}
       <CsvImport kind="catalog" locale={locale} help={t.csvHelpCatalog} />
     </div>

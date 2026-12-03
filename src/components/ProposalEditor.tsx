@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { Copy, Download, Plus, Send, Trash2 } from "lucide-react";
 import { MoneyInput, PctInput, QtyInput } from "./Inputs";
 import { buildPdf, PdfPreview } from "./PdfPreview";
+import { Acc } from "./Acc";
 import { StatusPill } from "./StatusPill";
 import { api, ApiError } from "@/lib/client";
 import { followUpMessage } from "@/lib/followup";
 import { dateFmt, errMessage, tr } from "@/lib/i18n";
 import { clausePresets, tx } from "@/lib/i18n-extra";
+import { tu } from "@/lib/i18n-ui";
 import { isTaxId } from "@/lib/br";
 import type { SignatureView } from "@/lib/service/signatures";
 import type { Profile } from "@/lib/service/library";
@@ -30,11 +32,13 @@ type Props = {
   profile: Profile;
   base: string;
   signatures: SignatureView[];
+  /** Modo modelo: edita um modelo salvo (sem cliente, envio, histórico). */
+  template?: { id: string; name: string };
 };
 
 const strip = (d: ProposalView["latest"]["data"]): ProposalData => { const { snapshot: _s, ...rest } = d; void _s; return rest; };
 
-export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures }: Props) {
+export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template }: Props) {
   const t = tr(locale);
   const x = tx(locale);
   const acceptance = signatures.find((g) => g.role === "client");
@@ -54,6 +58,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
   const [signing, setSigning] = useState<null | "send" | "extend">(null);
   const [pw, setPw] = useState("");
+  const [tplTitle, setTplTitle] = useState(template?.name ?? "");
   const first = useRef(true);
   const link = v.token ? `${base}/p/${v.token}` : "";
 
@@ -66,11 +71,15 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     if (first.current) { first.current = false; return; }
     setSave("saving");
     const id = setTimeout(async () => {
-      try { await api(`/api/proposals/${proposal.id}`, "PUT", { data, clientId: clientId || null }); setSave("saved"); }
+      try {
+        if (template) await api(`/api/templates/${template.id}`, "PUT", { name: tplTitle.trim() || template.name, data });
+        else await api(`/api/proposals/${proposal.id}`, "PUT", { data, clientId: clientId || null });
+        setSave("saved");
+      }
       catch { setSave("error"); }
     }, 700);
     return () => clearTimeout(id);
-  }, [data, clientId, draft, proposal.id]);
+  }, [data, clientId, draft, proposal.id, template, tplTitle]);
 
   const calc = useMemo(() => calculateData(data), [data]);
   const client = clientList.find((c) => c.id === clientId);
@@ -81,7 +90,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     clientName: v.data.snapshot?.client.name ?? client?.name ?? "—", clientCompany: v.data.snapshot?.client.company ?? client?.company,
     issuerName: v.data.snapshot?.issuer.name ?? issuer.name, issuerEmail: v.data.snapshot?.issuer.email ?? issuer.email,
     expiresAt: v.expiresAt, link: link || null, signatures, verifyBase: base, draft,
-    issuerProfile: profile, clientDocument: v.data.snapshot?.client.document ?? client?.document,
+    logo: profile.logo, issuerProfile: profile, clientDocument: v.data.snapshot?.client.document ?? client?.document,
   };
 
   async function act(fn: () => Promise<unknown>, after?: () => void) {
@@ -129,17 +138,17 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-head" style={{ marginBottom: 0 }}>
         <div className="stack" style={{ gap: 4 }}>
-          <Link href="/propostas" className="hint">← {t.proposalsTitle}</Link>
+          <Link href={template ? "/modelos" : "/propostas"} className="hint">← {template ? tu(locale).templateBack : t.proposalsTitle}</Link>
           <h1 style={{ overflowWrap: "anywhere" }}>{data.title || t.editorTitle}</h1>
           <span className="row" style={{ gap: 8 }}>
-            <StatusPill status={v.status} locale={locale} />
-            <span className="hint">#{proposal.number} · {t.version} {v.version}{v.expiresAt ? ` · ${t.validUntil} ${dateFmt(locale, v.expiresAt)}` : ""}</span>
+            {!template && <StatusPill status={v.status} locale={locale} />}
+            {template ? <span className="hint">{tu(locale).templateEdit}</span> : <span className="hint">#{proposal.number} · {t.version} {v.version}{v.expiresAt ? ` · ${t.validUntil} ${dateFmt(locale, v.expiresAt)}` : ""}</span>}
             {draft && <span className="hint" aria-live="polite" data-testid="save-state">{save === "saving" ? t.saving : save === "error" ? t.saveError : t.saved}</span>}
           </span>
         </div>
         <div className="row">
           <button className="btn" onClick={download}><Download aria-hidden="true" />{t.downloadPdf}</button>
-          {draft && <button className="btn btn-primary" onClick={askSend} disabled={busy || save === "saving"}><Send aria-hidden="true" />{t.send}</button>}
+          {draft && !template && <button className="btn btn-primary" onClick={askSend} disabled={busy || save === "saving"}><Send aria-hidden="true" />{t.send}</button>}
         </div>
       </div>
       <div aria-live="polite">{msg && <p className="err" role="alert">{msg}</p>}</div>
@@ -161,7 +170,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
       {v.status === "recusada" && <div className="banner">{t.declinedBecause}: {v.declineReason || "—"}</div>}
 
       <div className="editor">
-        <div className="stack">
+        <div className="editor-col">
           {!draft && (
             <>
               {link && (
@@ -192,8 +201,10 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
 
           {draft && (
             <>
-              <section className="card stack sec" aria-labelledby="s-cl">
-                <h2 id="s-cl">{t.clientSection}</h2>
+              <Acc id="s-cl" title={t.clientSection} open>
+                {template ? (
+                  <div className="f"><label htmlFor="tplname">{tu(locale).templateName}</label><input id="tplname" className="in" value={tplTitle} maxLength={120} onChange={(e) => setTplTitle(e.target.value)} /><span className="hint">{tu(locale).templateHint}</span></div>
+                ) : (<>
                 <div className="f"><label htmlFor="client">{t.chooseClient}</label>
                   <select id="client" className="in" value={clientId} onChange={(e) => setClientId(e.target.value)}>
                     <option value="">{t.noClient}</option>
@@ -212,26 +223,28 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                     </div>
                   </div>
                 ) : <div className="row"><button className="btn btn-sm" onClick={() => setNewClient({ name: "", email: "" })}><Plus aria-hidden="true" />{t.newClient}</button></div>}
+                </>)}
                 <div className="f"><label htmlFor="title">{t.proposalTitle}</label><input id="title" className="in" value={data.title} maxLength={200} onChange={(e) => set("title", e.target.value)} /></div>
                 <div className="f"><label htmlFor="scope">{t.scope}</label><textarea id="scope" className="in" value={data.scope} maxLength={8000} onChange={(e) => set("scope", e.target.value)} /></div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-ctx">
-                <h2 id="s-ctx">{x.secContext}</h2>
+              <Acc id="s-ctx" title={x.secContext} hint={data.context.trim() ? "✓" : ""}>
+                <div className="grid2">
                 <div className="f"><label htmlFor="ctx">{x.ctxContext}</label><textarea id="ctx" className="in" value={data.context} maxLength={4000} onChange={(e) => set("context", e.target.value)} /><span className="hint">{x.ctxContextHelp}</span></div>
                 <div className="f"><label htmlFor="obj">{x.ctxObjectives}</label><textarea id="obj" className="in" value={data.objectives} maxLength={4000} onChange={(e) => set("objectives", e.target.value)} /></div>
+                </div>
                 <div className="f"><label htmlFor="apr">{x.secApproach}</label><textarea id="apr" className="in" value={data.approach} maxLength={4000} onChange={(e) => set("approach", e.target.value)} /><span className="hint">{x.approachHelp}</span></div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-del">
-                <h2 id="s-del">{x.secDeliverables}</h2>
+              <Acc id="s-del" title={x.secDeliverables} hint={data.deliverables.trim() ? "✓" : ""}>
+                <div className="grid2">
                 <div className="f"><label htmlFor="dlv">{x.deliverablesLabel}</label><textarea id="dlv" className="in" value={data.deliverables} maxLength={4000} onChange={(e) => set("deliverables", e.target.value)} /></div>
                 <div className="f"><label htmlFor="oos">{x.outOfScopeLabel}</label><textarea id="oos" className="in" value={data.outOfScope} maxLength={4000} onChange={(e) => set("outOfScope", e.target.value)} /></div>
+                </div>
                 <div className="f"><label htmlFor="asm">{x.assumptionsLabel}</label><textarea id="asm" className="in" value={data.assumptions} maxLength={4000} onChange={(e) => set("assumptions", e.target.value)} /></div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-ph">
-                <h2 id="s-ph">{x.secPhases}</h2>
+              <Acc id="s-ph" title={x.secPhases} hint={data.phases.length ? String(data.phases.length) : ""}>
                 {data.phases.map((ph, i) => (
                   <div className="itemrow" key={i}>
                     <div className="row" style={{ flexWrap: "nowrap" }}>
@@ -243,10 +256,9 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   </div>
                 ))}
                 <div className="row"><button className="btn" onClick={() => set("phases", [...data.phases, { name: "", duration: "", description: "" }])}><Plus aria-hidden="true" />{x.addPhase}</button></div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-it">
-                <h2 id="s-it">{t.valuesSection}</h2>
+              <Acc id="s-it" title={t.valuesSection} hint={`${data.items.length}`} open>
                 {data.items.map((it, i) => (
                   <div className="itemrow" key={i} data-testid="item-row">
                     <div className="row" style={{ flexWrap: "nowrap" }}>
@@ -302,10 +314,9 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   {calc.optionalCents > 0 && <div className="muted"><span>{x.optionalTotal}</span><span>{money(calc.optionalCents)}</span></div>}
                   {data.installments > 1 && <div className="muted"><span>{t.installments}</span><span>{t.perInstallment(data.installments, money(calc.installments[0]))}</span></div>}
                 </div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-cond">
-                <h2 id="s-cond">{t.conditionsSection}</h2>
+              <Acc id="s-cond" title={t.conditionsSection} open>
                 <div className="grid2">
                   <div className="f"><label htmlFor="inst">{t.installments}</label><input id="inst" type="number" min={1} max={48} className="in num" value={data.installments} onChange={(e) => set("installments", Math.min(48, Math.max(1, Math.floor(Number(e.target.value) || 1))))} /></div>
                   <div className="f"><label htmlFor="valid">{t.validityDays}</label><input id="valid" type="number" min={1} max={365} className="in num" value={data.validityDays} onChange={(e) => set("validityDays", Math.min(365, Math.max(1, Math.floor(Number(e.target.value) || 1))))} /></div>
@@ -318,10 +329,9 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 </div>
                 <div className="f"><label htmlFor="pnote">{x.paymentNoteLabel}</label><textarea id="pnote" className="in" value={data.paymentNote} maxLength={2000} onChange={(e) => set("paymentNote", e.target.value)} /><span className="hint">{x.paymentNoteHelp}</span></div>
                 <div className="f"><label htmlFor="terms">{t.terms}</label><textarea id="terms" className="in" value={data.terms} maxLength={8000} onChange={(e) => set("terms", e.target.value)} /></div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-cls">
-                <h2 id="s-cls">{x.secClauses}</h2>
+              <Acc id="s-cls" title={x.secClauses} hint={data.clauses.length ? String(data.clauses.length) : ""}>
                 <p className="hint">{x.clauseReview}</p>
                 {data.clauses.map((cl, i) => (
                   <div className="itemrow" key={i}>
@@ -342,16 +352,14 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   </select>
                   <button className="btn" onClick={() => set("clauses", [...data.clauses, { title: "", body: "" }])}><Plus aria-hidden="true" />{x.addClause}</button>
                 </div>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-nx">
-                <h2 id="s-nx">{x.secNext}</h2>
+              <Acc id="s-nx" title={x.secNext} hint={data.nextSteps.trim() ? "✓" : ""}>
                 <div className="f"><label htmlFor="nxt">{x.nextStepsLabel}</label><textarea id="nxt" className="in" value={data.nextSteps} maxLength={3000} onChange={(e) => set("nextSteps", e.target.value)} /></div>
                 <label className="row" style={{ gap: 8, flexWrap: "nowrap" }}><input type="checkbox" checked={data.showAbout} onChange={(e) => set("showAbout", e.target.checked)} />{x.showAbout}</label>
-              </section>
+              </Acc>
 
-              <section className="card stack sec" aria-labelledby="s-pdf">
-                <h2 id="s-pdf">{t.pdfSection}</h2>
+              <Acc id="s-pdf" title={t.pdfSection} open>
                 <div className="row">
                   <div className="stack" style={{ gap: 6 }}><span className="lbl">{t.language}</span>
                     <div className="seg" role="group" aria-label={t.language}>
@@ -365,32 +373,32 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                     </div></div>
                 </div>
                 <p className="hint">{t.sendHelp}</p>
-              </section>
+              </Acc>
             </>
           )}
 
-          <section className="card stack" aria-labelledby="hist">
+          {!template && <section className="card stack" aria-labelledby="hist">
             <h2 id="hist">{t.history}</h2>
             <ul className="timeline">
               {events.map((e) => <li key={e.id}><span>{(t as unknown as Record<string, string>)[`ev_${e.type}`] ?? e.type}{e.version ? ` (v${e.version})` : ""}</span><span className="hint num">{dateFmt(locale, e.at, true)}</span></li>)}
             </ul>
-          </section>
+          </section>}
 
-          {comments.length > 0 && (
+          {!template && comments.length > 0 && (
             <section className="card stack" aria-labelledby="cm">
               <h2 id="cm">{t.comments}</h2>
               <ul className="timeline">{comments.map((c, i) => <li key={i}><span><b>{c.author}</b>: {c.body}</span><span className="hint num">{dateFmt(locale, c.at, true)}</span></li>)}</ul>
             </section>
           )}
 
-          <section className="card stack" aria-labelledby="more">
+          {!template && <section className="card stack" aria-labelledby="more">
             <h2 id="more">{t.saveAsTemplate}</h2>
             <div className="row">
               <input aria-label={t.templateName} className="in" style={{ flex: 1, minWidth: 180 }} placeholder={t.templateName} value={tplName} onChange={(e) => setTplName(e.target.value)} />
               <button className="btn" disabled={busy || !tplName.trim()} onClick={() => act(() => api(`/api/proposals/${proposal.id}/template`, "POST", { name: tplName }), () => setTplName(""))}>{t.saveAsTemplate}</button>
             </div>
             {draft && proposal.versions.length === 1 && <div className="row"><button className="btn btn-danger btn-sm" onClick={() => { if (confirm(t.confirmDelete)) act(async () => { await api(`/api/proposals/${proposal.id}`, "DELETE"); router.push("/propostas"); }); }}>{t.delete}</button></div>}
-          </section>
+          </section>}
         </div>
 
         <PdfPreview doc={doc} locale={locale} onBlob={(b) => setBlob(b)} />

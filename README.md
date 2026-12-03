@@ -36,10 +36,11 @@ Brio is a proposal system, not a form that prints a PDF. You write a proposal fr
 
 You send a link. The client reads, comments, accepts or declines without an account. The sent version locks; editing opens version 2 and the old link says so. A "Today" screen shows how much is waiting for an answer and what needs attention, each with a suggested message to copy.
 
-Stack: Next.js 16 (App Router, TypeScript), SQLite through `node:sqlite`, `@react-pdf/renderer` in the browser, no AI.
+Stack: Next.js 16 (App Router, TypeScript), SQLite through `node:sqlite`, `@react-pdf/renderer` in the browser. AI is optional and off by default.
 
 ## What it is not
 
+- AI draft (optional): describe the proposal and get an editable draft; free OpenRouter model first, DeepSeek as cheap fallback. Your text goes to the provider, so keep client secrets out.
 - Electronic signature: issuer signs on sending (account password), client signs with name, CPF/CNPJ and an emailed 6-digit code; Ed25519-sealed record, public verification page. No ICP-Brasil, no trusted timestamp. Not legal advice: have a lawyer review the clause templates.
 - Not contracts, invoices, billing or payments.
 - Not bulk email: nothing is sent by the product itself.

@@ -6,6 +6,18 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ## [Unreleased]
 
+### Added
+
+- "Create with AI": describe the proposal in a prompt and get an editable draft. OpenRouter, free model first, cheap DeepSeek as fallback; optional (`BRIO_AI_KEY`). Output is validated and never executed; prices the user did not state stay blank.
+- Store logo (PNG/JPG, checked by bytes) on the PDF cover, client link and menu; frozen in the sent version.
+- Templates can be created (blank or from the sample) and edited.
+- Report: won, open and lost value, win rate, funnel, by month, by client, top items, decline reasons, CSV export.
+
+### Changed
+
+- Proposals, clients, catalog and templates are paginated and searched in SQL (20 per page).
+- Full-width layout, compact form fields, collapsible editor and account sections, catalog and clients as tables.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

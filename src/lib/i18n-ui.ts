@@ -1,0 +1,43 @@
+import type { Locale } from "./types";
+
+/** Textos das listas paginadas, do relatório, do logo, dos modelos e do assistente de IA. */
+const pt = {
+  prev: "Anterior", next: "Próxima", of: (a: number, b: number, n: number) => `${a} a ${b} de ${n}`,
+  search: "Buscar", clear: "Limpar", noMatch: "Nada encontrado com esse filtro.",
+  colItem: "Item", colDescription: "Descrição", colUnit: "Unidade", colPrice: "Preço", colName: "Nome", colCompany: "Empresa", colEmail: "E-mail", colProposals: "Propostas", colStatus: "Status", colTotal: "Total", colUpdated: "Atualizada",
+  colClient: "Cliente", colSent: "Enviadas", colAccepted: "Aceitas", colRate: "Taxa", colValue: "Valor aceito", colPeriod: "Período", colOpen: "Em aberto",
+  // modelos
+  newTemplate: "Novo modelo", templateNew: "Novo modelo", templateName: "Nome do modelo", templateFrom: "Começar de", templateBlank: "Em branco", templateStarter: "Modelo de exemplo (completo)", templateCreate: "Criar e editar",
+  templateEdit: "Editar modelo", templateSaved: "Modelo salvo.", templateBack: "Modelos", templateHint: "Um modelo guarda tudo menos o cliente: seções, itens, cláusulas e condições. Ao usar, a proposta nasce preenchida.", templateEdits: "Editar",
+  // resultados
+  repTitle: "Relatório", repPeriod: "Período", rep30: "30 dias", rep90: "90 dias", rep365: "12 meses", repAll: "Tudo",
+  repSent: "Enviadas", repAccepted: "Aceitas", repDeclined: "Recusadas", repExpired: "Vencidas", repOpen: "Em aberto", repOpenValue: "Valor em aberto", repWonValue: "Valor fechado", repLostValue: "Valor perdido",
+  repRate: "Taxa de fechamento", repAvgTicket: "Valor médio fechado", repAvgDays: "Dias até a resposta", repViewedRate: "Abertas pelo cliente", repFunnel: "Funil", repByMonth: "Por mês", repByClient: "Por cliente", repTopItems: "Itens mais vendidos",
+  repNoData: "Sem propostas enviadas neste período.", repSample: (n: number) => `Amostra: ${n} proposta(s) enviada(s)`, repTooEarly: "Menos de 5 propostas: a taxa ainda não é confiável.", repExport: "Baixar CSV", repPrint: "Imprimir", repItemsAccepted: "em propostas aceitas", repTimes: (n: number) => `${n}x`,
+  repLost: "Perdidas (recusadas ou vencidas)", repReasons: "Motivos de recusa", repNoReasons: "Nenhum motivo registrado.",
+  // logo
+  logoTitle: "Logo da loja", logoHelp: "Aparece na capa do PDF, no link do cliente e no menu. PNG ou JPG, até 1 MB; reduzimos para caber.", logoChoose: "Escolher imagem", logoRemove: "Remover logo", logoSaved: "Logo salvo.", logoRemoved: "Logo removido.", logoInvalid: "Imagem inválida. Use PNG ou JPG de até 1 MB.", logoNone: "Sem logo",
+  // IA
+  aiTitle: "Criar com IA", aiHint: "Descreva a proposta do jeito que falaria com um colega. A IA monta um rascunho que você revisa e edita.", aiPlaceholder: "Ex.: Site institucional de 5 páginas para uma clínica de fisioterapia em Niterói, com agendamento online e blog. Prazo de 6 semanas. Pagamento 40% na entrada e 60% na entrega.", aiGo: "Gerar rascunho", aiBusy: "Gerando…", aiPrice: "Se você não disser os valores, deixo em branco para você preencher.", aiPrivacy: "O texto digitado é enviado ao provedor de IA configurado. Não envie dados sensíveis do cliente.", aiOff: "A IA não está configurada neste servidor (defina BRIO_AI_KEY).", aiFail: "Não consegui gerar. Tente descrever com mais detalhes ou de novo em instantes.", aiDone: "Rascunho criado. Revise tudo antes de enviar.", aiBadReply: "A IA devolveu algo que não consegui usar. Tente de novo.", aiLimit: "Muitos pedidos seguidos. Aguarde um minuto.",
+  // conta
+  secProfile: "Dados da conta", secIssuer: "Dados da contratada", secLogo: "Logo", secLang: "Idioma e aparência", secData: "Dados e backup", secDanger: "Zona de risco", secPass: "Senha",
+};
+type Ui = typeof pt;
+const en: Ui = {
+  prev: "Previous", next: "Next", of: (a, b, n) => `${a} to ${b} of ${n}`,
+  search: "Search", clear: "Clear", noMatch: "Nothing matches this filter.",
+  colItem: "Item", colDescription: "Description", colUnit: "Unit", colPrice: "Price", colName: "Name", colCompany: "Company", colEmail: "Email", colProposals: "Proposals", colStatus: "Status", colTotal: "Total", colUpdated: "Updated",
+  colClient: "Client", colSent: "Sent", colAccepted: "Accepted", colRate: "Rate", colValue: "Accepted value", colPeriod: "Period", colOpen: "Open",
+  newTemplate: "New template", templateNew: "New template", templateName: "Template name", templateFrom: "Start from", templateBlank: "Blank", templateStarter: "Sample template (complete)", templateCreate: "Create and edit",
+  templateEdit: "Edit template", templateSaved: "Template saved.", templateBack: "Templates", templateHint: "A template keeps everything but the client: sections, items, clauses and terms. Using it starts a filled-in proposal.", templateEdits: "Edit",
+  repTitle: "Report", repPeriod: "Period", rep30: "30 days", rep90: "90 days", rep365: "12 months", repAll: "All time",
+  repSent: "Sent", repAccepted: "Accepted", repDeclined: "Declined", repExpired: "Expired", repOpen: "Open", repOpenValue: "Open value", repWonValue: "Won value", repLostValue: "Lost value",
+  repRate: "Win rate", repAvgTicket: "Average won value", repAvgDays: "Days to answer", repViewedRate: "Opened by the client", repFunnel: "Funnel", repByMonth: "By month", repByClient: "By client", repTopItems: "Top items",
+  repNoData: "No proposals sent in this period.", repSample: (n) => `Sample: ${n} proposal(s) sent`, repTooEarly: "Fewer than 5 proposals: the rate is not reliable yet.", repExport: "Download CSV", repPrint: "Print", repItemsAccepted: "in accepted proposals", repTimes: (n) => `${n}x`,
+  repLost: "Lost (declined or expired)", repReasons: "Decline reasons", repNoReasons: "No reasons recorded.",
+  logoTitle: "Store logo", logoHelp: "Shown on the PDF cover, the client link and the menu. PNG or JPG, up to 1 MB; we shrink it to fit.", logoChoose: "Choose image", logoRemove: "Remove logo", logoSaved: "Logo saved.", logoRemoved: "Logo removed.", logoInvalid: "Invalid image. Use a PNG or JPG up to 1 MB.", logoNone: "No logo",
+  aiTitle: "Create with AI", aiHint: "Describe the proposal the way you would tell a colleague. The AI builds a draft you review and edit.", aiPlaceholder: "E.g.: 5-page website for a physiotherapy clinic, with online booking and a blog. 6-week timeline. 40% upfront, 60% on delivery.", aiGo: "Generate draft", aiBusy: "Generating…", aiPrice: "If you do not give prices, I leave them blank for you to fill in.", aiPrivacy: "The text you type is sent to the configured AI provider. Do not send sensitive client data.", aiOff: "AI is not configured on this server (set BRIO_AI_KEY).", aiFail: "I could not generate it. Try more detail, or again in a moment.", aiDone: "Draft created. Review everything before sending.", aiBadReply: "The AI returned something I could not use. Try again.", aiLimit: "Too many requests in a row. Wait a minute.",
+  secProfile: "Account details", secIssuer: "Contractor details", secLogo: "Logo", secLang: "Language and appearance", secData: "Data and backup", secDanger: "Danger zone", secPass: "Password",
+};
+export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
+export const tu = (l: Locale): Ui => messagesU[l];

@@ -1,5 +1,5 @@
 import type React from "react";
-import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { calculateData, formatMoney, formatQty } from "@/lib/money";
 import { dateFmt, tr } from "@/lib/i18n";
 import { tx } from "@/lib/i18n-extra";
@@ -23,6 +23,7 @@ export type DocProps = {
   /** Endereço público do app, para o link de verificação impresso no PDF. */
   verifyBase?: string;
   /** Dados do emissor e do cliente na prévia de rascunho (depois de enviada vêm do snapshot). */
+  logo?: string;
   issuerProfile?: { legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo?: string };
   clientDocument?: string;
   /** Prévia de rascunho: sem data de validade real. */
@@ -93,6 +94,7 @@ export function ProposalDocument(p: DocProps) {
   const x = tx(L);
   const issuerPay = (p.issuerProfile as { paymentInfo?: string } | undefined)?.paymentInfo ?? "";
   const snapI = p.data.snapshot?.issuer;
+  const logoSrc = snapI?.logo || p.logo || "";
   const prof = p.issuerProfile;
   const issuerLegal = snapI?.legalName || prof?.legalName || p.issuerName;
   const issuerDoc = snapI?.document || prof?.document || "";
@@ -230,7 +232,7 @@ export function ProposalDocument(p: DocProps) {
       <Page size="A4" style={s.cover}>
         <View style={s.brandRow}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={s.badge} />
+            {logoSrc ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 6, padding: 4 }}><Image src={logoSrc} style={{ height: 30, maxWidth: 120, objectFit: "contain" }} /></View> : <View style={s.badge} />}
             <Text style={s.brand}>{p.issuerName}</Text>
           </View>
           <Text style={s.kind}>{t.pdf_proposal} · {p.number}</Text>

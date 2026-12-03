@@ -71,7 +71,7 @@ Opcionais que o cliente liga e desliga com o total recalculando; equipe com pap�
 - Disparo de e-mail em massa.
 - Contrato, fatura, cobrança, Pix. (Bonsai e HoneyBook fazem; aqui seria outro produto.)
 - CRM, funil de vendas, pipeline.
-- IA obrigatória. Portfólio equilibrado: este projeto **não** usa IA, e a landing não finge que usa.
+- IA obrigatória. Desde a v0.2.0 há um rascunho por IA **opcional** (desligado sem chave, modelo grátis primeiro); o produto funciona inteiro sem ela e a landing não vende IA como diferencial.
 - Depoimento, avaliação ou métrica inventados.
 
 ## 6. Regras de negócio (cada uma nasce com teste)

@@ -28,6 +28,7 @@ const extra = readFileSync("src/lib/i18n-extra.ts", "utf8");
 const targets = [
   ["i18n pt-BR", section(i18n, "const pt = {", "const en: Messages")],
   ["i18n-extra pt-BR", section(extra, "const pt = {", "const en: Extra")],
+  ["i18n-ui pt-BR", section(readFileSync("src/lib/i18n-ui.ts", "utf8"), "const pt = {", "const en: Ui")],
   ["landing pt-BR", section(land, '"pt-BR": {', "  en: {")],
 ];
 

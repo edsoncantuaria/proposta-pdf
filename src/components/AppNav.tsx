@@ -13,7 +13,7 @@ function Item({ href, k, label, current }: { href: string; k: keyof typeof icons
   return <Link className="nav" href={href} aria-current={current}><I aria-hidden="true" />{label}</Link>;
 }
 
-export function AppNav({ locale, workspace }: { locale: Locale; workspace: string }) {
+export function AppNav({ locale, workspace, logo }: { locale: Locale; workspace: string; logo?: string }) {
   const t = tr(locale);
   const path = usePathname();
   const cur = (href: string) => (path === href || path.startsWith(href + "/") ? "page" : undefined);
@@ -22,6 +22,12 @@ export function AppNav({ locale, workspace }: { locale: Locale; workspace: strin
     <>
       <aside className="side" aria-label={workspace}>
         <Link href="/hoje" className="brand"><Mark />{t.appName.toLowerCase()}</Link>
+        {(logo || workspace) && (
+          <div className="store" title={workspace}>
+            {logo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={logo} alt="" /> : null}
+            <span>{workspace}</span>
+          </div>
+        )}
         <div className="grp">{t.groupDay}</div>
         <Item href="/hoje" k="hoje" label={t.navToday} current={cur("/hoje")} />
         <Item href="/propostas" k="propostas" label={t.navProposals} current={cur("/propostas")} />

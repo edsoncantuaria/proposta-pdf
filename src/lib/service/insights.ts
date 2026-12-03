@@ -1,5 +1,7 @@
 import type { Db } from "@/lib/db";
 import { addDays, nowIso } from "@/lib/clock";
+import { calculateData } from "@/lib/money";
+import type { StoredData } from "@/lib/types";
 import { expireDue, listProposals, type ListItem } from "./proposals";
 
 export type Attention = { proposalId: string; number: number; title: string; client: string; reason: "seen_no_reply" | "expires_soon" | "stale_draft"; days: number };
@@ -59,4 +61,76 @@ export function results(db: Db, ws: string, days = 90) {
     avgAcceptedCents: accepted.length ? Math.round(accepted.reduce((s, p) => s + p.totalCents, 0) / accepted.length) : null,
     avgResponseDays, respondedCount: responded.length,
   };
+}
+
+export type Report = {
+  days: number; sent: number; viewed: number; accepted: number; declined: number; expired: number; open: number;
+  openCents: number; wonCents: number; lostCents: number; rate: number | null; enough: boolean; avgTicketCents: number | null; avgResponseDays: number | null; respondedCount: number;
+  byMonth: { month: string; sent: number; accepted: number; wonCents: number }[];
+  byClient: { client: string; sent: number; accepted: number; wonCents: number; openCents: number }[];
+  topItems: { name: string; times: number; cents: number }[];
+  reasons: { reason: string; times: number }[];
+};
+
+/** Relatório do período (days = 0 → tudo). Considera a última versão de cada proposta enviada no período. */
+export function report(db: Db, ws: string, days: number): Report {
+  expireDue(db, ws);
+  const since = days > 0 ? addDays(nowIso(), -days) : "";
+  const rows = db.prepare(
+    `SELECT v.status, v.total_cents, v.sent_at, v.viewed_at, v.responded_at, v.decline_reason, v.data, COALESCE(c.name, '') AS client
+     FROM proposals p JOIN versions v ON v.proposal_id = p.id AND v.version = (SELECT max(version) FROM versions WHERE proposal_id = p.id)
+     LEFT JOIN clients c ON c.id = p.client_id
+     WHERE p.workspace_id = ? AND v.sent_at IS NOT NULL AND v.sent_at >= ?`,
+  ).all(ws, since) as { status: string; total_cents: number; sent_at: string; viewed_at: string | null; responded_at: string | null; decline_reason: string | null; data: string; client: string }[];
+
+  const r: Report = { days, sent: rows.length, viewed: 0, accepted: 0, declined: 0, expired: 0, open: 0, openCents: 0, wonCents: 0, lostCents: 0, rate: null, enough: rows.length >= MIN_SAMPLE, avgTicketCents: null, avgResponseDays: null, respondedCount: 0, byMonth: [], byClient: [], topItems: [], reasons: [] };
+  const months = new Map<string, { sent: number; accepted: number; wonCents: number }>();
+  const clients = new Map<string, { sent: number; accepted: number; wonCents: number; openCents: number }>();
+  const items = new Map<string, { times: number; cents: number }>();
+  const reasons = new Map<string, number>();
+  let respSum = 0;
+  for (const x of rows) {
+    if (x.viewed_at || x.status === "aceita" || x.status === "recusada") r.viewed++;
+    const m = months.get(x.sent_at.slice(0, 7)) ?? { sent: 0, accepted: 0, wonCents: 0 };
+    m.sent++;
+    const c = clients.get(x.client || "—") ?? { sent: 0, accepted: 0, wonCents: 0, openCents: 0 };
+    c.sent++;
+    if (x.status === "aceita") {
+      r.accepted++; r.wonCents += x.total_cents; m.accepted++; m.wonCents += x.total_cents; c.accepted++; c.wonCents += x.total_cents;
+      const d = JSON.parse(x.data) as StoredData;
+      const calc = calculateData(d);
+      d.items.forEach((it, i) => {
+        if (it.optional) return;
+        const e = items.get(it.name) ?? { times: 0, cents: 0 };
+        e.times++; e.cents += calc.lines[i]?.totalCents ?? 0; items.set(it.name, e);
+      });
+    } else if (x.status === "recusada") {
+      r.declined++; r.lostCents += x.total_cents;
+      const why = (x.decline_reason ?? "").trim();
+      if (why) reasons.set(why, (reasons.get(why) ?? 0) + 1);
+    } else if (x.status === "expirada") { r.expired++; r.lostCents += x.total_cents; }
+    else if (x.status === "enviada" || x.status === "vista") { r.open++; r.openCents += x.total_cents; c.openCents += x.total_cents; }
+    if (x.responded_at) { r.respondedCount++; respSum += (new Date(x.responded_at).getTime() - new Date(x.sent_at).getTime()) / DAY; }
+    months.set(x.sent_at.slice(0, 7), m); clients.set(x.client || "—", c);
+  }
+  r.rate = r.enough ? r.accepted / r.sent : null;
+  r.avgTicketCents = r.accepted ? Math.round(r.wonCents / r.accepted) : null;
+  r.avgResponseDays = r.respondedCount ? respSum / r.respondedCount : null;
+  r.byMonth = [...months].map(([month, v]) => ({ month, ...v })).sort((a, b) => a.month.localeCompare(b.month)).slice(-12);
+  r.byClient = [...clients].map(([client, v]) => ({ client, ...v })).sort((a, b) => b.wonCents - a.wonCents || b.sent - a.sent).slice(0, 10);
+  r.topItems = [...items].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.cents - a.cents).slice(0, 8);
+  r.reasons = [...reasons].map(([reason, times]) => ({ reason, times })).sort((a, b) => b.times - a.times).slice(0, 8);
+  return r;
+}
+
+export function reportCsv(r: Report): string {
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const money = (c: number) => (c / 100).toFixed(2);
+  const out: string[] = [];
+  out.push("section;key;sent;accepted;value");
+  out.push(["summary", "period_days", r.sent, r.accepted, money(r.wonCents)].map(esc).join(";"));
+  for (const m of r.byMonth) out.push(["month", m.month, m.sent, m.accepted, money(m.wonCents)].map(esc).join(";"));
+  for (const c of r.byClient) out.push(["client", c.client, c.sent, c.accepted, money(c.wonCents)].map(esc).join(";"));
+  for (const i of r.topItems) out.push(["item", i.name, i.times, i.times, money(i.cents)].map(esc).join(";"));
+  return out.join("\n");
 }

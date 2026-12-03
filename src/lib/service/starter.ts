@@ -1,10 +1,10 @@
 import type { Db } from "@/lib/db";
 import { createCatalogItem, createTemplate } from "./library";
 import { clausePresets } from "@/lib/i18n-extra";
-import { emptyData, type Locale } from "@/lib/types";
+import { emptyData, type Locale, type ProposalData } from "@/lib/types";
 
 /** Itens de exemplo editáveis, para o primeiro uso não começar numa tela vazia. */
-export function seedStarter(db: Db, ws: string, locale: Locale): void {
+function starterItems(locale: Locale) {
   const en = locale === "en";
   const items = en
     ? [
@@ -17,9 +17,15 @@ export function seedStarter(db: Db, ws: string, locale: Locale): void {
         { name: "Desenvolvimento do site", unit: "projeto", priceCents: 380000, description: "Site responsivo e publicação." },
         { name: "Rodada de revisão", unit: "rodada", priceCents: 40000, description: "Ajustes depois da entrega." },
       ];
-  for (const i of items) createCatalogItem(db, ws, i);
+  return items;
+}
+
+/** Conteúdo completo do modelo de exemplo (também usado em "Novo modelo > de exemplo"). */
+export function starterTemplateData(locale: Locale): ProposalData {
+  const en = locale === "en";
+  const items = starterItems(locale);
   const d = emptyData(locale);
-  createTemplate(db, ws, en ? "Website project" : "Projeto de site", {
+  return {
     ...d,
     title: en ? "Website project" : "Projeto de site",
     scope: en ? "Design and development of a responsive website, with one revision round." : "Design e desenvolvimento de um site responsivo, com uma rodada de revisão.",
@@ -37,5 +43,13 @@ export function seedStarter(db: Db, ws: string, locale: Locale): void {
     nextSteps: en ? "Sign the proposal through the link\nPay the first installment\nSend the content to start" : "Assinar a proposta pelo link\nPagar a primeira parcela\nEnviar o conteúdo para começar",
     installments: 2,
     terms: en ? "50% to start, 50% on delivery. Valid for the period shown on the cover." : "50% para começar e 50% na entrega. Válida pelo prazo indicado na capa.",
-  });
+  };
+}
+
+/** Itens de exemplo editáveis, para o primeiro uso não começar numa tela vazia. */
+export function seedStarter(db: Db, ws: string, locale: Locale): void {
+  const en = locale === "en";
+  const items = starterItems(locale);
+  for (const i of items) createCatalogItem(db, ws, i);
+  createTemplate(db, ws, en ? "Website project" : "Projeto de site", starterTemplateData(locale));
 }

@@ -17,10 +17,21 @@ export const clientSchema = z.object({
 });
 export type ClientInput = z.infer<typeof clientSchema>;
 
+/** Lista para seletores: no máximo 500 (as telas de gestão usam listClientsPage). */
 export const listClients = (db: Db, ws: string): (ClientRow & { proposals: number })[] =>
   db
-    .prepare("SELECT c.*, (SELECT count(*) FROM proposals p WHERE p.client_id=c.id) AS proposals FROM clients c WHERE c.workspace_id=? ORDER BY lower(c.name)")
+    .prepare("SELECT c.*, (SELECT count(*) FROM proposals p WHERE p.client_id=c.id) AS proposals FROM clients c WHERE c.workspace_id=? ORDER BY lower(c.name) LIMIT 500")
     .all(ws) as (ClientRow & { proposals: number })[];
+
+const likeArg = (q: string) => `%${q.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+export function listClientsPage(db: Db, ws: string, { q = "", page = 1, size = 20 }: { q?: string; page?: number; size?: number }) {
+  const w = q.trim() ? " AND (lower(c.name) LIKE ? ESCAPE '\\' OR lower(c.company) LIKE ? ESCAPE '\\' OR lower(c.email) LIKE ? ESCAPE '\\')" : "";
+  const a: string[] = q.trim() ? [likeArg(q.trim()), likeArg(q.trim()), likeArg(q.trim())] : [];
+  const total = (db.prepare(`SELECT count(*) AS n FROM clients c WHERE c.workspace_id=?${w}`).get(ws, ...a) as { n: number }).n;
+  const items = db.prepare(`SELECT c.*, (SELECT count(*) FROM proposals p WHERE p.client_id=c.id) AS proposals FROM clients c WHERE c.workspace_id=?${w} ORDER BY lower(c.name) LIMIT ? OFFSET ?`).all(ws, ...a, size, (Math.max(1, page) - 1) * size) as (ClientRow & { proposals: number })[];
+  return { items, total };
+}
 
 export function createClient(db: Db, ws: string, input: unknown): ClientRow {
   const p = clientSchema.safeParse(input);
@@ -57,7 +68,15 @@ export type CatalogRow = { id: string; name: string; description: string; unit: 
 const toCatalog = (r: Record<string, unknown>): CatalogRow => ({ id: r.id as string, name: r.name as string, description: r.description as string, unit: r.unit as string, priceCents: r.price_cents as number });
 
 export const listCatalog = (db: Db, ws: string): CatalogRow[] =>
-  (db.prepare("SELECT * FROM catalog_items WHERE workspace_id=? ORDER BY lower(name)").all(ws) as Record<string, unknown>[]).map(toCatalog);
+  (db.prepare("SELECT * FROM catalog_items WHERE workspace_id=? ORDER BY lower(name) LIMIT 500").all(ws) as Record<string, unknown>[]).map(toCatalog);
+
+export function listCatalogPage(db: Db, ws: string, { q = "", page = 1, size = 20 }: { q?: string; page?: number; size?: number }) {
+  const w = q.trim() ? " AND (lower(name) LIKE ? ESCAPE '\\' OR lower(description) LIKE ? ESCAPE '\\')" : "";
+  const a: string[] = q.trim() ? [likeArg(q.trim()), likeArg(q.trim())] : [];
+  const total = (db.prepare(`SELECT count(*) AS n FROM catalog_items WHERE workspace_id=?${w}`).get(ws, ...a) as { n: number }).n;
+  const items = (db.prepare(`SELECT * FROM catalog_items WHERE workspace_id=?${w} ORDER BY lower(name) LIMIT ? OFFSET ?`).all(ws, ...a, size, (Math.max(1, page) - 1) * size) as Record<string, unknown>[]).map(toCatalog);
+  return { items, total };
+}
 
 export function createCatalogItem(db: Db, ws: string, input: unknown): CatalogRow {
   const p = catalogSchema.safeParse(input);
@@ -96,6 +115,20 @@ export function createTemplate(db: Db, ws: string, name: string, data: ProposalD
   return listTemplates(db, ws).find((t) => t.id === id)!;
 }
 
+export function updateTemplate(db: Db, ws: string, id: string, name: string, data: ProposalData): TemplateRow {
+  const n = name.trim();
+  if (!n || n.length > 120) throw badRequest("template_invalid");
+  const parsed = proposalDataSchema.safeParse(data);
+  if (!parsed.success) throw badRequest("template_invalid");
+  if (db.prepare("UPDATE templates SET name=?, data=? WHERE id=? AND workspace_id=?").run(n, JSON.stringify(parsed.data), id, ws).changes === 0) throw notFound();
+  return getTemplate(db, ws, id);
+}
+
+export function listTemplatesPage(db: Db, ws: string, { q = "", page = 1, size = 20 }: { q?: string; page?: number; size?: number }) {
+  const all = listTemplates(db, ws).filter((t) => !q.trim() || t.name.toLowerCase().includes(q.trim().toLowerCase()));
+  return { items: all.slice((Math.max(1, page) - 1) * size, Math.max(1, page) * size), total: all.length };
+}
+
 export function getTemplate(db: Db, ws: string, id: string): TemplateRow {
   const t = listTemplates(db, ws).find((x) => x.id === id);
   if (!t) throw notFound();
@@ -119,9 +152,26 @@ export const settingsSchema = z.object({
   about: z.string().max(3000).default(""),
   paymentInfo: z.string().max(2000).default(""),
 });
-export type Profile = { legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo: string };
+export type Profile = { logo: string; legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo: string };
+const LOGO_MAX_BYTES = 700_000;
+const logoPrefix = /^data:image\/(png|jpeg);base64,/;
+
+export const getLogo = (db: Db, ws: string): string => ((db.prepare("SELECT logo FROM workspaces WHERE id=?").get(ws) as { logo: string } | undefined)?.logo ?? "");
+
+/** Aceita só PNG ou JPG (confere os bytes, não só o prefixo): SVG executa script e o PDF não o desenha. */
+export function setLogo(db: Db, ws: string, dataUrl: unknown): void {
+  if (typeof dataUrl !== "string" || !logoPrefix.test(dataUrl)) throw badRequest("logo_invalid");
+  const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+  const png = bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const jpg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const declaredPng = dataUrl.startsWith("data:image/png");
+  if (bytes.length === 0 || bytes.length > LOGO_MAX_BYTES || (declaredPng ? !png : !jpg)) throw badRequest("logo_invalid");
+  db.prepare("UPDATE workspaces SET logo=? WHERE id=?").run(dataUrl, ws);
+}
+export const clearLogo = (db: Db, ws: string): void => { db.prepare("UPDATE workspaces SET logo='' WHERE id=?").run(ws); };
+
 export function getProfile(db: Db, ws: string): Profile {
-  return db.prepare("SELECT legal_name AS legalName, document, phone, website, address, about, payment_info AS paymentInfo FROM workspaces WHERE id=?").get(ws) as Profile;
+  return db.prepare("SELECT logo, legal_name AS legalName, document, phone, website, address, about, payment_info AS paymentInfo FROM workspaces WHERE id=?").get(ws) as Profile;
 }
 export function updateSettings(db: Db, ws: string, input: unknown): void {
   const p = settingsSchema.safeParse(input);

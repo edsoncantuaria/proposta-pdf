@@ -1,22 +1,21 @@
-"use client";
-import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Search } from "lucide-react";
+import { Pager } from "./Pager";
 import { StatusPill } from "./StatusPill";
 import { dateFmt, statusLabel, tr } from "@/lib/i18n";
+import { tu } from "@/lib/i18n-ui";
 import { formatMoney } from "@/lib/money";
-import { STATUSES, type Status } from "@/lib/status";
+import { STATUSES } from "@/lib/status";
 import type { ListItem } from "@/lib/service/proposals";
 import type { Locale } from "@/lib/types";
 
-export function ProposalsList({ items, locale }: { items: ListItem[]; locale: Locale }) {
+export function ProposalsList({ items, counts, total, page, q, status, locale }: { items: ListItem[]; counts: Record<string, number>; total: number; page: number; q: string; status: string; locale: Locale }) {
   const t = tr(locale);
-  const [filter, setFilter] = useState<Status | "all">("all");
-  const [q, setQ] = useState("");
-  const counts = useMemo(() => { const c: Record<string, number> = {}; for (const i of items) c[i.status] = (c[i.status] ?? 0) + 1; return c; }, [items]);
-  const shown = items.filter((i) => (filter === "all" || i.status === filter) && (!q || `${i.title} ${i.clientName}`.toLowerCase().includes(q.toLowerCase())));
+  const u = tu(locale);
+  const all = Object.values(counts).reduce((a, b) => a + b, 0);
+  const tab = (s: string) => `/propostas${[q && `q=${encodeURIComponent(q)}`, s && `status=${s}`].filter(Boolean).length ? `?${[q && `q=${encodeURIComponent(q)}`, s && `status=${s}`].filter(Boolean).join("&")}` : ""}`;
 
-  if (items.length === 0) {
+  if (all === 0) {
     return (
       <div className="empty">
         <span className="ibox"><FileText aria-hidden="true" /></span>
@@ -29,28 +28,36 @@ export function ProposalsList({ items, locale }: { items: ListItem[]; locale: Lo
   return (
     <div className="stack">
       <div className="tabs" role="group" aria-label="Status">
-        <button className="tab" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{t.all} {items.length}</button>
+        <Link className="tab" aria-current={!status ? "true" : undefined} href={tab("")}>{t.all} {all}</Link>
         {STATUSES.filter((s) => counts[s]).map((s) => (
-          <button key={s} className="tab" aria-pressed={filter === s} onClick={() => setFilter(s)}>{statusLabel(locale, s)} {counts[s]}</button>
+          <Link key={s} className="tab" aria-current={status === s ? "true" : undefined} href={tab(s)}>{statusLabel(locale, s)} {counts[s]}</Link>
         ))}
       </div>
-      <div className="f">
-        <label className="sr" htmlFor="q">{t.searchProposals}</label>
-        <input id="q" type="search" className="in" placeholder={t.searchProposals} value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      {shown.length === 0 ? <p className="muted">{t.noMatch}</p> : (
-        <div className="list">
-          {shown.map((i) => (
-            <Link key={i.id} href={`/propostas/${i.id}`} className="item">
-              <span>
-                <span className="t">{i.title}</span>
-                <span className="s" style={{ display: "block" }}>{i.clientName || "—"} · #{i.number} · {t.version} {i.version}{i.expiresAt ? ` · ${t.validUntil} ${dateFmt(locale, i.expiresAt)}` : ""}</span>
-              </span>
-              <span className="r"><b className="num">{formatMoney(i.totalCents, locale)}</b><StatusPill status={i.status} locale={locale} /></span>
-            </Link>
-          ))}
+      <form className="toolbar" action="/propostas" role="search">
+        {status && <input type="hidden" name="status" value={status} />}
+        <div className="f grow"><label className="sr" htmlFor="q">{t.searchProposals}</label><input id="q" name="q" type="search" className="in" placeholder={t.searchProposals} defaultValue={q} maxLength={80} /></div>
+        <button className="btn"><Search aria-hidden="true" />{u.search}</button>
+        {(q || status) && <Link className="btn btn-ghost" href="/propostas">{u.clear}</Link>}
+      </form>
+      {items.length === 0 ? <p className="muted">{u.noMatch}</p> : (
+        <div className="tbl-wrap">
+          <table className="tbl">
+            <thead><tr><th scope="col">{t.proposalsTitle}</th><th scope="col">{u.colClient}</th><th scope="col">{u.colStatus}</th><th scope="col">{t.validUntil}</th><th scope="col" className="n">{u.colTotal}</th></tr></thead>
+            <tbody>
+              {items.map((i) => (
+                <tr key={i.id}>
+                  <td><Link className="rowlink" href={`/propostas/${i.id}`}>{i.title || "—"}</Link><div className="hint">#{i.number} · {t.version} {i.version} · {u.colUpdated} {dateFmt(locale, i.updatedAt)}</div></td>
+                  <td>{i.clientName || "—"}</td>
+                  <td><StatusPill status={i.status} locale={locale} /></td>
+                  <td className="num">{i.expiresAt ? dateFmt(locale, i.expiresAt) : "—"}</td>
+                  <td className="n"><b>{formatMoney(i.totalCents, locale)}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
+      <Pager base="/propostas" params={{ q, status }} page={page} total={total} labels={{ prev: u.prev, next: u.next, of: u.of }} />
     </div>
   );
 }

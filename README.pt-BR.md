@@ -32,10 +32,11 @@ O Brio é um sistema de propostas, não um formulário que imprime PDF. Você es
 
 Você envia um link. O cliente lê, comenta, aceita ou recusa sem criar conta. A versão enviada trava; editar abre a versão 2 e o link antigo avisa. A tela Hoje mostra quanto espera resposta e o que pede atenção, cada item com uma mensagem sugerida para copiar.
 
-Stack: Next.js 16 (App Router, TypeScript), SQLite via `node:sqlite`, `@react-pdf/renderer` no navegador, sem IA.
+Stack: Next.js 16 (App Router, TypeScript), SQLite via `node:sqlite`, `@react-pdf/renderer` no navegador. A IA é opcional e vem desligada.
 
 ## O que não é
 
+- Rascunho por IA (opcional): descreva a proposta e receba um rascunho editável; modelo grátis do OpenRouter primeiro, DeepSeek barato de reserva. O texto vai ao provedor: não coloque segredo de cliente.
 - Assinatura eletrônica: quem emite assina ao enviar (senha da conta); o cliente assina com nome, CPF/CNPJ e código de 6 dígitos por e-mail; registro com selo Ed25519 e página pública de verificação. Sem ICP-Brasil e sem carimbo de tempo de terceiro. Não é aconselhamento jurídico: peça a um advogado para revisar os modelos de cláusula.
 - Não é contrato, fatura, cobrança nem Pix.
 - Não dispara e-mail em massa: o produto não envia nada sozinho.

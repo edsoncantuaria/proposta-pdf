@@ -1,41 +1,126 @@
+import Link from "next/link";
+import { Download } from "lucide-react";
 import { getDb } from "@/lib/db";
 import { requireSession } from "@/lib/http";
 import { tr } from "@/lib/i18n";
+import { tu } from "@/lib/i18n-ui";
 import { formatMoney } from "@/lib/money";
-import { results } from "@/lib/service/insights";
+import { report } from "@/lib/service/insights";
 
 export async function generateMetadata() {
   return { title: tr((await requireSession()).locale).resultsTitle };
 }
 
-export default async function Results() {
+const PERIODS = [30, 90, 365, 0] as const;
+
+function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return <div className="card stack" style={{ gap: 2 }}><span className="lbl">{label}</span><span className="big num" style={{ fontSize: 26 }}>{value}</span>{hint && <span className="hint">{hint}</span>}</div>;
+}
+
+export default async function Results({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const s = await requireSession();
   const t = tr(s.locale);
-  const r = results(getDb(), s.workspaceId);
+  const u = tu(s.locale);
+  const sp = await searchParams;
+  const raw = Number(sp.period ?? "90");
+  const days = (PERIODS as readonly number[]).includes(raw) ? raw : 90;
+  const r = report(getDb(), s.workspaceId, days);
+  const money = (c: number) => formatMoney(c, s.locale);
+  const label = (d: number) => (d === 30 ? u.rep30 : d === 90 ? u.rep90 : d === 365 ? u.rep365 : u.repAll);
+  const maxMonth = Math.max(1, ...r.byMonth.map((m) => m.wonCents));
+  const maxItem = Math.max(1, ...r.topItems.map((i) => i.cents));
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+
   return (
-    <div className="stack" style={{ gap: 20 }}>
-      <h1>{t.resultsTitle}</h1>
-      <section className="card card-xl stack" style={{ gap: 8 }} aria-labelledby="r90">
-        <h2 id="r90" className="muted" style={{ fontSize: 14, fontWeight: 700 }}>{t.last90}</h2>
-        {r.sent === 0 ? <p className="muted">{t.noData}</p> : (
-          <>
-            <p className="big num">{t.ofSent(r.accepted, r.sent)}</p>
-            {r.enough && r.rate !== null ? <p className="muted num">{Math.round(r.rate * 100)}% · {t.sentCount(r.sent)}</p> : <p className="muted">{t.tooEarly}</p>}
-          </>
-        )}
-      </section>
-      <div className="grid2">
-        <div className="card stack" style={{ gap: 4 }}>
-          <span className="lbl muted">{t.avgAccepted}</span>
-          <span className="big num" style={{ fontSize: 26 }}>{r.avgAcceptedCents === null ? "—" : formatMoney(r.avgAcceptedCents, s.locale)}</span>
-          <span className="hint">{r.accepted > 0 ? t.basedOn(r.accepted) : t.noData}</span>
-        </div>
-        <div className="card stack" style={{ gap: 4 }}>
-          <span className="lbl muted">{t.avgResponse}</span>
-          <span className="big num" style={{ fontSize: 26 }}>{r.avgResponseDays === null ? "—" : t.days(r.avgResponseDays)}</span>
-          <span className="hint">{r.respondedCount > 0 ? t.basedOn(r.respondedCount) : t.noData}</span>
+    <div className="stack" style={{ gap: 18 }}>
+      <div className="page-head">
+        <h1>{t.resultsTitle}</h1>
+        <div className="row no-print">
+          <a className="btn" href={`/api/report?period=${days}`}><Download aria-hidden="true" />{u.repExport}</a>
         </div>
       </div>
+      <div className="tabs no-print" role="group" aria-label={u.repPeriod}>
+        {PERIODS.map((d) => <Link key={d} className="tab" aria-current={days === d ? "true" : undefined} href={`/resultados?period=${d}`}>{label(d)}</Link>)}
+      </div>
+
+      {r.sent === 0 ? <div className="card"><p className="muted">{u.repNoData}</p></div> : (
+        <>
+          <p className="hint">{u.repSample(r.sent)}{!r.enough ? ` · ${u.repTooEarly}` : ""}</p>
+          <div className="grid4">
+            <Kpi label={u.repWonValue} value={money(r.wonCents)} hint={`${r.accepted} ${u.repAccepted.toLowerCase()}`} />
+            <Kpi label={u.repOpenValue} value={money(r.openCents)} hint={`${r.open} ${u.repOpen.toLowerCase()}`} />
+            <Kpi label={u.repRate} value={r.rate === null ? "—" : `${Math.round(r.rate * 100)}%`} hint={t.ofSent(r.accepted, r.sent)} />
+            <Kpi label={u.repAvgTicket} value={r.avgTicketCents === null ? "—" : money(r.avgTicketCents)} hint={r.accepted ? t.basedOn(r.accepted) : t.noData} />
+          </div>
+          <div className="grid4">
+            <Kpi label={u.repLostValue} value={money(r.lostCents)} hint={`${r.declined} ${u.repDeclined.toLowerCase()} · ${r.expired} ${u.repExpired.toLowerCase()}`} />
+            <Kpi label={u.repViewedRate} value={pct(r.viewed, r.sent)} hint={`${r.viewed} / ${r.sent}`} />
+            <Kpi label={u.repAvgDays} value={r.avgResponseDays === null ? "—" : t.days(r.avgResponseDays)} hint={r.respondedCount ? t.basedOn(r.respondedCount) : t.noData} />
+            <Kpi label={u.repSent} value={String(r.sent)} />
+          </div>
+
+          <div className="grid2" style={{ alignItems: "start" }}>
+            <section className="card stack" aria-labelledby="fn">
+              <h2 id="fn">{u.repFunnel}</h2>
+              {[[u.repSent, r.sent], [u.repViewedRate, r.viewed], [u.repAccepted, r.accepted]].map(([k, n]) => (
+                <div key={k as string} className="stack" style={{ gap: 4 }}>
+                  <div className="row" style={{ justifyContent: "space-between" }}><span>{k}</span><b className="num">{n} · {pct(n as number, r.sent)}</b></div>
+                  <div className="bar"><i style={{ width: `${r.sent ? ((n as number) / r.sent) * 100 : 0}%` }} /></div>
+                </div>
+              ))}
+            </section>
+            <section className="card stack" aria-labelledby="rs">
+              <h2 id="rs">{u.repReasons}</h2>
+              {r.reasons.length === 0 ? <p className="muted">{u.repNoReasons}</p> : (
+                <ul className="timeline">{r.reasons.map((x) => <li key={x.reason}><span>{x.reason}</span><b className="num">{u.repTimes(x.times)}</b></li>)}</ul>
+              )}
+            </section>
+          </div>
+
+          <section className="stack" aria-labelledby="bm">
+            <h2 id="bm">{u.repByMonth}</h2>
+            <div className="tbl-wrap">
+              <table className="tbl">
+                <thead><tr><th scope="col">{u.colPeriod}</th><th scope="col" className="n">{u.colSent}</th><th scope="col" className="n">{u.colAccepted}</th><th scope="col" className="n">{u.colRate}</th><th scope="col" className="n">{u.colValue}</th><th scope="col" style={{ width: "28%" }}><span className="sr">{u.colValue}</span></th></tr></thead>
+                <tbody>
+                  {r.byMonth.map((m) => (
+                    <tr key={m.month}>
+                      <td className="num">{m.month.slice(5)}/{m.month.slice(0, 4)}</td><td className="n">{m.sent}</td><td className="n">{m.accepted}</td><td className="n">{pct(m.accepted, m.sent)}</td><td className="n"><b>{money(m.wonCents)}</b></td>
+                      <td><div className="bar" aria-hidden="true"><i style={{ width: `${(m.wonCents / maxMonth) * 100}%` }} /></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="grid2" style={{ alignItems: "start" }}>
+            <section className="stack" aria-labelledby="bc">
+              <h2 id="bc">{u.repByClient}</h2>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead><tr><th scope="col">{u.colClient}</th><th scope="col" className="n">{u.colSent}</th><th scope="col" className="n">{u.colAccepted}</th><th scope="col" className="n">{u.colValue}</th><th scope="col" className="n">{u.colOpen}</th></tr></thead>
+                  <tbody>{r.byClient.map((c) => <tr key={c.client}><td><b>{c.client}</b></td><td className="n">{c.sent}</td><td className="n">{c.accepted}</td><td className="n">{money(c.wonCents)}</td><td className="n">{money(c.openCents)}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </section>
+            <section className="stack" aria-labelledby="ti">
+              <h2 id="ti">{u.repTopItems}</h2>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead><tr><th scope="col">{u.colItem}</th><th scope="col" className="n">{t.quantity}</th><th scope="col" className="n">{u.colValue}</th><th scope="col" style={{ width: "26%" }}><span className="sr">{u.colValue}</span></th></tr></thead>
+                  <tbody>
+                    {r.topItems.length === 0 ? <tr><td colSpan={4} className="muted">{t.noData}</td></tr> : r.topItems.map((i) => (
+                      <tr key={i.name}><td><b>{i.name}</b></td><td className="n">{i.times}</td><td className="n">{money(i.cents)}</td><td><div className="bar" aria-hidden="true"><i style={{ width: `${(i.cents / maxItem) * 100}%` }} /></div></td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="hint">{u.repItemsAccepted}</p>
+            </section>
+          </div>
+        </>
+      )}
     </div>
   );
 }

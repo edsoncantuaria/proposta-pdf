@@ -127,6 +127,30 @@ export function listProposals(db: Db, ws: string): ListItem[] {
   });
 }
 
+export type ListQuery = { q?: string; status?: string; page?: number; size?: number };
+const likeArg = (q: string) => `%${q.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** Página de propostas com busca e filtro no SQL: nunca lê a lista inteira. */
+export function listProposalsPage(db: Db, ws: string, { q = "", status = "", page = 1, size = 20 }: ListQuery): { items: ListItem[]; total: number; counts: Record<string, number> } {
+  expireDue(db, ws);
+  const latest = "v.version = (SELECT max(version) FROM versions WHERE proposal_id = p.id)";
+  const from = `FROM proposals p JOIN versions v ON v.proposal_id = p.id AND ${latest} LEFT JOIN clients c ON c.id = p.client_id WHERE p.workspace_id = ?`;
+  const where: string[] = []; const args: (string | number)[] = [ws];
+  if (status) { where.push("v.status = ?"); args.push(status); }
+  if (q.trim()) { where.push("(lower(json_extract(v.data,'$.title')) LIKE ? ESCAPE '\\' OR lower(c.name) LIKE ? ESCAPE '\\' OR lower(c.company) LIKE ? ESCAPE '\\')"); const l = likeArg(q.trim()); args.push(l, l, l); }
+  const cond = where.length ? ` AND ${where.join(" AND ")}` : "";
+  const total = (db.prepare(`SELECT count(*) AS n ${from}${cond}`).get(...args) as { n: number }).n;
+  const rows = db.prepare(
+    `SELECT p.id, p.number, c.name AS client_name, v.version, v.status, v.total_cents, v.expires_at, v.sent_at, v.viewed_at, v.updated_at, json_extract(v.data,'$.title') AS title, json_extract(v.data,'$.lang') AS lang ${from}${cond} ORDER BY v.updated_at DESC LIMIT ? OFFSET ?`,
+  ).all(...args, size, (Math.max(1, page) - 1) * size) as Record<string, any>[];
+  const counts: Record<string, number> = {};
+  for (const r of db.prepare(`SELECT v.status AS s, count(*) AS n ${from} GROUP BY v.status`).all(ws) as { s: string; n: number }[]) counts[r.s] = r.n;
+  return {
+    total, counts,
+    items: rows.map((r) => ({ id: r.id, number: r.number, title: r.title ?? "", clientName: r.client_name ?? "", version: r.version, status: r.status, totalCents: r.total_cents, expiresAt: r.expires_at, sentAt: r.sent_at, viewedAt: r.viewed_at, updatedAt: r.updated_at, lang: r.lang ?? "pt-BR" })),
+  };
+}
+
 /** Atualiza o rascunho. Versão enviada é imutável: 409. */
 export function updateDraft(db: Db, ws: string, id: string, input: { data: ProposalData; clientId?: string | null }): ProposalView {
   return tx(db, () => {
@@ -167,7 +191,7 @@ export function sendVersion(db: Db, ws: string, id: string, auth: { userId: stri
     if (data.items.filter((i) => !i.optional).length === 0) throw badRequest("items_required");
     const client = db.prepare("SELECT name, company, email, document FROM clients WHERE id=?").get(p.client_id) as NonNullable<Snapshot["client"]> & { document: string };
     if (!client.email) throw badRequest("client_email_required");
-    const w = db.prepare("SELECT name, issuer_email AS email, legal_name AS legalName, document, phone, website, address, about FROM workspaces WHERE id=?").get(ws) as NonNullable<Snapshot["issuer"]> & { legalName: string; document: string };
+    const w = db.prepare("SELECT name, issuer_email AS email, legal_name AS legalName, document, phone, website, address, about, logo FROM workspaces WHERE id=?").get(ws) as NonNullable<Snapshot["issuer"]> & { legalName: string; document: string };
     if (!w.legalName.trim() || !isTaxId(w.document)) throw badRequest("issuer_incomplete");
     const user = db.prepare("SELECT email, password_hash FROM users WHERE id=? AND workspace_id=?").get(auth.userId, ws) as { email: string; password_hash: string } | undefined;
     if (!user || !verifyPassword(auth.password, user.password_hash)) throw new AppError(403, "password_wrong");

@@ -5,6 +5,8 @@ import { Download, Upload } from "lucide-react";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
 import { tx } from "@/lib/i18n-extra";
+import { tu } from "@/lib/i18n-ui";
+import { Acc } from "./Acc";
 import type { Profile } from "@/lib/service/library";
 import type { Locale } from "@/lib/types";
 
@@ -15,6 +17,7 @@ function setThemeCookie(v: string) {
 export function AccountForms({ locale, name, issuerEmail, email, theme, profile, mailOk }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark"; profile: Profile; mailOk: boolean }) {
   const t = tr(locale);
   const x = tx(locale);
+  const u = tu(locale);
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -22,6 +25,8 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
   const [delErr, setDelErr] = useState("");
   const [imp, setImp] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
+  const [logoMsg, setLogoMsg] = useState("");
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -62,42 +67,87 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
     router.refresh();
   }
 
-  return (
-    <div className="stack" style={{ gap: 20, maxWidth: 720 }}>
-      <div className="page-head"><h1>{t.accountTitle}</h1><button className="btn" onClick={logout}>{t.signOut}</button></div>
+  async function pickLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setLogoMsg(""); setErr("");
+    try {
+      if (!/^image\/(png|jpeg)$/.test(f.type) || f.size > 1_000_000) throw new ApiError(400, "logo_invalid");
+      const img = await createImageBitmap(f);
+      const k = Math.min(1, 480 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL(f.type === "image/png" ? "image/png" : "image/jpeg", 0.88);
+      await api("/api/settings/logo", "PUT", { dataUrl });
+      setLogoMsg(u.logoSaved);
+      router.refresh();
+    } catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "logo_invalid")); }
+  }
+  async function dropLogo() {
+    await api("/api/settings/logo", "DELETE");
+    setLogoMsg(u.logoRemoved);
+    router.refresh();
+  }
 
-      <form className="card stack" onSubmit={save} aria-labelledby="prof">
-        <h2 id="prof">{t.profile}</h2>
-        <p className="hint">{email}</p>
-        <div className="f"><label htmlFor="name">{t.issuerName}</label><input id="name" name="name" className="in" defaultValue={name} required maxLength={120} /></div>
-        <div className="f"><label htmlFor="ie">{t.issuerEmail}</label><input id="ie" name="issuerEmail" type="email" className="in" defaultValue={issuerEmail} /></div>
-        <h2 id="prof2" style={{ marginTop: 8 }}>{x.prof_title}</h2>
-        <p className="hint">{x.prof_help}</p>
-        <div className="grid2">
-          <div className="f"><label htmlFor="pl">{x.prof_legalName}</label><input id="pl" name="legalName" className="in" defaultValue={profile.legalName} maxLength={160} autoComplete="organization" /></div>
-          <div className="f"><label htmlFor="pd">{x.prof_document}</label><input id="pd" name="document" className="in num" inputMode="numeric" defaultValue={profile.document} maxLength={20} /></div>
-          <div className="f"><label htmlFor="pp">{x.prof_phone}</label><input id="pp" name="phone" className="in" defaultValue={profile.phone} maxLength={40} autoComplete="tel" /></div>
-          <div className="f"><label htmlFor="pw2">{x.prof_website}</label><input id="pw2" name="website" className="in" defaultValue={profile.website} maxLength={200} autoComplete="url" /></div>
+  return (
+    <div className="stack" style={{ gap: 12, maxWidth: 980 }}>
+      <div className="page-head" style={{ marginBottom: 4 }}><h1>{t.accountTitle}</h1><button className="btn" onClick={logout}>{t.signOut}</button></div>
+
+      <Acc id="logo" title={u.logoTitle} hint={profile.logo ? "✓" : u.logoNone} open>
+        <div className="row" style={{ alignItems: "flex-start", gap: 16 }}>
+          <div className="logo-prev">{profile.logo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.logo} alt={u.logoTitle} /> : <span className="hint">{u.logoNone}</span>}</div>
+          <div className="stack" style={{ gap: 8, flex: 1, minWidth: 220 }}>
+            <p className="hint">{u.logoHelp}</p>
+            <div className="row">
+              <button type="button" className="btn btn-sm" onClick={() => logoInput.current?.click()}><Upload aria-hidden="true" />{u.logoChoose}</button>
+              {profile.logo && <button type="button" className="btn btn-sm btn-ghost" onClick={dropLogo}>{u.logoRemove}</button>}
+              <input ref={logoInput} type="file" accept="image/png,image/jpeg" hidden onChange={pickLogo} aria-label={u.logoChoose} />
+            </div>
+            <div aria-live="polite">{logoMsg && <span className="ok-msg">{logoMsg}</span>}</div>
+          </div>
         </div>
-        <div className="f"><label htmlFor="pa">{x.prof_address}</label><input id="pa" name="address" className="in" defaultValue={profile.address} maxLength={300} /></div>
-        <div className="f"><label htmlFor="pab">{x.prof_about}</label><textarea id="pab" name="about" className="in" defaultValue={profile.about} maxLength={3000} /></div>
-        <div className="f"><label htmlFor="ppay">{x.prof_payment}</label><textarea id="ppay" name="paymentInfo" className="in" defaultValue={profile.paymentInfo} maxLength={2000} /></div>
-        {!mailOk && <p className="err" role="note">{x.mailWarn}</p>}
-        <div className="f"><label htmlFor="loc">{t.interfaceLanguage}</label>
-          <select id="loc" name="locale" className="in" defaultValue={locale}><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></div>
-        <div aria-live="polite">{msg && <span className="ok-msg">{msg}</span>}{err && <span className="err" role="alert">{err}</span>}</div>
-        <div className="row"><button className="btn btn-primary">{t.save}</button></div>
+      </Acc>
+
+      <form className="stack" style={{ gap: 12 }} onSubmit={save}>
+        <Acc id="prof" title={u.secProfile} hint={email} open>
+          <div className="grid2">
+            <div className="f"><label htmlFor="name">{t.issuerName}</label><input id="name" name="name" className="in" defaultValue={name} required maxLength={120} /></div>
+            <div className="f"><label htmlFor="ie">{t.issuerEmail}</label><input id="ie" name="issuerEmail" type="email" className="in" defaultValue={issuerEmail} /></div>
+            <div className="f"><label htmlFor="loc">{t.interfaceLanguage}</label>
+              <select id="loc" name="locale" className="in" defaultValue={locale}><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></div>
+          </div>
+        </Acc>
+
+        <Acc id="issuer" title={u.secIssuer} hint={profile.legalName && profile.document ? "✓" : ""} open>
+          <p className="hint">{x.prof_help}</p>
+          <div className="grid2">
+            <div className="f"><label htmlFor="pl">{x.prof_legalName}</label><input id="pl" name="legalName" className="in" defaultValue={profile.legalName} maxLength={160} autoComplete="organization" /></div>
+            <div className="f"><label htmlFor="pd">{x.prof_document}</label><input id="pd" name="document" className="in num" inputMode="numeric" defaultValue={profile.document} maxLength={20} /></div>
+            <div className="f"><label htmlFor="pp">{x.prof_phone}</label><input id="pp" name="phone" className="in" defaultValue={profile.phone} maxLength={40} autoComplete="tel" /></div>
+            <div className="f"><label htmlFor="pw2">{x.prof_website}</label><input id="pw2" name="website" className="in" defaultValue={profile.website} maxLength={200} autoComplete="url" /></div>
+          </div>
+          <div className="f"><label htmlFor="pa">{x.prof_address}</label><input id="pa" name="address" className="in" defaultValue={profile.address} maxLength={300} /></div>
+          <div className="grid2">
+            <div className="f"><label htmlFor="pab">{x.prof_about}</label><textarea id="pab" name="about" className="in" defaultValue={profile.about} maxLength={3000} /></div>
+            <div className="f"><label htmlFor="ppay">{x.prof_payment}</label><textarea id="ppay" name="paymentInfo" className="in" defaultValue={profile.paymentInfo} maxLength={2000} /></div>
+          </div>
+          {!mailOk && <p className="err" role="note">{x.mailWarn}</p>}
+        </Acc>
+        <div className="row" style={{ position: "sticky", bottom: 12, zIndex: 5 }}>
+          <button className="btn btn-primary">{t.save}</button>
+          <div aria-live="polite">{msg && <span className="ok-msg">{msg}</span>}{err && <span className="err" role="alert">{err}</span>}</div>
+        </div>
       </form>
 
-      <section className="card stack" aria-labelledby="theme">
-        <h2 id="theme">{t.theme}</h2>
+      <Acc id="theme" title={t.theme}>
         <div className="seg" role="group" aria-label={t.theme} style={{ justifySelf: "start" }}>
           {(["auto", "light", "dark"] as const).map((v) => <button key={v} aria-pressed={theme === v} onClick={() => setTheme(v)}>{v === "auto" ? t.themeAuto : v === "light" ? t.themeLight : t.themeDark}</button>)}
         </div>
-      </section>
+      </Acc>
 
-      <section className="card stack" aria-labelledby="data">
-        <h2 id="data">{t.dataTitle}</h2>
+      <Acc id="data" title={t.dataTitle}>
         <p className="muted">{t.dataHelp}</p>
         <div className="row">
           <a className="btn" href="/api/export" download><Download aria-hidden="true" />{t.exportJson}</a>
@@ -107,15 +157,16 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={importBackup} aria-label={t.importBackup} />
         </div>
         <div aria-live="polite">{imp && <span className="hint">{imp}</span>}</div>
-      </section>
+      </Acc>
 
-      <form className="card stack" onSubmit={remove} aria-labelledby="danger" style={{ borderColor: "var(--destructive)" }}>
-        <h2 id="danger">{t.dangerTitle}</h2>
-        <p className="muted">{t.dangerBody}</p>
-        <div className="f"><label htmlFor="del">{t.typeEmail}</label><input id="del" className="in" value={del} onChange={(e) => setDel(e.target.value)} autoComplete="off" placeholder={email} /></div>
-        {delErr && <p className="err" role="alert">{delErr}</p>}
-        <div className="row"><button className="btn btn-danger" disabled={del.trim().toLowerCase() !== email}>{t.deleteAccount}</button></div>
-      </form>
+      <Acc id="danger" title={t.dangerTitle}>
+        <form className="stack" onSubmit={remove}>
+          <p className="muted">{t.dangerBody}</p>
+          <div className="f"><label htmlFor="del">{t.typeEmail}</label><input id="del" className="in" value={del} onChange={(e) => setDel(e.target.value)} autoComplete="off" placeholder={email} /></div>
+          {delErr && <p className="err" role="alert">{delErr}</p>}
+          <div className="row"><button className="btn btn-danger" disabled={del.trim().toLowerCase() !== email}>{t.deleteAccount}</button></div>
+        </form>
+      </Acc>
     </div>
   );
 }

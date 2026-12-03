@@ -163,4 +163,9 @@ CREATE TABLE signature_challenges (
 CREATE INDEX idx_challenges_version ON signature_challenges(version_id, created_at);
 `,
   },
+  {
+    id: 3,
+    name: "logo_da_loja",
+    sql: `ALTER TABLE workspaces ADD COLUMN logo TEXT NOT NULL DEFAULT '';`,
+  },
 ];
