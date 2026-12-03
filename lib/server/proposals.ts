@@ -289,14 +289,35 @@ const SORTS: Record<string, string> = {
 function where(u: User, f: ListFilter, withStatus = true) {
   const w: string[] = [];
   const a: (string | number)[] = [];
-  if (u.role !== "owner") (w.push("p.seller_id = ?"), a.push(u.id));
-  else if (f.sellerId) (w.push("p.seller_id = ?"), a.push(f.sellerId));
-  if (f.clientId) (w.push("p.client_id = ?"), a.push(f.clientId));
-  if (f.q) (w.push("(p.number LIKE ? ESCAPE '\\' OR p.title LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')"), a.push(like(f.q), like(f.q), like(f.q)));
-  if (f.from && /^\d{4}-\d{2}-\d{2}$/.test(f.from)) (w.push("p.created_at >= ?"), a.push(f.from));
-  if (f.to && /^\d{4}-\d{2}-\d{2}$/.test(f.to)) (w.push("p.created_at < ?"), a.push(`${addDays(f.to, 1)}`));
+  if (u.role !== "owner") {
+    w.push("p.seller_id = ?");
+    a.push(u.id);
+  }
+  else if (f.sellerId) {
+    w.push("p.seller_id = ?");
+    a.push(f.sellerId);
+  }
+  if (f.clientId) {
+    w.push("p.client_id = ?");
+    a.push(f.clientId);
+  }
+  if (f.q) {
+    w.push("(p.number LIKE ? ESCAPE '\\' OR p.title LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')");
+    a.push(like(f.q), like(f.q), like(f.q));
+  }
+  if (f.from && /^\d{4}-\d{2}-\d{2}$/.test(f.from)) {
+    w.push("p.created_at >= ?");
+    a.push(f.from);
+  }
+  if (f.to && /^\d{4}-\d{2}-\d{2}$/.test(f.to)) {
+    w.push("p.created_at < ?");
+    a.push(`${addDays(f.to, 1)}`);
+  }
   const statuses = (f.status ?? "").split(",").filter((s): s is Status => (STATUSES as readonly string[]).includes(s));
-  if (withStatus && statuses.length) (w.push(`p.status IN (${statuses.map(() => "?").join(",")})`), a.push(...statuses));
+  if (withStatus && statuses.length) {
+    w.push(`p.status IN (${statuses.map(() => "?").join(",")})`);
+    a.push(...statuses);
+  }
   return { sql: w.length ? `WHERE ${w.join(" AND ")}` : "", args: a };
 }
 

@@ -4,9 +4,9 @@ import { createProposal, canTransition, deleteDraft, duplicateProposal, expireDu
 import { createItem, createPriceTable, listCatalog, priceFor, saveTemplate, setTablePrices } from "@/lib/server/catalog";
 import { exampleProposal } from "@/lib/example";
 import type { Proposal } from "@/lib/proposal";
-import { freezeAt, makeUser, one, rows, useFreshDb } from "./db-helpers";
+import { freezeAt, makeUser, one, rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 async function setup() {
   const owner = await makeUser("owner", "Marina Prado");

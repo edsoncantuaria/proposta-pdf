@@ -20,9 +20,9 @@ import { POST as demoReset } from "@/app/api/demo/reset/route";
 import { POST as aiRoute } from "@/app/api/ai/draft/route";
 import { setAiProvider } from "@/lib/server/ai";
 import { get } from "@/lib/server/db";
-import { PASSWORD, makeUser, rows, useFreshDb } from "./db-helpers";
+import { PASSWORD, makeUser, rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 const H = "http://app.test";
 const call = (method: string, path: string, opts: { cookie?: string; body?: unknown; origin?: string } = {}) =>

@@ -2,6 +2,9 @@ import { z } from "zod";
 import type { PaletteName } from "./pdf/tokens";
 import { INTL_TAG, type Locale } from "./i18n";
 
+// Sem `new Function`: a CSP não permite eval e o zod o testaria no navegador (violação reportada).
+z.config({ jitless: true });
+
 export const CURRENCIES = ["BRL", "USD", "EUR"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 

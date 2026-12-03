@@ -20,7 +20,8 @@ export const forbidden = () => new AppError("forbidden", 403, "Você não tem pe
 
 /** Relógio injetável: testes e jobs fixam o "agora". */
 export const clock = {
-  now: () => new Date(),
+  /** PP_FIXED_NOW só existe para os testes e2e e a regressão visual (datas estáveis); nunca em produção. */
+  now: () => (process.env.PP_FIXED_NOW ? new Date(process.env.PP_FIXED_NOW) : new Date()),
 };
 export const nowIso = () => clock.now().toISOString();
 export const todayIso = () => clock.now().toISOString().slice(0, 10);
@@ -101,3 +102,15 @@ export function rateLimit(key: string, max: number, windowMs: number): boolean {
   return true;
 }
 export const resetRateLimits = () => buckets.clear();
+
+/** Só consulta (não registra): usado onde apenas falhas contam, como no login. */
+export function isRateLimited(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  return (buckets.get(key) ?? []).filter((t) => now - t < windowMs).length >= max;
+}
+export function rateHit(key: string) {
+  const hits = buckets.get(key) ?? [];
+  hits.push(Date.now());
+  buckets.set(key, hits);
+}
+export const rateClear = (key: string) => buckets.delete(key);

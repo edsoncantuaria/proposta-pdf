@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { AppError, hashPassword, verifyPassword, resetRateLimits, truncateIp } from "@/lib/server/core";
 import { changePassword, confirmPasswordReset, createUser, login, logout, parseCookie, requestPasswordReset, sessionCookie, updateUser, userFromToken } from "@/lib/server/auth";
 import { run } from "@/lib/server/db";
-import { PASSWORD, freezeAt, makeUser, one, rows, useFreshDb } from "./db-helpers";
+import { PASSWORD, freezeAt, makeUser, one, rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 describe("senha", () => {
   it("scrypt com sal: dois hashes da mesma senha diferem e ambos verificam", async () => {

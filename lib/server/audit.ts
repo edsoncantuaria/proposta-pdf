@@ -65,8 +65,14 @@ export function listAudit(f: AuditFilter): Paged<AuditRow> {
     where.push("(action LIKE ? ESCAPE '\\' OR actor_label LIKE ? ESCAPE '\\' OR detail LIKE ? ESCAPE '\\')");
     args.push(like(f.q), like(f.q), like(f.q));
   }
-  if (f.entity) (where.push("entity = ?"), args.push(f.entity));
-  if (f.action) (where.push("action = ?"), args.push(f.action));
+  if (f.entity) {
+    where.push("entity = ?");
+    args.push(f.entity);
+  }
+  if (f.action) {
+    where.push("action = ?");
+    args.push(f.action);
+  }
   const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const total = get<{ c: number }>(`SELECT COUNT(*) c FROM audit_log ${w}`, ...args)!.c;
   const items = all<AuditRow>(`SELECT * FROM audit_log ${w} ORDER BY id DESC LIMIT ? OFFSET ?`, ...args, p.pageSize, p.offset);

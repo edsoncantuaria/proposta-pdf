@@ -6,9 +6,9 @@ import { listProposals, listVersions } from "@/lib/server/proposals";
 import { DEMO_OWNER, DEMO_SELLER, ensureSeed, seedDemo } from "@/lib/server/seed";
 import { verifyAcceptance } from "@/lib/server/public";
 import { diffVersions } from "@/lib/server/proposals";
-import { rows, useFreshDb } from "./db-helpers";
+import { rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 const asUser = (email: string) => rows<User>("SELECT id, email, name, role, active FROM users WHERE email = ?", email)[0]!;
 
@@ -65,5 +65,18 @@ describe("demo realista", () => {
     expect(rows("SELECT * FROM users")).toHaveLength(2);
     await ensureSeed();
     expect(rows("SELECT * FROM users")).toHaveLength(2);
+  });
+});
+
+describe("o que pede ação hoje", () => {
+  it("lista vencendo, vista sem resposta e sem abertura, e respeita o escopo", async () => {
+    const { attentionList } = await import("@/lib/server/metrics");
+    await seedDemo();
+    const owner = asUser(DEMO_OWNER);
+    const list = attentionList(owner);
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.every((a) => /Vence|Vista|Enviada/.test(a.reason))).toBe(true);
+    expect(attentionList(asUser(DEMO_SELLER)).every((a) => list.some((x) => x.id === a.id))).toBe(true);
+    expect(attentionList(owner, new Date("2030-01-01T00:00:00Z")).every((a) => a.reason.startsWith("Vence hoje"))).toBe(true);
   });
 });

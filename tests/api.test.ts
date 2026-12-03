@@ -4,9 +4,9 @@ import { GET as health } from "@/app/health/route";
 import { exampleProposal } from "@/lib/example";
 import pkg from "../package.json";
 import { pdfPages } from "./helpers";
-import { useFreshDb } from "./db-helpers";
+import { freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 const call = (body: unknown, raw?: string) =>
   POST(new Request("http://x/api/pdf", { method: "POST", body: raw ?? JSON.stringify(body) }));
@@ -38,10 +38,10 @@ describe("GET /health", () => {
     expect(body).toMatchObject({ status: "ok", name: "proposta-pdf", version: pkg.version, db: true });
   });
   it("503 quando o banco não responde", async () => {
-    const { useDb, openDb } = await import("@/lib/server/db");
+    const { swapDb, openDb } = await import("@/lib/server/db");
     const broken = openDb(":memory:");
     broken.close();
-    useDb(broken);
+    swapDb(broken);
     const res = health();
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ status: "error", db: false });

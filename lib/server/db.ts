@@ -40,7 +40,7 @@ export function db(): Db {
 }
 
 /** Para testes: troca a conexão global por uma em memória. */
-export function useDb(next: Db) {
+export function swapDb(next: Db) {
   g.__db = next;
 }
 

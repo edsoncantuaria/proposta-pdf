@@ -1,4 +1,5 @@
 import { all, get } from "./db";
+import { clock } from "./core";
 import type { User } from "./auth";
 
 export interface MetricsFilter {
@@ -31,10 +32,22 @@ const days = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getT
 export function computeMetrics(u: User, f: MetricsFilter = {}): Metrics {
   const w: string[] = [];
   const a: (string | number)[] = [];
-  if (u.role !== "owner") (w.push("p.seller_id = ?"), a.push(u.id));
-  else if (f.sellerId) (w.push("p.seller_id = ?"), a.push(f.sellerId));
-  if (f.from) (w.push("p.created_at >= ?"), a.push(f.from));
-  if (f.to) (w.push("p.created_at < ?"), a.push(`${f.to}T23:59:59.999Z`));
+  if (u.role !== "owner") {
+    w.push("p.seller_id = ?");
+    a.push(u.id);
+  }
+  else if (f.sellerId) {
+    w.push("p.seller_id = ?");
+    a.push(f.sellerId);
+  }
+  if (f.from) {
+    w.push("p.created_at >= ?");
+    a.push(f.from);
+  }
+  if (f.to) {
+    w.push("p.created_at < ?");
+    a.push(`${f.to}T23:59:59.999Z`);
+  }
   const W = w.length ? `WHERE ${w.join(" AND ")}` : "";
   const rows = all<{ id: number; status: string; amount_cents: number; sent_at: string | null; first_viewed_at: string | null; closed_at: string | null; seller_id: number; seller: string }>(
     `SELECT p.id, p.status, p.amount_cents, p.sent_at, p.first_viewed_at, p.closed_at, p.seller_id, s.name AS seller FROM proposals p JOIN users s ON s.id = p.seller_id ${W}`,
@@ -60,7 +73,10 @@ export function computeMetrics(u: User, f: MetricsFilter = {}): Metrics {
     for (const r of sent) {
       const s = sellers.get(r.seller_id) ?? { seller: r.seller, sent: 0, won: 0, wonCents: 0 };
       s.sent++;
-      if (r.status === "aceita") (s.won++, (s.wonCents += r.amount_cents));
+      if (r.status === "aceita") {
+        s.won++;
+        s.wonCents += r.amount_cents;
+      }
       sellers.set(r.seller_id, s);
     }
 
@@ -70,8 +86,14 @@ export function computeMetrics(u: User, f: MetricsFilter = {}): Metrics {
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
     return d.toISOString().slice(0, 10);
   };
-  for (const r of sent) (weeks.get(weekKey(r.sent_at!)) ?? weeks.set(weekKey(r.sent_at!), { sent: 0, won: 0 }).get(weekKey(r.sent_at!))!).sent++;
-  for (const r of won) if (r.closed_at) (weeks.get(weekKey(r.closed_at)) ?? weeks.set(weekKey(r.closed_at), { sent: 0, won: 0 }).get(weekKey(r.closed_at))!).won++;
+  const bump = (iso: string, field: "sent" | "won") => {
+    const k = weekKey(iso);
+    const w = weeks.get(k) ?? { sent: 0, won: 0 };
+    w[field]++;
+    weeks.set(k, w);
+  };
+  for (const r of sent) bump(r.sent_at!, "sent");
+  for (const r of won) if (r.closed_at) bump(r.closed_at, "won");
 
   return {
     funnel: [
@@ -96,3 +118,32 @@ export function computeMetrics(u: User, f: MetricsFilter = {}): Metrics {
 }
 
 export const hasAnyData = () => (get<{ c: number }>("SELECT COUNT(*) c FROM proposals")?.c ?? 0) > 0;
+
+export interface Attention {
+  id: number;
+  number: string;
+  title: string;
+  client: string;
+  reason: string;
+  amount_cents: number;
+}
+
+/** O que pede ação hoje: vencendo, vista sem resposta, enviada sem abertura. Mais urgente primeiro. */
+export function attentionList(u: User, now: Date = clock.now()): Attention[] {
+  const scope = u.role === "owner" ? "" : "AND p.seller_id = ?";
+  const args = u.role === "owner" ? [] : [u.id];
+  const rows = all<{ id: number; number: string; title: string; client: string; status: string; amount_cents: number; valid_until: string | null; sent_at: string | null; first_viewed_at: string | null }>(
+    `SELECT p.id, p.number, p.title, c.name AS client, p.status, p.amount_cents, p.valid_until, p.sent_at, p.first_viewed_at
+     FROM proposals p JOIN clients c ON c.id = p.client_id WHERE p.status IN ('enviada','vista') ${scope}`,
+    ...args,
+  );
+  const out: (Attention & { rank: number })[] = [];
+  for (const r of rows) {
+    const left = r.valid_until ? Math.ceil((new Date(`${r.valid_until}T23:59:59Z`).getTime() - now.getTime()) / 86_400_000) : null;
+    const base = { id: r.id, number: r.number, title: r.title, client: r.client, amount_cents: r.amount_cents };
+    if (left !== null && left <= 3) out.push({ ...base, reason: left <= 0 ? "Vence hoje" : `Vence em ${left} ${left === 1 ? "dia" : "dias"}`, rank: left });
+    else if (r.status === "vista" && r.first_viewed_at && days(r.first_viewed_at, now.toISOString()) >= 2) out.push({ ...base, reason: `Vista há ${Math.floor(days(r.first_viewed_at, now.toISOString()))} dias, sem resposta`, rank: 10 });
+    else if (r.status === "enviada" && r.sent_at && days(r.sent_at, now.toISOString()) >= 2) out.push({ ...base, reason: `Enviada há ${Math.floor(days(r.sent_at, now.toISOString()))} dias, ainda não aberta`, rank: 11 });
+  }
+  return out.sort((a, b) => a.rank - b.rank).slice(0, 6).map(({ rank, ...rest }) => (void rank, rest));
+}

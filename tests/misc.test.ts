@@ -8,11 +8,11 @@ import { exampleProposal } from "@/lib/example";
 import { aiUsageToday, draftText, setAiProvider, openRouterProvider, DEFAULT_MODEL } from "@/lib/server/ai";
 import { sendMail, setMailFetch, listOutbox } from "@/lib/server/mailer";
 import { backupTo } from "@/lib/server/backup";
-import { openDb, run, useDb } from "@/lib/server/db";
+import { openDb, run, swapDb } from "@/lib/server/db";
 import { getCompany, saveCompany } from "@/lib/server/settings";
-import { makeUser, rows, useFreshDb } from "./db-helpers";
+import { makeUser, rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 describe("csv", () => {
   it("escapa aspas, separador e quebra de linha; neutraliza fórmulas", () => {
@@ -138,12 +138,12 @@ describe("backup e restauração", () => {
       backupTo(file);
       expect(() => backupTo(file)).toThrowError(/já existe/);
       const original = openDb(":memory:");
-      useDb(openDb(file)); // restaurar = abrir a cópia
+      swapDb(openDb(file)); // restaurar = abrir a cópia
       expect(getCompany()).toMatchObject({ name: "Estúdio Prumo", palette: "ink" });
       expect(rows("SELECT email FROM users")).toHaveLength(1);
       expect((rows("PRAGMA integrity_check")[0] as { integrity_check: string }).integrity_check).toBe("ok");
       run("INSERT INTO settings (key, value) VALUES ('x','1')");
-      useDb(original);
+      swapDb(original);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

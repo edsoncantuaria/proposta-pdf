@@ -41,7 +41,10 @@ export function listCatalog(f: { q?: string; all?: boolean; page?: unknown; page
   const p = pageParams(f, 20);
   const where = [f.all ? "1=1" : "active = 1"];
   const args: (string | number)[] = [];
-  if (f.q) (where.push("(name LIKE ? ESCAPE '\\' OR sku LIKE ? ESCAPE '\\')"), args.push(like(f.q), like(f.q)));
+  if (f.q) {
+    where.push("(name LIKE ? ESCAPE '\\' OR sku LIKE ? ESCAPE '\\')");
+    args.push(like(f.q), like(f.q));
+  }
   const w = where.join(" AND ");
   const total = get<{ c: number }>(`SELECT COUNT(*) c FROM catalog_items WHERE ${w}`, ...args)!.c;
   return paged(all<CatalogItem>(`SELECT * FROM catalog_items WHERE ${w} ORDER BY name COLLATE NOCASE LIMIT ? OFFSET ?`, ...args, p.pageSize, p.offset), total, p);

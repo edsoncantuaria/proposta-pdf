@@ -1,6 +1,6 @@
 import { afterEach, beforeEach } from "vitest";
 import { clock, hashPassword, resetRateLimits } from "@/lib/server/core";
-import { openDb, run, useDb } from "@/lib/server/db";
+import { openDb, run, swapDb } from "@/lib/server/db";
 import type { User } from "@/lib/server/auth";
 import { setAiProvider } from "@/lib/server/ai";
 import { setMailFetch } from "@/lib/server/mailer";
@@ -12,9 +12,9 @@ const realFetch = (...a: Parameters<typeof fetch>) => fetch(...a);
 export const PASSWORD = "senha-de-teste-123";
 
 /** Banco em memória novo e relógio real a cada teste. */
-export function useFreshDb() {
+export function freshDb() {
   beforeEach(() => {
-    useDb(openDb(":memory:"));
+    swapDb(openDb(":memory:"));
     resetRateLimits();
   });
   afterEach(() => {

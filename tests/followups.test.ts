@@ -4,9 +4,9 @@ import { dueKinds, purgeOldViews, runFollowUps } from "@/lib/server/followups";
 import { createProposal, getRow, loadVersion, saveProposal, sendProposal, setFollowUp } from "@/lib/server/proposals";
 import { acceptProposal, trackOpen } from "@/lib/server/public";
 import { tick } from "@/lib/server/scheduler";
-import { freezeAt, makeUser, one, rows, useFreshDb } from "./db-helpers";
+import { freezeAt, makeUser, one, rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 const base = { status: "enviada" as const, sent_at: "2026-12-01T10:00:00.000Z", first_viewed_at: null, valid_until: "2026-12-20" };
 

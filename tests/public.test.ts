@@ -6,9 +6,9 @@ import { renderRowPdf } from "@/lib/server/documents";
 import { verifyAuditChain } from "@/lib/server/audit";
 import { run } from "@/lib/server/db";
 import type { Proposal } from "@/lib/proposal";
-import { freezeAt, makeUser, one, rows, useFreshDb } from "./db-helpers";
+import { freezeAt, makeUser, one, rows, freshDb } from "./db-helpers";
 
-useFreshDb();
+freshDb();
 
 const ctx = (ip = "203.0.113.9", dnt = false): Ctx => ({ ip, ua: "Mozilla/5.0 teste", dnt });
 

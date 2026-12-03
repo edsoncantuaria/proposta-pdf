@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AppError, clock, dummyHash, forbidden, hashPassword, notFound, nowIso, randomToken, rateLimit, sha256, verifyPassword } from "./core";
+import { AppError, clock, dummyHash, forbidden, hashPassword, isRateLimited, notFound, nowIso, randomToken, rateClear, rateHit, rateLimit, sha256, verifyPassword } from "./core";
 import { audit, userActor } from "./audit";
 import { all, get, run, tx } from "./db";
 import { sendMail } from "./mailer";
@@ -38,16 +38,21 @@ const emailRule = z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+\.[^\s@
 
 export async function login(emailRaw: unknown, password: unknown, ip: string): Promise<{ token: string; user: User }> {
   const email = typeof emailRaw === "string" ? emailRaw.trim().toLowerCase() : "";
-  if (!rateLimit(`login:${ip}`, 20, 15 * 60_000) || !rateLimit(`login:${ip}:${email}`, 5, 15 * 60_000)) {
+  // Só falhas contam: quem acerta a senha nunca é bloqueado por quem erra do mesmo IP.
+  const pairKey = `login:${ip}:${email}`;
+  if (isRateLimited(`login:${ip}`, 20, 15 * 60_000) || isRateLimited(pairKey, 5, 15 * 60_000)) {
     throw new AppError("rate_limited", 429, "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
   }
   const row = typeof password === "string" && email ? get<User & { password_hash: string }>("SELECT * FROM users WHERE email = ?", email) : undefined;
   // Sempre gasta um scrypt, exista o usuário ou não: tempo e mensagem iguais.
   const ok = await verifyPassword(typeof password === "string" ? password : "", row?.password_hash ?? (await dummyHash()));
   if (!row || !ok || !row.active) {
+    rateHit(`login:${ip}`);
+    rateHit(pairKey);
     audit({ type: "system", label: "login" }, "login.failed", "user", row?.id ?? null, { ip_scope: "omitido" });
     throw new AppError("invalid_credentials", 401, "E-mail ou senha incorretos.");
   }
+  rateClear(pairKey);
   const token = randomToken(32);
   run("INSERT INTO sessions (user_id, token_hash, expires_at, created_at) VALUES (?,?,?,?)", row.id, sha256(token), addMs(SESSION_DAYS * 86_400_000), nowIso());
   run("DELETE FROM sessions WHERE expires_at < ?", nowIso());

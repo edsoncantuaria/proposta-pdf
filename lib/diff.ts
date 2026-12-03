@@ -21,8 +21,11 @@ export function wordDiff(before: string, after: string): DiffPart[] {
   let i = 0;
   let j = 0;
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) (push("same", a[i]!), i++, j++);
-    else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) push("del", a[i++]!);
+    if (a[i] === b[j]) {
+      push("same", a[i]!);
+      i++;
+      j++;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) push("del", a[i++]!);
     else push("add", b[j++]!);
   }
   while (i < a.length) push("del", a[i++]!);

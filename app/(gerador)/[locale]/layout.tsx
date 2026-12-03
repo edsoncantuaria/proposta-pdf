@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { isLocale, LOCALES, uiStrings } from "@/lib/i18n";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "../../globals.css";
 
 export const dynamicParams = false;
@@ -31,7 +32,10 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) notFound();
   const ui = uiStrings(locale);
   return (
-    <html lang={locale === "pt" ? "pt-BR" : "en"}>
+    <html lang={locale === "pt" ? "pt-BR" : "en"} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a className="skip" href="#conteudo">
           {ui.skip}
