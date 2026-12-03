@@ -1,0 +1,144 @@
+<a id="readme-top"></a>
+
+<div align="center">
+
+<img src="./design/logo/logo.svg" alt="Brio logo" width="160">
+
+<p align="center">
+  <b>Commercial proposals: write, send as a link or A4 PDF, follow, close.</b><br />
+  For people who bill by the project and want to know when a proposal was opened, what expires and what closed.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="#quickstart">Quickstart</a> · <a href="#what-it-is">What it is</a> · <a href="#install">Install</a> · <a href="#how-to-test">Tests</a> · <a href="LICENSE">License</a>
+</p>
+
+<p align="center">
+  <b>English</b> · <a href="README.pt-BR.md">Português</a>
+</p>
+
+</div>
+
+> [!IMPORTANT]
+> Version 0.1.0, single instance, demo and personal use. Acceptance is a simple record (name, time, document hash), not a certificate-based signature. Password-reset emails are written to a log file until an SMTP driver exists.
+
+<div align="center">
+  <img src="./docs/screenshots/editor.jpg" alt="Brio editor: item form on the left and the A4 PDF preview on the right" width="760">
+</div>
+
+## What it is
+
+Brio is a proposal system, not a form that prints a PDF. You write a proposal from a template, pick the client, pull items from the catalog, and the total, discount, tax and installments are calculated for you. The preview beside the form is the real PDF (English or Portuguese, two palettes).
+
+You send a link. The client reads, comments, accepts or declines without an account. The sent version locks; editing opens version 2 and the old link says so. A "Today" screen shows how much is waiting for an answer and what needs attention, each with a suggested message to copy.
+
+Stack: Next.js 16 (App Router, TypeScript), SQLite through `node:sqlite`, `@react-pdf/renderer` in the browser, no AI.
+
+## What it is not
+
+- Not a digital-signature product: no ICP-Brasil, no certificates.
+- Not contracts, invoices, billing or payments.
+- Not bulk email: nothing is sent by the product itself.
+- Not multi-user: one owner per workspace (the schema already carries `workspace_id`).
+- Not horizontally scalable: rate limiting and the expiry job live in memory.
+
+## Quickstart
+
+Node 22.13 or newer.
+
+```sh
+git clone https://github.com/edsoncantuaria/proposta-pdf
+cd proposta-pdf
+npm ci
+npm run dev        # http://localhost:3000
+```
+
+Create an account on the landing page, pick the "Projeto de site" template, choose a client and press "Enviar proposta". For a populated demo, in a second terminal: `npm run seed` (account `demo@brio.test`, password in `scripts/seed.mjs`).
+
+## Install
+
+Production runs the standalone server.
+
+```sh
+npm ci
+npm run build
+BRIO_SECRET="a-long-random-phrase" BRIO_BASE_URL="https://your.domain" npm start
+```
+
+Or with Docker: `docker build -t brio .` and `docker run -p 3000:3000 -v brio-data:/data -e BRIO_SECRET=... -e BRIO_BASE_URL=... brio`. Variables are listed in `.env.example`. `BRIO_SECRET` is required in production; use `https` in `BRIO_BASE_URL` so the session cookie is `Secure`.
+
+## How to test
+
+```sh
+npm run check      # glossary, design tokens, lint, types, unit and integration tests
+npm run build
+npx playwright test  # 8 journeys, axe, visual regression at 1440 and 390 (needs Google Chrome)
+```
+
+The same commands run in `.github/workflows/ci.yml`. The visual baselines in `tests/e2e/__screenshots__` were generated on one Linux machine; another OS may render fonts differently and need `--update-snapshots`.
+
+## Decisions
+
+Trade-offs (SQLite, browser-side PDF, simple acceptance, in-memory limits) are in [docs/decisoes.md](docs/decisoes.md), the layout in [docs/arquitetura.md](docs/arquitetura.md), the product scope in [docs/produto.md](docs/produto.md) and the results in [docs/relatorio.md](docs/relatorio.md).
+
+| Path | Owns |
+| --- | --- |
+| `src/app/` | pages, API routes, manifest |
+| `src/lib/service/` | business rules (proposals, accounts, library, data) |
+| `src/lib/pdf/` | the PDF document, shared by preview, download and tests |
+| `design/` | tokens and logo, the source of the generated CSS |
+| `tests/` | unit, integration and end-to-end tests |
+| `docs/screenshots/` | real captures used in this README |
+
+## i18n
+
+Interface and PDF in Portuguese (default) and English. The language comes from the account, then the `brio_lang` cookie, then the browser. The landing page has a switch.
+
+## FAQ
+
+**Does the client need an account?** No. The link has a 128-bit token, an expiry and can be revoked.
+
+**Does acceptance hold as a signature?** It records name, time and the SHA-256 of the document. It is a simple acceptance; use a signing tool where a certificate is required.
+
+**Can I get my data out?** Yes: JSON export, CSV, database backup, and account deletion in the Account screen.
+
+## Troubleshooting
+
+- **Nobody receives the reset email.** Expected: messages go to `data/outbox.log` (`BRIO_OUTBOX`).
+- **Dates look off by hours.** The display timezone is `America/Sao_Paulo`; set `NEXT_PUBLIC_BRIO_TZ` at build time to change it.
+- **`ExperimentalWarning: SQLite`.** `node:sqlite` is still flagged experimental in Node 22 and 24.
+
+## Roadmap
+
+- [x] Accounts, clients, catalog, templates, versions, history, statuses
+- [x] Live A4 preview, PDF in PT and EN, two palettes
+- [x] Client link: view, comment, accept, decline, expiry
+- [x] Export, import, backup, delete account, PWA
+- [ ] SMTP driver and weekly summary email
+- [ ] Optional items the client toggles, with the total recalculating
+- [ ] Teams and roles
+- [ ] Memory measurement in a 192 MB container
+
+## Contributing
+
+Issues and small fixes are welcome. For a large change, open an issue first.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Hanken Grotesk is under the SIL OFL (`public/fonts/OFL-HankenGrotesk.txt`).
+
+## Privacy
+
+Everything stays in your SQLite file. The product makes no outbound requests. The client's IP is stored only as an HMAC; the document fingerprint and accepted name are stored with the acceptance.
+
+---
+
+<div align="center">
+
+Built by <a href="https://github.com/edsoncantuaria">@edsoncantuaria</a> · <a href="https://edsondev.com.br">edsondev.com.br</a>
+
+</div>

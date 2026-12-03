@@ -45,7 +45,7 @@ Sem tela vazia fria: depois do passo 4, "Hoje" já mostra a proposta enviada e o
 
 - **Hoje** abre com "Esperando resposta" (soma em R$ das propostas enviadas e vistas) e **"Pede atenção hoje"**: vista há N dias sem resposta, vence amanhã, rascunho parado há 7 dias.
 - **Follow-up pronto:** cada item da lista tem a mensagem sugerida (editável) para copiar para o WhatsApp.
-- **Resumo semanal por e-mail** (driver real opcional; em dev vai para o log): o que abriu, o que venceu, o que fechou.
+- **Resumo semanal por e-mail**: o que abriu, o que venceu, o que fechou. **Não entrou na v0.1.0** (precisa de driver de e-mail real); vai para a v0.2. Hoje o papel dele é feito pela tela Hoje.
 - **Resultados**, com o tamanho da amostra sempre visível ("5 de 8 aceitas nos últimos 90 dias"): taxa de fechamento, valor médio, tempo até a resposta. Com menos de 5 propostas enviadas, o produto diz "ainda é cedo" em vez de mostrar porcentagem.
 - **Reaproveitar** reduz o custo de cada proposta nova: o dia 30 é mais rápido que o dia 1.
 
