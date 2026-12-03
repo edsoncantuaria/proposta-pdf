@@ -15,6 +15,6 @@ export default async function Templates({ searchParams }: { searchParams: Promis
   const q = (sp.q ?? "").slice(0, 80);
   const page = pageParam(sp.page);
   const r = listTemplatesPage(getDb(), s.workspaceId, { q, page });
-  const rows = r.items.map((x) => ({ id: x.id, name: x.name, items: x.data.items.length, totalCents: totalOf(x.data) }));
+  const rows = r.items.map((x) => ({ id: x.id, name: x.name, items: x.data.items.length, totalCents: totalOf(x.data), currency: x.data.currency ?? "BRL" }));
   return <TemplatesList templates={rows} total={r.total} page={page} q={q} locale={s.locale} />;
 }

@@ -5,7 +5,8 @@ import { requireSession } from "@/lib/http";
 import { tr } from "@/lib/i18n";
 import { tu } from "@/lib/i18n-ui";
 import { formatMoney } from "@/lib/money";
-import { report } from "@/lib/service/insights";
+import { sentCurrencies, report } from "@/lib/service/insights";
+import { defaultCurrency } from "@/lib/types";
 
 export async function generateMetadata() {
   return { title: tr((await requireSession()).locale).resultsTitle };
@@ -17,15 +18,17 @@ function Kpi({ label, value, hint }: { label: string; value: string; hint?: stri
   return <div className="card stack" style={{ gap: 2 }}><span className="lbl">{label}</span><span className="big num" style={{ fontSize: 26 }}>{value}</span>{hint && <span className="hint">{hint}</span>}</div>;
 }
 
-export default async function Results({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+export default async function Results({ searchParams }: { searchParams: Promise<{ period?: string; moeda?: string }> }) {
   const s = await requireSession();
   const t = tr(s.locale);
   const u = tu(s.locale);
   const sp = await searchParams;
   const raw = Number(sp.period ?? "90");
   const days = (PERIODS as readonly number[]).includes(raw) ? raw : 90;
-  const r = report(getDb(), s.workspaceId, days);
-  const money = (c: number) => formatMoney(c, s.locale);
+  const used = sentCurrencies(getDb(), s.workspaceId);
+  const cur = sp.moeda === "USD" || sp.moeda === "BRL" ? sp.moeda : used.includes(defaultCurrency(s.locale)) || used.length === 0 ? defaultCurrency(s.locale) : used[0];
+  const r = report(getDb(), s.workspaceId, days, cur);
+  const money = (c: number) => formatMoney(c, s.locale, cur);
   const label = (d: number) => (d === 30 ? u.rep30 : d === 90 ? u.rep90 : d === 365 ? u.rep365 : u.repAll);
   const maxMonth = Math.max(1, ...r.byMonth.map((m) => m.wonCents));
   const maxItem = Math.max(1, ...r.topItems.map((i) => i.cents));
@@ -36,11 +39,14 @@ export default async function Results({ searchParams }: { searchParams: Promise<
       <div className="page-head">
         <h1>{t.resultsTitle}</h1>
         <div className="row no-print">
-          <a className="btn" href={`/api/report?period=${days}`}><Download aria-hidden="true" />{u.repExport}</a>
+          <a className="btn" href={`/api/report?period=${days}&moeda=${cur}`}><Download aria-hidden="true" />{u.repExport}</a>
         </div>
       </div>
       <div className="tabs no-print" role="group" aria-label={u.repPeriod}>
-        {PERIODS.map((d) => <Link key={d} className="tab" aria-current={days === d ? "true" : undefined} href={`/resultados?period=${d}`}>{label(d)}</Link>)}
+        {PERIODS.map((d) => <Link key={d} className="tab" aria-current={days === d ? "true" : undefined} href={`/resultados?period=${d}&moeda=${cur}`}>{label(d)}</Link>)}
+      </div>
+      <div className="tabs no-print" role="group" aria-label={u.currencyLabel}>
+        {(["BRL", "USD"] as const).map((c) => <Link key={c} className="tab" aria-current={cur === c ? "true" : undefined} href={`/resultados?period=${days}&moeda=${c}`}>{c === "BRL" ? "R$ BRL" : "US$ USD"}</Link>)}
       </div>
 
       {r.sent === 0 ? <div className="card"><p className="muted">{u.repNoData}</p></div> : (

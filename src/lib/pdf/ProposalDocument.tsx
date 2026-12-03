@@ -47,7 +47,7 @@ export function ProposalDocument(p: DocProps) {
   const t = tr(L);
   const c = palettes[p.data.palette];
   const calc = calculateData(p.data);
-  const money = (v: number) => formatMoney(v, L);
+  const money = (v: number) => formatMoney(v, L, p.data.currency ?? "BRL");
   const validity = p.draft || !p.expiresAt ? `${p.data.validityDays} ${L === "en" ? "days" : "dias"}` : dateFmt(L, p.expiresAt);
 
   const s = StyleSheet.create({

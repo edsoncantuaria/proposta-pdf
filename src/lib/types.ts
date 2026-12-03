@@ -7,6 +7,11 @@ const bp = z.number().int().min(0).max(10_000);
  * `strict` vale para enviar, salvar modelo e importar. O rascunho usa a versão frouxa (nome vazio, quantidade 0 etc.)
  * para nunca perder o que a pessoa digitou; o editor lista o que falta antes de enviar (lib/validate.ts).
  */
+export const currencySchema = z.enum(["BRL", "USD"]).default("BRL");
+export type Currency = "BRL" | "USD";
+/** Moeda padrão de cada idioma: inglês em dólar, português em real. A pessoa pode trocar à vontade. */
+export const defaultCurrency = (lang: "pt-BR" | "en"): Currency => (lang === "en" ? "USD" : "BRL");
+
 const build = (strict: boolean) => {
   const req = (max: number) => (strict ? z.string().trim().min(1).max(max) : z.string().trim().max(max));
   const item = z.object({
@@ -53,6 +58,7 @@ const build = (strict: boolean) => {
     entry: discount,
     validityDays: z.number().int().min(1).max(365),
     lang: z.enum(["pt-BR", "en"]),
+    currency: currencySchema,
     palette: z.enum(["papel", "tinta"]),
     terms: z.string().max(8000).default(""),
   });
@@ -90,6 +96,7 @@ export const emptyData = (lang: "pt-BR" | "en"): ProposalData => ({
   entry: { type: "none" },
   validityDays: 15,
   lang,
+  currency: defaultCurrency(lang),
   palette: "papel",
   terms: "",
 });

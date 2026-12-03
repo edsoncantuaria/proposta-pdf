@@ -52,7 +52,7 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
   const t = tr(L);
   const snap = v.data.snapshot!;
   const calc = calculateData(v.data);
-  const money = (c: number) => formatMoney(c, L);
+  const money = (c: number) => formatMoney(c, L, v.data.currency ?? "BRL");
   const x = tx(L);
   const para = (text: string) => text.split(/\n{2,}/).filter(Boolean).map((q, i) => <p key={i}>{q}</p>);
   const list = (text: string) => <ul className="stack" style={{ margin: 0, paddingLeft: 20 }}>{text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <li key={i}>{l}</li>)}</ul>;

@@ -3,8 +3,8 @@ import { dateFmt } from "./i18n";
 import type { Locale } from "./types";
 
 /** Mensagem sugerida para o dono copiar para o WhatsApp (editável na tela). */
-export function followUpMessage(o: { locale: Locale; client: string; title: string; totalCents: number; expiresAt: string | null; link: string }): string {
-  const money = formatMoney(o.totalCents, o.locale);
+export function followUpMessage(o: { locale: Locale; client: string; title: string; totalCents: number; currency?: string; expiresAt: string | null; link: string }): string {
+  const money = formatMoney(o.totalCents, o.locale, o.currency);
   const until = dateFmt(o.locale, o.expiresAt);
   if (o.locale === "en") {
     return `Hi ${o.client}! Just checking whether you had a chance to look at the proposal "${o.title}" (${money}).${until ? ` It is valid until ${until}.` : ""} Any questions, just say.\n${o.link}`;

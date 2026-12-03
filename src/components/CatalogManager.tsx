@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { tu } from "@/lib/i18n-ui";
-import type { Locale } from "@/lib/types";
+import { defaultCurrency, type Locale } from "@/lib/types";
 
 type Row = { id: string; name: string; description: string; unit: string; priceCents: number };
 
@@ -79,7 +79,7 @@ export function CatalogManager({ items, total, page, q, locale }: { items: Row[]
                 <tbody>
                   {items.map((r) => (
                     <tr key={r.id}>
-                      <td><b>{r.name}</b></td><td className="muted">{r.description || "—"}</td><td>{r.unit || "—"}</td><td className="n"><b>{formatMoney(r.priceCents, locale)}</b></td>
+                      <td><b>{r.name}</b></td><td className="muted">{r.description || "—"}</td><td>{r.unit || "—"}</td><td className="n"><b>{formatMoney(r.priceCents, locale, defaultCurrency(locale))}</b></td>
                       <td className="n"><button className="btn btn-sm" onClick={() => { setEditing(r.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${t.edit} ${r.name}`}>{t.edit}</button></td>
                     </tr>
                   ))}

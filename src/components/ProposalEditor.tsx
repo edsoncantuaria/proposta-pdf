@@ -19,7 +19,7 @@ import { calculateData, formatMoney } from "@/lib/money";
 import type { DocProps } from "@/lib/pdf/ProposalDocument";
 import type { ProposalView, EventView } from "@/lib/service/proposals";
 import type { CatalogRow } from "@/lib/service/library";
-import type { Locale, ProposalData } from "@/lib/types";
+import { defaultCurrency, type Locale, type ProposalData } from "@/lib/types";
 
 type Props = {
   proposal: ProposalView;
@@ -67,6 +67,8 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const first = useRef(true);
   const link = v.token ? `${base}/p/${v.token}` : "";
 
+  // trocar o idioma leva a moeda padrão dele, mas só se a pessoa não tinha escolhido outra
+  const setLang = useCallback((lang: "pt-BR" | "en") => setData((d) => ({ ...d, lang, currency: d.currency === defaultCurrency(d.lang) ? defaultCurrency(lang) : d.currency })), []);
   const set = useCallback(<K extends keyof ProposalData>(k: K, val: ProposalData[K]) => setData((d) => ({ ...d, [k]: val })), []);
   const setItem = (i: number, patch: Partial<ProposalData["items"][number]>) => setData((d) => ({ ...d, items: d.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) }));
 
@@ -91,7 +93,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const problems = useMemo(() => (template ? [] : proposalProblems(data, { clientId, clientEmail: clientList.find((c) => c.id === clientId)?.email ?? "", profile, locale })), [data, clientId, clientList, profile, locale, template]);
   const errors = problems.filter((p) => p.level === "error");
   const bad = (field: string) => showProblems && problems.some((p) => p.field === field && p.level === "error");
-  const money = (c: number) => formatMoney(c, data.lang);
+  const money = (c: number) => formatMoney(c, data.lang, data.currency);
 
   const doc: DocProps = {
     data: draft ? data : v.data, number: proposal.number, version: v.version,
@@ -147,7 +149,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     setCopied(true); setTimeout(() => setCopied(false), 2000);
   }
 
-  const follow = useMemo(() => followUpMessage({ locale: data.lang, client: v.data.snapshot?.client.name ?? client?.name ?? "", title: data.title, totalCents: v.totalCents, expiresAt: v.expiresAt, link }), [data.lang, data.title, v, client, link]);
+  const follow = useMemo(() => followUpMessage({ locale: data.lang, client: v.data.snapshot?.client.name ?? client?.name ?? "", title: data.title, totalCents: v.totalCents, currency: data.currency, expiresAt: v.expiresAt, link }), [data.lang, data.currency, data.title, v, client, link]);
 
   const disc = data.discount;
   const entry = data.entry;
@@ -323,7 +325,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                     setCatalogPick("");
                   }}>
                     <option value="">{t.addFromCatalog}</option>
-                    {catalog.map((c) => <option key={c.id} value={c.id}>{c.name} · {formatMoney(c.priceCents, locale)}</option>)}
+                    {catalog.map((c) => <option key={c.id} value={c.id}>{c.name} · {formatMoney(c.priceCents, locale, data.currency)}</option>)}
                   </select>
                   <button className="btn" onClick={() => set("items", [...data.items, { name: "", description: "", unit: "", group: "", optional: false, qtyH: 100, priceCents: 0 }])}><Plus aria-hidden="true" />{t.addBlank}</button>
                 </div>
@@ -401,8 +403,13 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 <div className="row">
                   <div className="stack" style={{ gap: 6 }}><span className="lbl">{t.language}</span>
                     <div className="seg" role="group" aria-label={t.language}>
-                      <button aria-pressed={data.lang === "pt-BR"} onClick={() => set("lang", "pt-BR")}>PT</button>
-                      <button aria-pressed={data.lang === "en"} onClick={() => set("lang", "en")}>EN</button>
+                      <button aria-pressed={data.lang === "pt-BR"} onClick={() => setLang("pt-BR")}>PT</button>
+                      <button aria-pressed={data.lang === "en"} onClick={() => setLang("en")}>EN</button>
+                    </div></div>
+                  <div className="stack" style={{ gap: 6 }}><span className="lbl">{tu(locale).currencyLabel}</span>
+                    <div className="seg" role="group" aria-label={tu(locale).currencyLabel}>
+                      <button aria-pressed={data.currency === "BRL"} onClick={() => set("currency", "BRL")}>R$ BRL</button>
+                      <button aria-pressed={data.currency === "USD"} onClick={() => set("currency", "USD")}>US$ USD</button>
                     </div></div>
                   <div className="stack" style={{ gap: 6 }}><span className="lbl">{t.palette}</span>
                     <div className="seg" role="group" aria-label={t.palette}>

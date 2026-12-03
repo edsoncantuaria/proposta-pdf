@@ -50,7 +50,7 @@ export function ProposalsList({ items, counts, total, page, q, status, locale }:
                   <td>{i.clientName || "—"}</td>
                   <td><StatusPill status={i.status} locale={locale} /></td>
                   <td className="num">{i.expiresAt ? dateFmt(locale, i.expiresAt) : "—"}</td>
-                  <td className="n"><b>{formatMoney(i.totalCents, locale)}</b></td>
+                  <td className="n"><b>{formatMoney(i.totalCents, locale, i.currency)}</b></td>
                 </tr>
               ))}
             </tbody>

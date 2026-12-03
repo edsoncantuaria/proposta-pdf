@@ -24,7 +24,9 @@ export function today(db: Db, ws: string) {
     if (p.status === "rascunho" && daysBetween(at, p.updatedAt) >= 7) attention.push({ ...base, reason: "stale_draft", days: daysBetween(at, p.updatedAt) });
   }
   return {
-    waitingCents: open.reduce((s, p) => s + p.totalCents, 0),
+    // somar real com dólar não faz sentido: um total por moeda
+    waiting: [...open.reduce((m, p) => m.set(p.currency, { cents: (m.get(p.currency)?.cents ?? 0) + p.totalCents, count: (m.get(p.currency)?.count ?? 0) + 1 }), new Map<string, { cents: number; count: number }>())]
+      .map(([currency, v]) => ({ currency, ...v })).sort((a, b) => b.count - a.count),
     waitingCount: open.length,
     attention,
     counts: countByStatus(all),
@@ -64,6 +66,7 @@ export function results(db: Db, ws: string, days = 90) {
 }
 
 export type Report = {
+  currency: string;
   days: number; sent: number; viewed: number; accepted: number; declined: number; expired: number; open: number;
   openCents: number; wonCents: number; lostCents: number; rate: number | null; enough: boolean; avgTicketCents: number | null; avgResponseDays: number | null; respondedCount: number;
   byMonth: { month: string; sent: number; accepted: number; wonCents: number }[];
@@ -73,17 +76,18 @@ export type Report = {
 };
 
 /** Relatório do período (days = 0 → tudo). Considera a última versão de cada proposta enviada no período. */
-export function report(db: Db, ws: string, days: number): Report {
+export function report(db: Db, ws: string, days: number, currency = "BRL"): Report {
   expireDue(db, ws);
   const since = days > 0 ? addDays(nowIso(), -days) : "";
-  const rows = db.prepare(
+  const all = db.prepare(
     `SELECT v.status, v.total_cents, v.sent_at, v.viewed_at, v.responded_at, v.decline_reason, v.data, COALESCE(c.name, '') AS client
      FROM proposals p JOIN versions v ON v.proposal_id = p.id AND v.version = (SELECT max(version) FROM versions WHERE proposal_id = p.id)
      LEFT JOIN clients c ON c.id = p.client_id
      WHERE p.workspace_id = ? AND v.sent_at IS NOT NULL AND v.sent_at >= ?`,
-  ).all(ws, since) as { status: string; total_cents: number; sent_at: string; viewed_at: string | null; responded_at: string | null; decline_reason: string | null; data: string; client: string }[];
+    ).all(ws, since) as { status: string; total_cents: number; sent_at: string; viewed_at: string | null; responded_at: string | null; decline_reason: string | null; data: string; client: string }[];
 
-  const r: Report = { days, sent: rows.length, viewed: 0, accepted: 0, declined: 0, expired: 0, open: 0, openCents: 0, wonCents: 0, lostCents: 0, rate: null, enough: rows.length >= MIN_SAMPLE, avgTicketCents: null, avgResponseDays: null, respondedCount: 0, byMonth: [], byClient: [], topItems: [], reasons: [] };
+  const rows = all.filter((x) => (((JSON.parse(x.data) as StoredData).currency) ?? "BRL") === currency);
+  const r: Report = { currency, days, sent: rows.length, viewed: 0, accepted: 0, declined: 0, expired: 0, open: 0, openCents: 0, wonCents: 0, lostCents: 0, rate: null, enough: rows.length >= MIN_SAMPLE, avgTicketCents: null, avgResponseDays: null, respondedCount: 0, byMonth: [], byClient: [], topItems: [], reasons: [] };
   const months = new Map<string, { sent: number; accepted: number; wonCents: number }>();
   const clients = new Map<string, { sent: number; accepted: number; wonCents: number; openCents: number }>();
   const items = new Map<string, { times: number; cents: number }>();
@@ -123,11 +127,17 @@ export function report(db: Db, ws: string, days: number): Report {
   return r;
 }
 
+/** Moedas em uso nas propostas enviadas (para o seletor do relatório). */
+export function sentCurrencies(db: Db, ws: string): string[] {
+  const rows = db.prepare("SELECT DISTINCT COALESCE(json_extract(v.data,'$.currency'),'BRL') AS c FROM versions v JOIN proposals p ON p.id=v.proposal_id WHERE p.workspace_id=? AND v.sent_at IS NOT NULL").all(ws) as { c: string }[];
+  return rows.map((r) => r.c);
+}
+
 export function reportCsv(r: Report): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const money = (c: number) => (c / 100).toFixed(2);
   const out: string[] = [];
-  out.push("section;key;sent;accepted;value");
+  out.push(`section;key;sent;accepted;value_${r.currency}`);
   out.push(["summary", "period_days", r.sent, r.accepted, money(r.wonCents)].map(esc).join(";"));
   for (const m of r.byMonth) out.push(["month", m.month, m.sent, m.accepted, money(m.wonCents)].map(esc).join(";"));
   for (const c of r.byClient) out.push(["client", c.client, c.sent, c.accepted, money(c.wonCents)].map(esc).join(";"));

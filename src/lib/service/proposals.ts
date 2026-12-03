@@ -105,7 +105,7 @@ export function getVersion(db: Db, ws: string, proposalId: string, version: numb
 
 export type ListItem = {
   id: string; number: number; title: string; clientName: string; version: number; status: Status; totalCents: number;
-  expiresAt: string | null; sentAt: string | null; viewedAt: string | null; updatedAt: string; lang: Locale;
+  expiresAt: string | null; sentAt: string | null; viewedAt: string | null; updatedAt: string; lang: Locale; currency: string;
 };
 
 export function listProposals(db: Db, ws: string): ListItem[] {
@@ -123,7 +123,7 @@ export function listProposals(db: Db, ws: string): ListItem[] {
     const d = JSON.parse(r.data) as StoredData;
     return {
       id: r.id, number: r.number, title: d.title, clientName: r.client_name ?? "", version: r.version, status: r.status, totalCents: r.total_cents,
-      expiresAt: r.expires_at, sentAt: r.sent_at, viewedAt: r.viewed_at, updatedAt: r.updated_at, lang: d.lang,
+      expiresAt: r.expires_at, sentAt: r.sent_at, viewedAt: r.viewed_at, updatedAt: r.updated_at, lang: d.lang, currency: d.currency ?? "BRL",
     };
   });
 }
@@ -142,13 +142,13 @@ export function listProposalsPage(db: Db, ws: string, { q = "", status = "", pag
   const cond = where.length ? ` AND ${where.join(" AND ")}` : "";
   const total = (db.prepare(`SELECT count(*) AS n ${from}${cond}`).get(...args) as { n: number }).n;
   const rows = db.prepare(
-    `SELECT p.id, p.number, c.name AS client_name, v.version, v.status, v.total_cents, v.expires_at, v.sent_at, v.viewed_at, v.updated_at, json_extract(v.data,'$.title') AS title, json_extract(v.data,'$.lang') AS lang ${from}${cond} ORDER BY v.updated_at DESC LIMIT ? OFFSET ?`,
+    `SELECT p.id, p.number, c.name AS client_name, v.version, v.status, v.total_cents, v.expires_at, v.sent_at, v.viewed_at, v.updated_at, json_extract(v.data,'$.title') AS title, json_extract(v.data,'$.lang') AS lang, COALESCE(json_extract(v.data,'$.currency'), 'BRL') AS currency ${from}${cond} ORDER BY v.updated_at DESC LIMIT ? OFFSET ?`,
   ).all(...args, size, (Math.max(1, page) - 1) * size) as Record<string, any>[];
   const counts: Record<string, number> = {};
   for (const r of db.prepare(`SELECT v.status AS s, count(*) AS n ${from} GROUP BY v.status`).all(ws) as { s: string; n: number }[]) counts[r.s] = r.n;
   return {
     total, counts,
-    items: rows.map((r) => ({ id: r.id, number: r.number, title: r.title ?? "", clientName: r.client_name ?? "", version: r.version, status: r.status, totalCents: r.total_cents, expiresAt: r.expires_at, sentAt: r.sent_at, viewedAt: r.viewed_at, updatedAt: r.updated_at, lang: r.lang ?? "pt-BR" })),
+    items: rows.map((r) => ({ id: r.id, number: r.number, title: r.title ?? "", clientName: r.client_name ?? "", version: r.version, status: r.status, totalCents: r.total_cents, expiresAt: r.expires_at, sentAt: r.sent_at, viewedAt: r.viewed_at, updatedAt: r.updated_at, lang: r.lang ?? "pt-BR", currency: r.currency ?? "BRL" })),
   };
 }
 

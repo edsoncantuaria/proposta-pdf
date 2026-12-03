@@ -6,6 +6,7 @@ import { followUpMessage } from "@/lib/followup";
 import { requireSession, serverBase } from "@/lib/http";
 import { tr } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
+import { defaultCurrency } from "@/lib/types";
 import { results, today } from "@/lib/service/insights";
 import { getProposal } from "@/lib/service/proposals";
 
@@ -49,7 +50,7 @@ export default async function Today() {
         <div className="kpis">
           <div className="card card-xl stack" style={{ gap: 6 }}>
             <span className="lbl muted">{t.waiting}</span>
-            <span className="big num">{formatMoney(h.waitingCents, s.locale)}</span>
+            {h.waiting.length === 0 ? <span className="big num">{formatMoney(0, s.locale, defaultCurrency(s.locale))}</span> : h.waiting.map((w) => <span key={w.currency} className="big num">{formatMoney(w.cents, s.locale, w.currency)}</span>)}
             <span className="muted">{t.waitingIn(h.waitingCount)}</span>
           </div>
           <div className="stack" style={{ gap: 4, alignContent: "center", padding: "0 8px" }}>

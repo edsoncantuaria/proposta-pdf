@@ -201,6 +201,13 @@ test("8. editor: total, parcelas e PDF coerentes e em inglês", async ({ page })
   await waitSaved(page);
   await page.reload();
   await expect(page.getByRole("button", { name: "EN", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // inglês leva o dólar; a moeda continua escolhível e o valor não é convertido
+  await expect(page.getByTestId("total")).toHaveText(/^\$5,580\.00$/);
+  await expect(page.getByRole("button", { name: "US$ USD" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "R$ BRL" }).click();
+  await expect(page.getByTestId("total")).toHaveText(/R\$\s*5,580\.00/);
+  await page.getByRole("button", { name: "US$ USD" }).click();
+  await waitSaved(page);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar PDF" }).click()]);
   const buf = readFileSync((await dl.path())!);
   expect(buf.subarray(0, 5).toString()).toBe("%PDF-");

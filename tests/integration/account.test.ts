@@ -5,7 +5,7 @@ import * as D from "@/lib/service/data";
 import * as L from "@/lib/service/library";
 import * as P from "@/lib/service/proposals";
 import { AppError } from "@/lib/service/errors";
-import { today, results } from "@/lib/service/insights";
+import { today, results, report, sentCurrencies } from "@/lib/service/insights";
 import { setClock } from "@/lib/clock";
 import { mkAccount, mkDb, mkProposal, sendAs, signAs } from "./helpers";
 
@@ -138,9 +138,21 @@ describe("Hoje e Resultados", () => {
     P.openPublic(db, p.latest.token as string, { countView: true });
     t = new Date("2026-12-05T12:00:00Z");
     const h = today(db, ws);
-    expect(h.waitingCents).toBe(100000);
+    expect(h.waiting[0].cents).toBe(100000);
     expect(h.attention.map((a) => a.reason)).toContain("seen_no_reply");
     setClock(null);
+  });
+  it("não soma real com dólar: um total por moeda e relatório por moeda", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    sendAs(db, ws, mkProposal(db, ws, { currency: "BRL" }).id);
+    sendAs(db, ws, mkProposal(db, ws, { currency: "USD", lang: "en" }).id);
+    const h = today(db, ws);
+    expect(h.waiting.map((w) => w.currency).sort()).toEqual(["BRL", "USD"]);
+    expect(h.waiting.every((w) => w.cents === 100000 && w.count === 1)).toBe(true);
+    expect(report(db, ws, 90, "USD").openCents).toBe(100000);
+    expect(report(db, ws, 90, "USD").sent).toBe(1);
+    expect(report(db, ws, 90, "BRL").sent).toBe(1);
+    expect(sentCurrencies(db, ws).sort()).toEqual(["BRL", "USD"]);
   });
   it("percentual só aparece com amostra mínima", () => {
     const db = mkDb(); const { ws } = mkAccount(db);

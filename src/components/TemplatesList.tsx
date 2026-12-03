@@ -10,7 +10,7 @@ import { errMessage, tr } from "@/lib/i18n";
 import { tu } from "@/lib/i18n-ui";
 import type { Locale } from "@/lib/types";
 
-type Row = { id: string; name: string; items: number; totalCents: number };
+type Row = { id: string; name: string; items: number; totalCents: number; currency: string };
 
 export function TemplatesList({ templates, total, page, q, locale }: { templates: Row[]; total: number; page: number; q: string; locale: Locale }) {
   const t = tr(locale);
@@ -70,7 +70,7 @@ export function TemplatesList({ templates, total, page, q, locale }: { templates
             <div className="cards">
               {templates.map((x) => (
                 <div key={x.id} className="card stack" style={{ gap: 10 }}>
-                  <div><b style={{ overflowWrap: "anywhere" }}>{x.name}</b><div className="hint num">{x.items} · {formatMoney(x.totalCents, locale)}</div></div>
+                  <div><b style={{ overflowWrap: "anywhere" }}>{x.name}</b><div className="hint num">{x.items} · {formatMoney(x.totalCents, locale, x.currency)}</div></div>
                   <div className="row">
                     <Link className="btn btn-sm btn-primary" href={`/propostas/nova?modelo=${x.id}`}>{t.useTemplate}</Link>
                     <Link className="btn btn-sm" href={`/modelos/${x.id}`}>{u.templateEdits}</Link>

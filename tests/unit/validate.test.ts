@@ -41,3 +41,23 @@ describe("pendências antes de enviar", () => {
     expect(p[0].text).toBe("Choose the client");
   });
 });
+
+import { defaultCurrency, draftDataSchema } from "@/lib/types";
+import { formatMoney } from "@/lib/money";
+
+describe("moeda por idioma", () => {
+  it("inglês nasce em dólar, português em real, e dá para trocar", () => {
+    expect(emptyData("en").currency).toBe("USD");
+    expect(emptyData("pt-BR").currency).toBe("BRL");
+    expect(defaultCurrency("en")).toBe("USD");
+    expect(draftDataSchema.parse({ ...emptyData("en"), currency: "BRL" }).currency).toBe("BRL");
+    expect(draftDataSchema.safeParse({ ...emptyData("en"), currency: "EUR" }).success).toBe(false);
+  });
+  it("formata com o símbolo certo; dados antigos sem moeda viram real", () => {
+    expect(formatMoney(123456, "en", "USD")).toBe("$1,234.56");
+    expect(formatMoney(123456, "pt-BR", "USD")).toMatch(/US\$\s?1\.234,56/);
+    expect(formatMoney(123456, "pt-BR", "BRL")).toMatch(/R\$\s?1\.234,56/);
+    const { currency: _c, ...old } = emptyData("pt-BR");
+    expect(draftDataSchema.parse(old).currency).toBe("BRL");
+  });
+});
