@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { isLocale, LOCALES, uiStrings } from "@/lib/i18n";
-import "../globals.css";
+import "../../globals.css";
 
 export const dynamicParams = false;
 

@@ -1,11 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_LOCALE } from "@/lib/i18n";
 
-/** "/" → "/pt" ou "/en", conforme o Accept-Language. Só a raiz passa por aqui. */
+/** "/" → painel (com sessão) ou login. Só a raiz passa por aqui; a autorização real fica no servidor de cada rota. */
 export function proxy(request: NextRequest) {
-  const wantsEnglish = /^\s*en\b/i.test(request.headers.get("accept-language") ?? "");
-  const locale = wantsEnglish ? "en" : DEFAULT_LOCALE;
-  return NextResponse.redirect(new URL(`/${locale}`, request.url));
+  const target = request.cookies.has("pp_session") ? "/painel" : "/login";
+  return NextResponse.redirect(new URL(target, request.url));
 }
 
 export const config = { matcher: ["/"] };

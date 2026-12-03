@@ -1,3 +1,4 @@
+import { clientIp, rateLimit } from "@/lib/server/core";
 import { isLocale } from "@/lib/i18n";
 import { validateProposal } from "@/lib/proposal";
 import { renderProposal } from "@/lib/render-proposal";
@@ -10,6 +11,7 @@ const json = (body: unknown, status: number) => Response.json(body, { status, he
 
 /** POST { locale, proposal } → application/pdf. O servidor não guarda nada. */
 export async function POST(request: Request) {
+  if (!rateLimit(`pdf-generator:${clientIp(request)}`, 20, 60_000)) return json({ error: "rate_limited" }, 429);
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return json({ error: "payload_too_large" }, 413);
 
