@@ -9,7 +9,7 @@ export type Discount = { type: "none" } | { type: "pct"; bp: number } | { type: 
 export type Tax = { bp: number; mode: "added" | "included" };
 export type Entry = { type: "none" } | { type: "pct"; bp: number } | { type: "fixed"; cents: number };
 
-export type Item = { name: string; description?: string; unit?: string; qtyH: number; priceCents: number };
+export type Item = { name: string; description?: string; unit?: string; group?: string; optional?: boolean; qtyH: number; priceCents: number };
 
 export type CalcInput = {
   items: Item[];
@@ -102,4 +102,17 @@ export function parseQty(input: string): number | null {
 
 export function formatQty(qtyH: number): string {
   return qtyH % 100 === 0 ? String(qtyH / 100) : (qtyH / 100).toString().replace(".", ",");
+}
+
+/**
+ * Cálculo de uma proposta inteira. Itens opcionais não entram no subtotal nem no total:
+ * aparecem à parte, com o valor que somariam se o cliente os contratasse.
+ */
+export function calculateData(d: { items: Item[]; discount: Discount; tax: Tax; installments: number; entry: Entry }): CalcResult & { optionalCents: number } {
+  const firm = d.items.filter((i) => !i.optional);
+  const base = calculate({ items: firm, discount: d.discount, tax: d.tax, installments: d.installments, entry: d.entry });
+  let k = 0;
+  const lines = d.items.map((i) => (i.optional ? { totalCents: lineTotal(i) } : base.lines[k++]));
+  const optionalCents = d.items.filter((i) => i.optional).reduce((s, i) => s + lineTotal(i), 0);
+  return { ...base, lines, optionalCents };
 }

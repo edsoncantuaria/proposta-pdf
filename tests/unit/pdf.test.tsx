@@ -22,7 +22,7 @@ const mk = (n: number, over: Partial<StoredData> = {}, props: Partial<DocProps> 
     ...emptyData("pt-BR"),
     title: "Site e cardápio digital",
     scope: "Design e desenvolvimento de um site.\n\nCom uma rodada de revisão.",
-    items: Array.from({ length: n }, (_, i) => ({ name: `Entrega número ${i + 1} com ç ã é`, description: "descrição do item", unit: "un", qtyH: 100 * (i + 1), priceCents: 12345 + i })),
+    items: Array.from({ length: n }, (_, i) => ({ name: `Entrega número ${i + 1} com ç ã é`, description: "descrição do item", unit: "un", group: "", optional: false, qtyH: 100 * (i + 1), priceCents: 12345 + i })),
     discount: { type: "pct", bp: 500 },
     installments: 3,
     terms: "50% para começar.",
@@ -54,13 +54,39 @@ describe("PDF da proposta", () => {
     }
   });
 
-  it("inglês, paleta tinta e aceite", async () => {
-    const props = mk(2, { lang: "en", palette: "tinta" }, { acceptance: { name: "Maria Souza", at: "2026-12-05T15:00:00.000Z", hash: "a".repeat(64) } });
+  const sig = (role: "issuer" | "client", name: string, code: string) => ({ role, code, name, document: role === "issuer" ? "52998224725" : "11144477735", documentMasked: "", email: "ma***@x.test", method: role === "issuer" ? "conta_e_senha" : "codigo_por_email", signedAt: "2026-12-05T15:00:00.000Z", ip: "203.0.113.9", docHash: "a".repeat(64) });
+
+  it("inglês, paleta tinta e registro de assinaturas", async () => {
+    const props = mk(2, { lang: "en", palette: "tinta" }, { signatures: [sig("issuer", "Estúdio Teste Ltda", "AAAA-BBBB-CCCC"), sig("client", "Maria Souza", "DDDD-EEEE-FFFF")], verifyBase: "https://brio.test" });
     const r = await pages(await renderToBuffer(<ProposalDocument {...props} />));
     const all = r.texts.join(" ");
     expect(all).toContain("Commercial proposal");
-    expect(all).toContain("Accepted by Maria Souza");
+    expect(all).toContain("Signature record");
+    expect(all).toContain("Maria Souza");
+    expect(all).toContain("DDDD-EEEE-FFFF");
+    expect(all).toContain("https://brio.test/verificar/DDDD-EEEE-FFFF");
+    expect(all).toContain("a".repeat(64));
     expect(all).toContain("$");
+  });
+
+  it("proposta completa: todas as seções, grupos, opcionais fora do total e cláusula de assinatura", async () => {
+    const props = mk(2, {
+      context: "A loja vende só por mensagem.", objectives: "Vender online\nReduzir pedidos perdidos", approach: "Entregas quinzenais com demonstração.",
+      deliverables: "Loja publicada\nPainel de pedidos", outOfScope: "Conteúdo fotográfico", assumptions: "Cliente envia as fotos até o dia 5",
+      phases: [{ name: "Descoberta", duration: "1 semana", description: "Entrevistas e mapa do site" }],
+      paymentNote: "Pix: chave de teste", clauses: [{ title: "Propriedade intelectual", body: "Após a quitação, os direitos passam ao cliente." }],
+      nextSteps: "Assinar a proposta\nPagar a entrada", showAbout: true,
+      items: [
+        { name: "Design", description: "", unit: "", group: "Fase 1", optional: false, qtyH: 100, priceCents: 100000 },
+        { name: "Manutenção mensal", description: "", unit: "", group: "", optional: true, qtyH: 100, priceCents: 50000 },
+      ],
+      discount: { type: "none" }, installments: 1,
+    }, { issuerProfile: { legalName: "Estúdio Teste Ltda", document: "52998224725", phone: "", website: "estudio.test", address: "", about: "Estúdio pequeno, foco em lojas.", paymentInfo: "" } });
+    const r = await pages(await renderToBuffer(<ProposalDocument {...props} />));
+    const all = r.texts.join(" ");
+    for (const piece of ["A loja vende só por mensagem", "Reduzir pedidos perdidos", "Entregas quinzenais", "Painel de pedidos", "Fora do escopo", "Conteúdo fotográfico", "Premissas e dependências", "Descoberta", "1 semana", "Fase 1", "Itens opcionais", "Manutenção mensal", "Pix: chave de teste", "Propriedade intelectual", "Pagar a entrada", "Sobre Estúdio Teste Ltda", "Estúdio pequeno", "Assinatura eletrônica", "Lei nº 14.063/2020", "529.982.247-25"]) expect(all, piece).toContain(piece);
+    expect(r.texts[0], "total da capa não inclui o opcional").toContain("R$ 1.000,00");
+    expect(r.texts[0]).not.toContain("1.500,00");
   });
 
   it("embute a fonte (não depende da fonte do leitor)", async () => {

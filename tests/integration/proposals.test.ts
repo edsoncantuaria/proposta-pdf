@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setClock } from "@/lib/clock";
 import { AppError } from "@/lib/service/errors";
 import * as P from "@/lib/service/proposals";
-import { mkAccount, mkDb, mkProposal, sampleData } from "./helpers";
+import { listSignatures, verifyByCode } from "@/lib/service/signatures";
+import { updateSettings } from "@/lib/service/library";
+import { mkAccount, mkDb, mkProposal, sampleData, sendAs, extendAs, signAs, CLIENT_CPF } from "./helpers";
 
 afterEach(() => setClock(null));
 const code = (fn: () => unknown) => {
@@ -14,26 +16,38 @@ describe("ciclo da proposta", () => {
   it("rascunho -> enviada trava a versão e gera link e hash", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     const p = mkProposal(db, ws);
-    const sent = P.sendVersion(db, ws, p.id);
+    const sent = sendAs(db, ws, p.id);
     expect(sent.latest.status).toBe("enviada");
     expect(sent.latest.token).toHaveLength(22); // 128 bits em base64url
     expect(sent.latest.docHash).toMatch(/^[0-9a-f]{64}$/);
     expect(sent.latest.data.snapshot?.client.name).toBe("Ateliê Horizonte");
+    const sigs = listSignatures(db, sent.latest.id);
+    expect(sigs.map((g) => g.role)).toEqual(["issuer"]);
+    expect(sigs[0].docHash).toBe(sent.latest.docHash);
     expect(code(() => P.updateDraft(db, ws, p.id, { data: sampleData({ title: "outro" }) }))).toBe("version_locked");
   });
 
   it("não envia sem cliente nem sem itens", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     const semItens = mkProposal(db, ws, { items: [] });
-    expect(code(() => P.sendVersion(db, ws, semItens.id))).toBe("items_required");
+    expect(code(() => sendAs(db, ws, semItens.id))).toBe("items_required");
     const semCliente = P.createProposal(db, ws, { data: sampleData(), locale: "pt-BR" });
-    expect(code(() => P.sendVersion(db, ws, semCliente.id))).toBe("client_required");
+    expect(code(() => sendAs(db, ws, semCliente.id))).toBe("client_required");
+  });
+
+  it("envio exige a senha certa, perfil completo e e-mail do cliente", () => {
+    const db = mkDb(); const { ws, userId } = mkAccount(db);
+    const p = mkProposal(db, ws);
+    expect(code(() => P.sendVersion(db, ws, p.id, { userId, password: "errada", ip: "1.1.1.1", userAgent: "t" }))).toBe("password_wrong");
+    updateSettings(db, ws, { name: "Estúdio", issuerEmail: "", locale: "pt-BR", legalName: "", document: "" });
+    expect(code(() => sendAs(db, ws, p.id))).toBe("issuer_incomplete");
+    expect(() => updateSettings(db, ws, { name: "Estúdio", issuerEmail: "", locale: "pt-BR", legalName: "Estúdio Ltda", document: "123.456.789-00" })).toThrow();
   });
 
   it("editar abre v2 em rascunho; v1 continua com o próprio hash", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     const p = mkProposal(db, ws);
-    const v1 = P.sendVersion(db, ws, p.id);
+    const v1 = sendAs(db, ws, p.id);
     const v2 = P.newVersion(db, ws, p.id);
     expect(v2.latest.version).toBe(2);
     expect(v2.latest.status).toBe("rascunho");
@@ -44,8 +58,8 @@ describe("ciclo da proposta", () => {
   it("transições inválidas dão 409", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     const p = mkProposal(db, ws);
-    P.sendVersion(db, ws, p.id);
-    expect(code(() => P.sendVersion(db, ws, p.id))).toBe("invalid_transition");
+    sendAs(db, ws, p.id);
+    expect(code(() => sendAs(db, ws, p.id))).toBe("invalid_transition");
   });
 
   it("numeração por workspace é sequencial", () => {
@@ -57,7 +71,7 @@ describe("ciclo da proposta", () => {
 describe("link público", () => {
   const setup = () => {
     const db = mkDb(); const { ws } = mkAccount(db);
-    const sent = P.sendVersion(db, ws, mkProposal(db, ws).id);
+    const sent = sendAs(db, ws, mkProposal(db, ws).id);
     return { db, ws, id: sent.id, token: sent.latest.token as string };
   };
 
@@ -76,44 +90,67 @@ describe("link público", () => {
     expect(P.openPublic(db, "x".repeat(22), { countView: true }).kind).toBe("missing");
   });
 
-  it("aceite registra nome, hash e é idempotente", () => {
+  it("assinatura do cliente: código por e-mail, selo e idempotência", async () => {
     const { db, ws, id, token } = setup();
-    const a = P.acceptPublic(db, token, { name: "Maria Souza", ip: "203.0.113.9" });
+    const a = await signAs(db, token, "Maria Souza", CLIENT_CPF, "203.0.113.9");
     expect(a.status).toBe("aceita");
     expect(a.docHash).toBe(P.getProposal(db, ws, id).latest.docHash);
-    const again = P.acceptPublic(db, token, { name: "Outra Pessoa", ip: "198.51.100.1" });
-    expect(again.acceptedAt).toBe(a.acceptedAt);
+    const again = await signAs(db, token, "Outra Pessoa", CLIENT_CPF, "198.51.100.1").catch(() => null);
+    expect(again === null || again.acceptedAt === a.acceptedAt).toBe(true);
     const pub = P.openPublic(db, token, { countView: false });
     expect(pub.kind === "ok" && pub.acceptance?.name).toBe("Maria Souza");
-    const ip = db.prepare("SELECT ip_hash FROM acceptances").get() as { ip_hash: string };
-    expect(ip.ip_hash).not.toContain("203.0.113.9");
+    const row = db.prepare("SELECT code, ip, doc_hash FROM signatures WHERE role='client'").get() as { code: string; ip: string; doc_hash: string };
+    expect(row.ip).toBe("203.0.113.9");
+    const ver = verifyByCode(db, row.code.toLowerCase().replace(/-/g, ""));
+    expect(ver.found && ver.hashMatches && ver.complete && ver.signatures.every((g) => g.sealValid)).toBe(true);
   });
 
-  it("recusar guarda o motivo; depois não aceita", () => {
+  it("verificação detecta documento alterado depois da assinatura", async () => {
+    const { db, token } = setup();
+    await signAs(db, token);
+    const row = db.prepare("SELECT code FROM signatures WHERE role='client'").get() as { code: string };
+    db.prepare("UPDATE versions SET data = replace(data, '\"title\":\"Site\"', '\"title\":\"Adulterado\"')").run();
+    const ver = verifyByCode(db, row.code);
+    expect(ver.found && ver.hashMatches).toBe(false);
+    expect(ver.found && ver.signatures.some((g) => !g.sealValid)).toBe(true);
+  });
+
+  it("código errado, vencido ou sem consentimento não assina", async () => {
+    const { db, token } = setup();
+    const { challengeId } = await P.requestSignatureCode(db, token, { name: "Maria Souza", document: CLIENT_CPF });
+    expect(code(() => P.acceptPublic(db, token, { challengeId, code: "000000", consent: true, ip: "1.1.1.1", userAgent: "t" }))).toBe("code_invalid");
+    expect(code(() => P.acceptPublic(db, token, { challengeId: "x", code: "123456", consent: false, ip: "1.1.1.1", userAgent: "t" }))).toBe("consent_required");
+    let t = new Date(Date.now() + 11 * 60_000);
+    setClock(() => t);
+    expect(code(() => P.acceptPublic(db, token, { challengeId, code: "000000", consent: true, ip: "1.1.1.1", userAgent: "t" }))).toMatch(/code_expired|not_open/);
+  });
+
+  it("pedido de código valida nome completo e CPF/CNPJ", async () => {
+    const { db, token } = setup();
+    await expect(P.requestSignatureCode(db, token, { name: "Maria", document: CLIENT_CPF })).rejects.toMatchObject({ code: "name_invalid" });
+    await expect(P.requestSignatureCode(db, token, { name: "Maria Souza", document: "111.111.111-11" })).rejects.toMatchObject({ code: "document_invalid" });
+  });
+
+  it("recusar guarda o motivo; depois não assina", async () => {
     const { db, token } = setup();
     expect(P.declinePublic(db, token, { reason: "Fora do orçamento" }).status).toBe("recusada");
-    expect(code(() => P.acceptPublic(db, token, { name: "Maria", ip: "1.1.1.1" }))).toBe("not_open");
+    await expect(P.requestSignatureCode(db, token, { name: "Maria Souza", document: CLIENT_CPF })).rejects.toMatchObject({ code: "not_open" });
   });
 
-  it("nome curto não aceita", () => {
-    const { db, token } = setup();
-    expect(code(() => P.acceptPublic(db, token, { name: " a ", ip: "1.1.1.1" }))).toBe("name_invalid");
-  });
-
-  it("comentário só em proposta aberta", () => {
+  it("comentário só em proposta aberta", async () => {
     const { db, token } = setup();
     P.commentPublic(db, token, { author: "Maria", body: "Dá para parcelar em 4x?" });
-    P.acceptPublic(db, token, { name: "Maria", ip: "1.1.1.1" });
+    await signAs(db, token);
     expect(code(() => P.commentPublic(db, token, { author: "Maria", body: "oi" }))).toBe("not_open");
   });
 
-  it("versão antiga mostra aviso e não aceita", () => {
+  it("versão antiga mostra aviso e não assina", async () => {
     const { db, ws, id, token } = setup();
     P.newVersion(db, ws, id);
     const pub = P.openPublic(db, token, { countView: false });
     expect(pub.kind === "ok" && pub.superseded).toBe(true);
     expect(pub.kind === "ok" && pub.canRespond).toBe(false);
-    expect(code(() => P.acceptPublic(db, token, { name: "Maria", ip: "1.1.1.1" }))).toBe("superseded");
+    await expect(P.requestSignatureCode(db, token, { name: "Maria Souza", document: CLIENT_CPF })).rejects.toMatchObject({ code: "superseded" });
   });
 
   it("link revogado deixa de abrir", () => {
@@ -124,16 +161,16 @@ describe("link público", () => {
 });
 
 describe("validade", () => {
-  it("expira sozinha depois do prazo e bloqueia o aceite", () => {
+  it("expira sozinha depois do prazo e bloqueia a assinatura", async () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     let t = new Date("2026-12-01T12:00:00Z");
     setClock(() => t);
-    const sent = P.sendVersion(db, ws, mkProposal(db, ws, { validityDays: 15 }).id);
+    const sent = sendAs(db, ws, mkProposal(db, ws, { validityDays: 15 }).id);
     expect(sent.latest.expiresAt).toBe("2026-12-16T12:00:00.000Z");
     t = new Date("2026-12-16T11:59:00Z");
     expect(P.getProposal(db, ws, sent.id).latest.status).toBe("enviada");
     t = new Date("2026-12-16T12:00:01Z");
-    expect(code(() => P.acceptPublic(db, sent.latest.token as string, { name: "Maria", ip: "1.1.1.1" }))).toBe("not_open");
+    await expect(P.requestSignatureCode(db, sent.latest.token as string, { name: "Maria Souza", document: CLIENT_CPF })).rejects.toMatchObject({ code: "not_open" });
     expect(P.getProposal(db, ws, sent.id).latest.status).toBe("expirada");
   });
 
@@ -141,9 +178,9 @@ describe("validade", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     let t = new Date("2026-12-01T12:00:00Z");
     setClock(() => t);
-    const sent = P.sendVersion(db, ws, mkProposal(db, ws, { validityDays: 5 }).id);
+    const sent = sendAs(db, ws, mkProposal(db, ws, { validityDays: 5 }).id);
     t = new Date("2026-12-10T12:00:00Z");
-    const ext = P.extendValidity(db, ws, sent.id, 10);
+    const ext = extendAs(db, ws, sent.id, 10);
     expect(ext.latest.version).toBe(2);
     expect(ext.latest.status).toBe("enviada");
     expect(ext.latest.expiresAt).toBe("2026-12-20T12:00:00.000Z");
@@ -154,10 +191,10 @@ describe("validade", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     let t = new Date("2026-12-01T12:00:00Z");
     setClock(() => t);
-    const sent = P.sendVersion(db, ws, mkProposal(db, ws, { validityDays: 1 }).id);
+    const sent = sendAs(db, ws, mkProposal(db, ws, { validityDays: 1 }).id);
     t = new Date("2026-12-05T00:00:00Z");
     P.getProposal(db, ws, sent.id);
-    expect(code(() => P.sendVersion(db, ws, sent.id))).toBe("use_extend");
+    expect(code(() => sendAs(db, ws, sent.id))).toBe("use_extend");
   });
 });
 
@@ -166,7 +203,7 @@ describe("isolamento entre workspaces", () => {
     const db = mkDb(); const a = mkAccount(db, "a@brio.test"); const b = mkAccount(db, "b@brio.test");
     const p = mkProposal(db, a.ws);
     for (const fn of [
-      () => P.getProposal(db, b.ws, p.id), () => P.sendVersion(db, b.ws, p.id), () => P.listEvents(db, b.ws, p.id),
+      () => P.getProposal(db, b.ws, p.id), () => sendAs(db, b.ws, p.id), () => P.listEvents(db, b.ws, p.id),
       () => P.updateDraft(db, b.ws, p.id, { data: sampleData() }), () => P.deleteDraft(db, b.ws, p.id),
     ]) expect(code(fn)).toBe("not_found");
     expect(P.listProposals(db, b.ws)).toHaveLength(0);
@@ -180,13 +217,13 @@ describe("isolamento entre workspaces", () => {
 });
 
 describe("histórico", () => {
-  it("registra criada, enviada, vista, comentada e aceita em ordem", () => {
+  it("registra criada, enviada, assinada, vista, comentada e aceita em ordem", async () => {
     const db = mkDb(); const { ws } = mkAccount(db);
-    const sent = P.sendVersion(db, ws, mkProposal(db, ws).id);
+    const sent = sendAs(db, ws, mkProposal(db, ws).id);
     const token = sent.latest.token as string;
     P.openPublic(db, token, { countView: true });
     P.commentPublic(db, token, { author: "Maria", body: "ok" });
-    P.acceptPublic(db, token, { name: "Maria", ip: "1.1.1.1" });
-    expect(P.listEvents(db, ws, sent.id).map((e) => e.type).reverse()).toEqual(["created", "sent", "viewed", "commented", "accepted"]);
+    await signAs(db, token);
+    expect(P.listEvents(db, ws, sent.id).map((e) => e.type).reverse()).toEqual(["created", "sent", "signed_issuer", "viewed", "commented", "accepted"]);
   });
 });

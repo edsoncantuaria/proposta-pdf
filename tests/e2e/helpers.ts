@@ -1,16 +1,18 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 let n = 0;
 export const uniqueEmail = (tag = "u") => `${tag}-${Date.now().toString(36)}-${++n}@brio.test`;
 export const PASSWORD = "senha-forte-e2e-1";
 
-export async function signup(page: Page, email = uniqueEmail(), name = "Estúdio E2E") {
+export async function signup(page: Page, email = uniqueEmail(), name = "Estúdio E2E", profile = true) {
   await page.goto("/criar-conta");
   await page.getByLabel("Seu nome ou estúdio").fill(name);
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.waitForURL("**/hoje");
+  if (profile) { await fillProfile(page); await page.goto("/hoje"); }
   return email;
 }
 
@@ -20,6 +22,38 @@ export async function newProposalFromTemplate(page: Page) {
   await page.getByRole("button", { name: "Criar proposta" }).click();
   await page.waitForURL(/\/propostas\/[0-9a-f-]{36}$/);
   return page.url().split("/").pop()!;
+}
+
+/** Valores de teste válidos pelo dígito verificador. */
+export const ISSUER_CNPJ = "11.222.333/0001-81";
+export const CLIENT_CPF = "529.982.247-25";
+
+/** Completa os dados da contratada (obrigatórios para assinar e enviar). */
+export async function fillProfile(page: Page) {
+  await page.goto("/conta");
+  await page.getByLabel("Razão social ou nome completo").fill("Estúdio E2E Ltda");
+  await page.getByLabel("CPF ou CNPJ", { exact: true }).fill(ISSUER_CNPJ);
+  await page.getByRole("button", { name: "Salvar", exact: true }).first().click();
+  await expect(page.getByText("Salvo", { exact: false }).first()).toBeVisible();
+}
+
+/** Lê o último código de assinatura gravado no log de e-mail do servidor de teste. */
+export function lastSignatureCode(): string {
+  const log = readFileSync("./data/e2e-outbox.log", "utf8");
+  const m = [...log.matchAll(/código de assinatura é (\d{6})/g)].pop();
+  if (!m) throw new Error("código de assinatura não encontrado no log");
+  return m[1];
+}
+
+/** Assina como cliente na página pública. */
+export async function signAsClient(page: Page, name: string, doc = CLIENT_CPF) {
+  await page.getByLabel("Nome completo").first().fill(name);
+  await page.getByLabel("CPF ou CNPJ").fill(doc);
+  await page.getByRole("button", { name: "Enviar código por e-mail" }).click();
+  await expect(page.getByText(/Código enviado para/)).toBeVisible();
+  await page.getByLabel("Código de 6 dígitos").fill(lastSignatureCode());
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Assinar proposta" }).click();
 }
 
 export async function addClientInEditor(page: Page, name: string, email: string) {
@@ -41,6 +75,8 @@ export async function waitPreview(page: Page) {
 export async function sendAndGetLink(page: Page): Promise<string> {
   await waitSaved(page);
   await page.getByRole("button", { name: "Enviar proposta" }).click();
+  await page.getByLabel("Sua senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Assinar e enviar" }).click();
   const link = page.getByTestId("public-link");
   await expect(link).toBeVisible();
   return (await link.textContent())!.trim();

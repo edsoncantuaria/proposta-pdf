@@ -24,8 +24,10 @@ function section(src, start, end) {
 
 const i18n = readFileSync("src/lib/i18n.ts", "utf8");
 const land = readFileSync("src/lib/landing.ts", "utf8");
+const extra = readFileSync("src/lib/i18n-extra.ts", "utf8");
 const targets = [
   ["i18n pt-BR", section(i18n, "const pt = {", "const en: Messages")],
+  ["i18n-extra pt-BR", section(extra, "const pt = {", "const en: Extra")],
   ["landing pt-BR", section(land, '"pt-BR": {', "  en: {")],
 ];
 

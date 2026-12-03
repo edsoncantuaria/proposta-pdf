@@ -9,7 +9,11 @@ import { StatusPill } from "./StatusPill";
 import { api, ApiError } from "@/lib/client";
 import { followUpMessage } from "@/lib/followup";
 import { dateFmt, errMessage, tr } from "@/lib/i18n";
-import { calculate, formatMoney } from "@/lib/money";
+import { clausePresets, tx } from "@/lib/i18n-extra";
+import { isTaxId } from "@/lib/br";
+import type { SignatureView } from "@/lib/service/signatures";
+import type { Profile } from "@/lib/service/library";
+import { calculateData, formatMoney } from "@/lib/money";
 import type { DocProps } from "@/lib/pdf/ProposalDocument";
 import type { ProposalView, EventView } from "@/lib/service/proposals";
 import type { CatalogRow } from "@/lib/service/library";
@@ -19,18 +23,21 @@ type Props = {
   proposal: ProposalView;
   events: EventView[];
   comments: { version: number; author: string; body: string; at: string }[];
-  clients: { id: string; name: string; company: string; email: string }[];
+  clients: { id: string; name: string; company: string; email: string; document: string }[];
   catalog: CatalogRow[];
   locale: Locale;
   issuer: { name: string; email: string };
+  profile: Profile;
   base: string;
-  acceptance: { name: string; at: string; hash: string } | null;
+  signatures: SignatureView[];
 };
 
 const strip = (d: ProposalView["latest"]["data"]): ProposalData => { const { snapshot: _s, ...rest } = d; void _s; return rest; };
 
-export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, base, acceptance }: Props) {
+export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures }: Props) {
   const t = tr(locale);
+  const x = tx(locale);
+  const acceptance = signatures.find((g) => g.role === "client");
   const router = useRouter();
   const v = proposal.latest;
   const draft = v.status === "rascunho";
@@ -45,6 +52,8 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const [catalogPick, setCatalogPick] = useState("");
   const [clientList, setClientList] = useState(clients);
   const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
+  const [signing, setSigning] = useState<null | "send" | "extend">(null);
+  const [pw, setPw] = useState("");
   const first = useRef(true);
   const link = v.token ? `${base}/p/${v.token}` : "";
 
@@ -63,7 +72,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     return () => clearTimeout(id);
   }, [data, clientId, draft, proposal.id]);
 
-  const calc = useMemo(() => calculate({ items: data.items, discount: data.discount, tax: data.tax, installments: data.installments, entry: data.entry }), [data]);
+  const calc = useMemo(() => calculateData(data), [data]);
   const client = clientList.find((c) => c.id === clientId);
   const money = (c: number) => formatMoney(c, data.lang);
 
@@ -71,7 +80,8 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     data: draft ? data : v.data, number: proposal.number, version: v.version,
     clientName: v.data.snapshot?.client.name ?? client?.name ?? "—", clientCompany: v.data.snapshot?.client.company ?? client?.company,
     issuerName: v.data.snapshot?.issuer.name ?? issuer.name, issuerEmail: v.data.snapshot?.issuer.email ?? issuer.email,
-    expiresAt: v.expiresAt, link: link || null, acceptance, draft,
+    expiresAt: v.expiresAt, link: link || null, signatures, verifyBase: base, draft,
+    issuerProfile: profile, clientDocument: v.data.snapshot?.client.document ?? client?.document,
   };
 
   async function act(fn: () => Promise<unknown>, after?: () => void) {
@@ -81,11 +91,19 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     finally { setBusy(false); }
   }
 
-  async function send() {
+  function askSend() {
     if (!clientId) return setMsg(t.sendNeedsClient);
-    if (data.items.length === 0) return setMsg(t.sendNeedsItems);
-    if (save === "saving") return;
-    await act(async () => { await api(`/api/proposals/${proposal.id}`, "PUT", { data, clientId }); await api(`/api/proposals/${proposal.id}/send`, "POST"); });
+    if (!client?.email) return setMsg(x.sendClientEmail);
+    if (data.items.filter((i) => !i.optional).length === 0) return setMsg(t.sendNeedsItems);
+    if (!profile.legalName.trim() || !isTaxId(profile.document)) return setMsg(x.sendProfile);
+    setMsg(""); setSigning("send");
+  }
+  async function confirmSign() {
+    const password = pw;
+    await act(async () => {
+      if (signing === "send") { await api(`/api/proposals/${proposal.id}`, "PUT", { data, clientId }); await api(`/api/proposals/${proposal.id}/send`, "POST", { password }); }
+      else await api(`/api/proposals/${proposal.id}/extend`, "POST", { password });
+    }, () => { setSigning(null); setPw(""); });
   }
 
   async function download() {
@@ -121,13 +139,25 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
         </div>
         <div className="row">
           <button className="btn" onClick={download}><Download aria-hidden="true" />{t.downloadPdf}</button>
-          {draft && <button className="btn btn-primary" onClick={send} disabled={busy}><Send aria-hidden="true" />{t.send}</button>}
+          {draft && <button className="btn btn-primary" onClick={askSend} disabled={busy || save === "saving"}><Send aria-hidden="true" />{t.send}</button>}
         </div>
       </div>
       <div aria-live="polite">{msg && <p className="err" role="alert">{msg}</p>}</div>
 
+      {signing && (
+        <section className="card stack" aria-labelledby="cfm" style={{ borderColor: "var(--ring)" }}>
+          <h2 id="cfm">{signing === "send" ? x.sendTitle : x.extendTitle}</h2>
+          <p className="muted">{x.sendHelp}</p>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); confirmSign(); }}>
+            <div className="f" style={{ flex: 1, minWidth: 200 }}><label htmlFor="pw">{x.sendPassword}</label><input id="pw" type="password" className="in" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus /></div>
+            <button className="btn btn-primary" disabled={busy || !pw}>{x.sendConfirm}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setSigning(null); setPw(""); }}>{t.cancel}</button>
+          </form>
+        </section>
+      )}
+
       {!draft && <div className="banner">{t.locked}</div>}
-      {v.status === "aceita" && acceptance && <div className="banner ok"><b>{t.acceptedBy(acceptance.name)}</b> · {dateFmt(locale, acceptance.at, true)}</div>}
+      {v.status === "aceita" && acceptance && <div className="banner ok"><b>{t.acceptedBy(acceptance.name)}</b> · {dateFmt(locale, acceptance.signedAt, true)} · <a href={`/verificar/${acceptance.code}`}>{x.ver_title}</a></div>}
       {v.status === "recusada" && <div className="banner">{t.declinedBecause}: {v.declineReason || "—"}</div>}
 
       <div className="editor">
@@ -152,7 +182,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 <h2 id="act">{t.versions}</h2>
                 <div className="row">
                   {(v.status === "enviada" || v.status === "vista" || v.status === "recusada" || v.status === "expirada") && <button className="btn" disabled={busy} onClick={() => act(() => api(`/api/proposals/${proposal.id}/version`, "POST"))}>{t.newVersion}</button>}
-                  {(v.status === "expirada" || v.status === "enviada" || v.status === "vista") && <button className="btn" disabled={busy} onClick={() => act(() => api(`/api/proposals/${proposal.id}/extend`, "POST", {}))}>{t.extendValidity}</button>}
+                  {(v.status === "expirada" || v.status === "enviada" || v.status === "vista") && <button className="btn" disabled={busy} onClick={() => { setMsg(""); setSigning("extend"); }}>{t.extendValidity}</button>}
                   <button className="btn" disabled={busy} onClick={() => act(async () => { const p = await api<{ id: string }>(`/api/proposals/${proposal.id}/duplicate`, "POST"); router.push(`/propostas/${p.id}`); })}>{t.duplicate}</button>
                 </div>
                 <ul className="timeline">{proposal.versions.map((x) => <li key={x.id}><span>{t.version} {x.version}</span><span className="row"><StatusPill status={x.status} locale={locale} /></span></li>)}</ul>
@@ -175,7 +205,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                     <div className="f"><label htmlFor="nc-email">{t.email}</label><input id="nc-email" type="email" className="in" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} /></div>
                     <div className="row">
                       <button className="btn btn-sm btn-primary" disabled={!newClient.name.trim() || busy} onClick={() => act(async () => {
-                        const c = await api<{ id: string; name: string; company: string; email: string }>("/api/clients", "POST", { name: newClient.name, email: newClient.email });
+                        const c = await api<{ id: string; name: string; company: string; email: string; document: string }>("/api/clients", "POST", { name: newClient.name, email: newClient.email });
                         setClientList((l) => [...l, c]); setClientId(c.id); setNewClient(null);
                       })}>{t.save}</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => setNewClient(null)}>{t.cancel}</button>
@@ -184,6 +214,35 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 ) : <div className="row"><button className="btn btn-sm" onClick={() => setNewClient({ name: "", email: "" })}><Plus aria-hidden="true" />{t.newClient}</button></div>}
                 <div className="f"><label htmlFor="title">{t.proposalTitle}</label><input id="title" className="in" value={data.title} maxLength={200} onChange={(e) => set("title", e.target.value)} /></div>
                 <div className="f"><label htmlFor="scope">{t.scope}</label><textarea id="scope" className="in" value={data.scope} maxLength={8000} onChange={(e) => set("scope", e.target.value)} /></div>
+              </section>
+
+              <section className="card stack sec" aria-labelledby="s-ctx">
+                <h2 id="s-ctx">{x.secContext}</h2>
+                <div className="f"><label htmlFor="ctx">{x.ctxContext}</label><textarea id="ctx" className="in" value={data.context} maxLength={4000} onChange={(e) => set("context", e.target.value)} /><span className="hint">{x.ctxContextHelp}</span></div>
+                <div className="f"><label htmlFor="obj">{x.ctxObjectives}</label><textarea id="obj" className="in" value={data.objectives} maxLength={4000} onChange={(e) => set("objectives", e.target.value)} /></div>
+                <div className="f"><label htmlFor="apr">{x.secApproach}</label><textarea id="apr" className="in" value={data.approach} maxLength={4000} onChange={(e) => set("approach", e.target.value)} /><span className="hint">{x.approachHelp}</span></div>
+              </section>
+
+              <section className="card stack sec" aria-labelledby="s-del">
+                <h2 id="s-del">{x.secDeliverables}</h2>
+                <div className="f"><label htmlFor="dlv">{x.deliverablesLabel}</label><textarea id="dlv" className="in" value={data.deliverables} maxLength={4000} onChange={(e) => set("deliverables", e.target.value)} /></div>
+                <div className="f"><label htmlFor="oos">{x.outOfScopeLabel}</label><textarea id="oos" className="in" value={data.outOfScope} maxLength={4000} onChange={(e) => set("outOfScope", e.target.value)} /></div>
+                <div className="f"><label htmlFor="asm">{x.assumptionsLabel}</label><textarea id="asm" className="in" value={data.assumptions} maxLength={4000} onChange={(e) => set("assumptions", e.target.value)} /></div>
+              </section>
+
+              <section className="card stack sec" aria-labelledby="s-ph">
+                <h2 id="s-ph">{x.secPhases}</h2>
+                {data.phases.map((ph, i) => (
+                  <div className="itemrow" key={i}>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <input aria-label={`${x.phaseName} ${i + 1}`} className="in" style={{ flex: 1 }} placeholder={x.phaseName} value={ph.name} maxLength={160} onChange={(e) => set("phases", data.phases.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)))} />
+                      <input aria-label={`${x.phaseDuration} ${i + 1}`} className="in" style={{ width: 150 }} placeholder={x.phaseDuration} value={ph.duration} maxLength={60} onChange={(e) => set("phases", data.phases.map((q, j) => (j === i ? { ...q, duration: e.target.value } : q)))} />
+                      <button className="btn btn-sm btn-ghost" aria-label={`${x.removePhase} ${i + 1}`} onClick={() => set("phases", data.phases.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
+                    </div>
+                    <input aria-label={`${x.phaseDesc} ${i + 1}`} className="in" placeholder={x.phaseDesc} value={ph.description} maxLength={1000} onChange={(e) => set("phases", data.phases.map((q, j) => (j === i ? { ...q, description: e.target.value } : q)))} />
+                  </div>
+                ))}
+                <div className="row"><button className="btn" onClick={() => set("phases", [...data.phases, { name: "", duration: "", description: "" }])}><Plus aria-hidden="true" />{x.addPhase}</button></div>
               </section>
 
               <section className="card stack sec" aria-labelledby="s-it">
@@ -195,6 +254,10 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                       <button className="btn btn-sm btn-ghost" aria-label={`${t.delete} ${it.name || i + 1}`} onClick={() => set("items", data.items.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
                     </div>
                     <input aria-label={`${t.description} ${i + 1}`} className="in" placeholder={t.description} value={it.description ?? ""} maxLength={1000} onChange={(e) => setItem(i, { description: e.target.value })} />
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <input aria-label={`${x.itemGroup} ${i + 1}`} className="in" style={{ flex: 1 }} placeholder={x.itemGroup} value={it.group ?? ""} maxLength={120} onChange={(e) => setItem(i, { group: e.target.value })} />
+                      <label className="row" style={{ gap: 6, flexWrap: "nowrap", whiteSpace: "nowrap" }}><input type="checkbox" checked={!!it.optional} onChange={(e) => setItem(i, { optional: e.target.checked })} />{x.itemOptional}</label>
+                    </div>
                     <div className="line" style={{ gridTemplateColumns: "72px 1fr 1.3fr" }}>
                       <QtyInput qtyH={it.qtyH} label={`${t.quantity} ${i + 1}`} onChange={(q) => setItem(i, { qtyH: q })} />
                       <input aria-label={`${t.unit} ${i + 1}`} className="in" placeholder={t.unit} value={it.unit ?? ""} maxLength={20} onChange={(e) => setItem(i, { unit: e.target.value })} />
@@ -206,13 +269,13 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 <div className="row">
                   <select aria-label={t.addFromCatalog} className="in" style={{ flex: 1, minWidth: 180 }} value={catalogPick} onChange={(e) => {
                     const c = catalog.find((x) => x.id === e.target.value);
-                    if (c) set("items", [...data.items, { name: c.name, description: c.description, unit: c.unit, qtyH: 100, priceCents: c.priceCents }]);
+                    if (c) set("items", [...data.items, { name: c.name, description: c.description, unit: c.unit, group: "", optional: false, qtyH: 100, priceCents: c.priceCents }]);
                     setCatalogPick("");
                   }}>
                     <option value="">{t.addFromCatalog}</option>
                     {catalog.map((c) => <option key={c.id} value={c.id}>{c.name} · {formatMoney(c.priceCents, locale)}</option>)}
                   </select>
-                  <button className="btn" onClick={() => set("items", [...data.items, { name: "", description: "", unit: "", qtyH: 100, priceCents: 0 }])}><Plus aria-hidden="true" />{t.addBlank}</button>
+                  <button className="btn" onClick={() => set("items", [...data.items, { name: "", description: "", unit: "", group: "", optional: false, qtyH: 100, priceCents: 0 }])}><Plus aria-hidden="true" />{t.addBlank}</button>
                 </div>
 
                 <div className="grid2">
@@ -236,6 +299,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   {calc.discountCents > 0 && <div><span>{t.discount}</span><span>− {money(calc.discountCents)}</span></div>}
                   {calc.taxCents > 0 && <div><span>{t.tax}</span><span>{data.tax.mode === "added" ? "+ " : ""}{money(calc.taxCents)}</span></div>}
                   <div className="grand"><span>{t.total}</span><span data-testid="total">{money(calc.totalCents)}</span></div>
+                  {calc.optionalCents > 0 && <div className="muted"><span>{x.optionalTotal}</span><span>{money(calc.optionalCents)}</span></div>}
                   {data.installments > 1 && <div className="muted"><span>{t.installments}</span><span>{t.perInstallment(data.installments, money(calc.installments[0]))}</span></div>}
                 </div>
               </section>
@@ -252,7 +316,38 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   {entry.type === "pct" && <div className="f"><label htmlFor="eval">{t.entry} (%)</label><PctInput id="eval" label={t.entry} bp={entry.bp} onChange={(bp) => set("entry", { type: "pct", bp })} /></div>}
                   {entry.type === "fixed" && <div className="f"><label htmlFor="eval">{t.entry}</label><MoneyInput id="eval" cents={entry.cents} locale={locale} onChange={(cents) => set("entry", { type: "fixed", cents })} /></div>}
                 </div>
+                <div className="f"><label htmlFor="pnote">{x.paymentNoteLabel}</label><textarea id="pnote" className="in" value={data.paymentNote} maxLength={2000} onChange={(e) => set("paymentNote", e.target.value)} /><span className="hint">{x.paymentNoteHelp}</span></div>
                 <div className="f"><label htmlFor="terms">{t.terms}</label><textarea id="terms" className="in" value={data.terms} maxLength={8000} onChange={(e) => set("terms", e.target.value)} /></div>
+              </section>
+
+              <section className="card stack sec" aria-labelledby="s-cls">
+                <h2 id="s-cls">{x.secClauses}</h2>
+                <p className="hint">{x.clauseReview}</p>
+                {data.clauses.map((cl, i) => (
+                  <div className="itemrow" key={i}>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <input aria-label={`${x.clauseTitle} ${i + 1}`} className="in" style={{ flex: 1 }} placeholder={x.clauseTitle} value={cl.title} maxLength={160} onChange={(e) => set("clauses", data.clauses.map((q, j) => (j === i ? { ...q, title: e.target.value } : q)))} />
+                      <button className="btn btn-sm btn-ghost" aria-label={`${x.removeClause} ${i + 1}`} onClick={() => set("clauses", data.clauses.filter((_, j) => j !== i))}><Trash2 aria-hidden="true" /></button>
+                    </div>
+                    <textarea aria-label={`${x.clauseBody} ${i + 1}`} className="in" value={cl.body} maxLength={4000} onChange={(e) => set("clauses", data.clauses.map((q, j) => (j === i ? { ...q, body: e.target.value } : q)))} />
+                  </div>
+                ))}
+                <div className="row">
+                  <select aria-label={x.clausePreset} className="in" style={{ flex: 1, minWidth: 180 }} value="" onChange={(e) => {
+                    const pr = clausePresets[data.lang].find((q) => q.id === e.target.value);
+                    if (pr) set("clauses", [...data.clauses, { title: pr.title, body: pr.body }]);
+                  }}>
+                    <option value="">{x.clausePreset}</option>
+                    {clausePresets[data.lang].map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
+                  </select>
+                  <button className="btn" onClick={() => set("clauses", [...data.clauses, { title: "", body: "" }])}><Plus aria-hidden="true" />{x.addClause}</button>
+                </div>
+              </section>
+
+              <section className="card stack sec" aria-labelledby="s-nx">
+                <h2 id="s-nx">{x.secNext}</h2>
+                <div className="f"><label htmlFor="nxt">{x.nextStepsLabel}</label><textarea id="nxt" className="in" value={data.nextSteps} maxLength={3000} onChange={(e) => set("nextSteps", e.target.value)} /></div>
+                <label className="row" style={{ gap: 8, flexWrap: "nowrap" }}><input type="checkbox" checked={data.showAbout} onChange={(e) => set("showAbout", e.target.checked)} />{x.showAbout}</label>
               </section>
 
               <section className="card stack sec" aria-labelledby="s-pdf">

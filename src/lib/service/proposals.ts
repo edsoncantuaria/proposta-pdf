@@ -1,11 +1,14 @@
 import type { Db } from "@/lib/db";
 import { tx } from "@/lib/db";
 import { addDays, nowIso } from "@/lib/clock";
-import { canonical, newId, newToken, sha256, hashIp } from "@/lib/crypto";
-import { calculate } from "@/lib/money";
+import { canonical, newId, newToken, sha256 } from "@/lib/crypto";
+import { calculateData } from "@/lib/money";
 import { assertTransition, canTransition, isOpen, TransitionError, type Status } from "@/lib/status";
 import { emptyData, proposalDataSchema, type ProposalData, type Snapshot, type StoredData, type VersionRow, type Locale } from "@/lib/types";
 import { AppError, badRequest, conflict, notFound } from "./errors";
+import { isTaxId } from "@/lib/br";
+import { verifyPassword } from "./auth";
+import { consumeChallenge, listSignatures, recordSignature, requestClientCode, METHOD_CLIENT, METHOD_ISSUER } from "./signatures";
 
 export type VersionView = {
   id: string; version: number; status: Status; data: StoredData; totalCents: number; token: string | null; docHash: string | null;
@@ -30,7 +33,7 @@ export function logEvent(db: Db, proposalId: string, versionId: string | null, t
 }
 
 export const totalOf = (d: ProposalData): number =>
-  calculate({ items: d.items, discount: d.discount, tax: d.tax, installments: d.installments, entry: d.entry }).totalCents;
+  calculateData(d).totalCents;
 
 /** Marca como expiradas as versões abertas cujo prazo passou. Roda no job e a cada leitura. */
 export function expireDue(db: Db, workspaceId?: string): number {
@@ -144,7 +147,11 @@ export function docHash(number: number, version: number, data: StoredData): stri
   return sha256(canonical({ number, version, data }));
 }
 
-export function sendVersion(db: Db, ws: string, id: string): ProposalView {
+/**
+ * Envia a versão: a pessoa dona da conta a assina (confirmando a senha) e o link do cliente é gerado.
+ * A assinatura do emissor cobre o hash do documento exatamente como ele sai daqui.
+ */
+export function sendVersion(db: Db, ws: string, id: string, auth: { userId: string; password: string; ip: string; userAgent: string }): ProposalView {
   return tx(db, () => {
     const p = ownedProposal(db, ws, id);
     const v = latestRow(db, id);
@@ -157,16 +164,22 @@ export function sendVersion(db: Db, ws: string, id: string): ProposalView {
     if (v.status === "expirada") throw conflict("use_extend", "Para reenviar uma proposta vencida, use prorrogar.");
     const data = JSON.parse(v.data) as StoredData;
     if (!p.client_id) throw badRequest("client_required");
-    if (data.items.length === 0) throw badRequest("items_required");
-    const client = db.prepare("SELECT name, company, email FROM clients WHERE id=?").get(p.client_id) as Snapshot["client"];
-    const issuer = db.prepare("SELECT w.name, w.issuer_email AS email FROM workspaces w WHERE w.id=?").get(ws) as Snapshot["issuer"];
-    data.snapshot = { client, issuer };
+    if (data.items.filter((i) => !i.optional).length === 0) throw badRequest("items_required");
+    const client = db.prepare("SELECT name, company, email, document FROM clients WHERE id=?").get(p.client_id) as NonNullable<Snapshot["client"]> & { document: string };
+    if (!client.email) throw badRequest("client_email_required");
+    const w = db.prepare("SELECT name, issuer_email AS email, legal_name AS legalName, document, phone, website, address, about FROM workspaces WHERE id=?").get(ws) as NonNullable<Snapshot["issuer"]> & { legalName: string; document: string };
+    if (!w.legalName.trim() || !isTaxId(w.document)) throw badRequest("issuer_incomplete");
+    const user = db.prepare("SELECT email, password_hash FROM users WHERE id=? AND workspace_id=?").get(auth.userId, ws) as { email: string; password_hash: string } | undefined;
+    if (!user || !verifyPassword(auth.password, user.password_hash)) throw new AppError(403, "password_wrong");
+    data.snapshot = { client, issuer: w };
     const at = nowIso();
     const hash = docHash(p.number, v.version, data);
     db.prepare("UPDATE versions SET status='enviada', data=?, token=?, doc_hash=?, sent_at=?, expires_at=?, updated_at=? WHERE id=?").run(
       JSON.stringify(data), newToken(), hash, at, addDays(at, data.validityDays), at, v.id,
     );
+    recordSignature(db, { versionId: v.id, role: "issuer", name: w.legalName, document: w.document, email: user.email, method: METHOD_ISSUER, ip: auth.ip, userAgent: auth.userAgent, docHash: hash, proposalNumber: p.number, version: v.version });
     logEvent(db, id, v.id, "sent", { validityDays: data.validityDays });
+    logEvent(db, id, v.id, "signed_issuer");
     return getProposal(db, ws, id);
   });
 }
@@ -189,7 +202,7 @@ export function newVersion(db: Db, ws: string, id: string): ProposalView {
 }
 
 /** Prorrogar: proposta expirada vira nova versão já enviada, com nova validade. */
-export function extendValidity(db: Db, ws: string, id: string, days?: number): ProposalView {
+export function extendValidity(db: Db, ws: string, id: string, days: number | undefined, auth: { userId: string; password: string; ip: string; userAgent: string }): ProposalView {
   return tx(db, () => {
     ownedProposal(db, ws, id);
     expireDue(db, ws);
@@ -203,7 +216,7 @@ export function extendValidity(db: Db, ws: string, id: string, days?: number): P
       db.prepare("UPDATE versions SET data=? WHERE id=?").run(JSON.stringify(d), nv.id);
     }
     // enviada/vista também ganham v+1 enviada: a anterior fica substituída (o link antigo mostra aviso)
-    return sendVersion(db, ws, id);
+    return sendVersion(db, ws, id, auth);
   });
 }
 
@@ -242,8 +255,9 @@ export function listComments(db: Db, ws: string, id: string): { version: number;
 
 // ---- Lado do cliente (link público) ----
 
+type SignatureViewT = ReturnType<typeof listSignatures>[number];
 export type PublicView =
-  | { kind: "ok"; proposalNumber: number; version: VersionView; superseded: boolean; acceptance: { name: string; at: string } | null; comments: { author: string; body: string; at: string }[]; canRespond: boolean }
+  | { kind: "ok"; proposalNumber: number; version: VersionView; superseded: boolean; acceptance: { name: string; at: string } | null; signatures: SignatureViewT[]; comments: { author: string; body: string; at: string }[]; canRespond: boolean }
   | { kind: "missing" };
 
 function byToken(db: Db, token: string) {
@@ -266,37 +280,51 @@ export function openPublic(db: Db, token: string, opts: { countView: boolean; ip
   }
   const latest = latestRow(db, cur.pid);
   const superseded = latest.version > cur.version;
-  const acc = db.prepare("SELECT name, accepted_at FROM acceptances WHERE version_id=?").get(cur.id) as { name: string; accepted_at: string } | undefined;
+  const signatures = listSignatures(db, cur.id);
+  const accSig = signatures.find((x) => x.role === "client");
   const comments = db.prepare("SELECT author, body, created_at AS at FROM comments WHERE version_id=? ORDER BY id").all(cur.id) as { author: string; body: string; at: string }[];
   return {
     kind: "ok", proposalNumber: cur.pnumber, version: toVersion(cur), superseded,
-    acceptance: acc ? { name: acc.name, at: acc.accepted_at } : null, comments,
+    acceptance: accSig ? { name: accSig.name, at: accSig.signedAt } : null, signatures, comments,
     canRespond: !superseded && isOpen(cur.status),
   };
 }
 
 export type RespondResult = { status: Status; acceptedAt?: string; docHash?: string };
 
-export function acceptPublic(db: Db, token: string, input: { name: string; ip: string }): RespondResult {
+/** Dados para pedir o código de assinatura: a versão precisa estar aberta e ser a mais recente. */
+export async function requestSignatureCode(db: Db, token: string, input: { name: string; document: string }): Promise<{ challengeId: string; emailMasked: string }> {
+  const row = byToken(db, token);
+  if (!row) throw notFound();
+  expireDue(db, row.ws);
+  const cur = byToken(db, token)!;
+  if (latestRow(db, cur.pid).version > cur.version) throw conflict("superseded", "Há uma versão mais nova desta proposta.");
+  if (!canTransition(cur.status, "aceita")) throw conflict("not_open", `Esta proposta está ${cur.status}.`);
+  const data = JSON.parse(cur.data) as StoredData;
+  return requestClientCode(db, { id: cur.id, status: cur.status, doc_hash: cur.doc_hash, pnumber: cur.pnumber, version: cur.version, client: { name: data.snapshot?.client.name ?? "", email: data.snapshot?.client.email ?? "" } }, input);
+}
+
+/** Assina como cliente: confere o código enviado ao e-mail da proposta, grava a assinatura com selo e aceita. */
+export function acceptPublic(db: Db, token: string, input: { challengeId: string; code: string; consent: boolean; ip: string; userAgent: string }): RespondResult {
   return tx(db, () => {
-    const name = input.name.trim();
-    if (name.length < 2 || name.length > 120) throw badRequest("name_invalid");
     const row = byToken(db, token);
     if (!row) throw notFound();
     expireDue(db, row.ws);
     const cur = byToken(db, token)!;
     if (cur.status === "aceita") {
-      const a = db.prepare("SELECT accepted_at, doc_hash FROM acceptances WHERE version_id=?").get(cur.id) as { accepted_at: string; doc_hash: string };
-      return { status: "aceita" as Status, acceptedAt: a.accepted_at, docHash: a.doc_hash }; // idempotente
+      const sig = listSignatures(db, cur.id).find((x) => x.role === "client");
+      return { status: "aceita" as Status, acceptedAt: sig?.signedAt, docHash: cur.doc_hash as string }; // idempotente
     }
+    if (!input.consent) throw badRequest("consent_required");
     if (latestRow(db, cur.pid).version > cur.version) throw conflict("superseded", "Há uma versão mais nova desta proposta.");
     if (!canTransition(cur.status, "aceita")) throw conflict("not_open", `Esta proposta está ${cur.status}.`);
+    const who = consumeChallenge(db, cur.id, input.challengeId, input.code);
     const at = nowIso();
     const hash = cur.doc_hash as string;
     db.prepare("UPDATE versions SET status='aceita', responded_at=?, updated_at=? WHERE id=?").run(at, at, cur.id);
-    db.prepare("INSERT INTO acceptances (version_id, name, accepted_at, doc_hash, ip_hash) VALUES (?,?,?,?,?)").run(cur.id, name, at, hash, hashIp(input.ip));
-    logEvent(db, cur.pid, cur.id, "accepted", { name });
-    return { status: "aceita" as Status, acceptedAt: at, docHash: hash };
+    const sig = recordSignature(db, { versionId: cur.id, role: "client", name: who.name, document: who.document, email: who.email, method: METHOD_CLIENT, ip: input.ip, userAgent: input.userAgent, docHash: hash, proposalNumber: cur.pnumber, version: cur.version });
+    logEvent(db, cur.pid, cur.id, "accepted", { name: who.name, code: sig.code });
+    return { status: "aceita" as Status, acceptedAt: sig.signed_at, docHash: hash };
   });
 }
 
@@ -346,6 +374,6 @@ export function revokeLink(db: Db, ws: string, id: string): void {
 }
 
 export function getAcceptance(db: Db, versionId: string): { name: string; at: string; hash: string } | null {
-  const a = db.prepare("SELECT name, accepted_at AS at, doc_hash AS hash FROM acceptances WHERE version_id=?").get(versionId) as { name: string; at: string; hash: string } | undefined;
-  return a ?? null;
+  const a = listSignatures(db, versionId).find((x) => x.role === "client");
+  return a ? { name: a.name, at: a.signedAt, hash: a.docHash } : null;
 }

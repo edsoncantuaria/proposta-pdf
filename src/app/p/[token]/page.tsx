@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PublicActions } from "@/components/PublicActions";
@@ -5,7 +6,9 @@ import { Mark } from "@/components/Logo";
 import { getDb } from "@/lib/db";
 import { clientIp, getSession } from "@/lib/http";
 import { dateFmt, tr } from "@/lib/i18n";
-import { calculate, formatMoney, formatQty } from "@/lib/money";
+import { calculateData, formatMoney, formatQty } from "@/lib/money";
+import { tx } from "@/lib/i18n-extra";
+import { serverBase } from "@/lib/http";
 import { hit } from "@/lib/ratelimit";
 import { limits } from "@/lib/ratelimit";
 import { hashIp } from "@/lib/crypto";
@@ -48,8 +51,15 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
   const L = v.data.lang;
   const t = tr(L);
   const snap = v.data.snapshot!;
-  const calc = calculate({ items: v.data.items, discount: v.data.discount, tax: v.data.tax, installments: v.data.installments, entry: v.data.entry });
+  const calc = calculateData(v.data);
   const money = (c: number) => formatMoney(c, L);
+  const x = tx(L);
+  const para = (text: string) => text.split(/\n{2,}/).filter(Boolean).map((q, i) => <p key={i}>{q}</p>);
+  const list = (text: string) => <ul className="stack" style={{ margin: 0, paddingLeft: 20 }}>{text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <li key={i}>{l}</li>)}</ul>;
+  const firm = v.data.items.map((it, i) => ({ it, i })).filter((r) => !r.it.optional);
+  const optional = v.data.items.map((it, i) => ({ it, i })).filter((r) => r.it.optional);
+  const groups: string[] = [];
+  for (const r of firm) if (!groups.includes(r.it.group)) groups.push(r.it.group);
 
   const status =
     view.acceptance ? <div className="banner ok" role="status">{t.stAccepted(view.acceptance.name, dateFmt(L, view.acceptance.at, true))}</div>
@@ -76,19 +86,40 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
         </div>
       </header>
 
-      {v.data.scope.trim() && <section className="card stack"><h2>{t.scopeTitle}</h2>{v.data.scope.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</section>}
+      {(v.data.context.trim() || v.data.objectives.trim()) && (
+        <section className="card stack"><h2>{x.pdf_context}</h2>{para(v.data.context)}{v.data.objectives.trim() && <><h3>{x.pdf_objectives}</h3>{list(v.data.objectives)}</>}</section>
+      )}
+      {v.data.approach.trim() && <section className="card stack"><h2>{x.pdf_approach}</h2>{para(v.data.approach)}</section>}
+      {v.data.scope.trim() && <section className="card stack"><h2>{t.scopeTitle}</h2>{para(v.data.scope)}</section>}
+      {v.data.deliverables.trim() && <section className="card stack"><h2>{x.pdf_deliverables}</h2>{list(v.data.deliverables)}</section>}
+      {v.data.outOfScope.trim() && <section className="card stack"><h2>{x.pdf_outOfScope}</h2>{list(v.data.outOfScope)}</section>}
+      {v.data.assumptions.trim() && <section className="card stack"><h2>{x.pdf_assumptions}</h2>{list(v.data.assumptions)}</section>}
+      {v.data.phases.length > 0 && (
+        <section className="card stack" aria-labelledby="phs">
+          <h2 id="phs">{x.pdf_phases}</h2>
+          <table>
+            <thead><tr><th scope="col">{x.pdf_phase}</th><th scope="col">{x.pdf_duration}</th></tr></thead>
+            <tbody>{v.data.phases.map((ph, i) => <tr key={i}><td><b>{ph.name}</b>{ph.description && <div className="hint">{ph.description}</div>}</td><td>{ph.duration}</td></tr>)}</tbody>
+          </table>
+        </section>
+      )}
 
       <section className="card stack" aria-labelledby="its">
-        <h2 id="its">{t.itemsTitle}</h2>
+        <h2 id="its">{x.pdf_investment}</h2>
         <table>
           <thead><tr><th scope="col">{t.pdf_item}</th><th scope="col" className="n">{t.pdf_qty}</th><th scope="col" className="n">{t.pdf_amount}</th></tr></thead>
           <tbody>
-            {v.data.items.map((it, i) => (
-              <tr key={i}>
-                <td><b>{it.name}</b>{it.description && <div className="hint">{it.description}</div>}</td>
-                <td className="n">{formatQty(it.qtyH)}{it.unit ? ` ${it.unit}` : ""}</td>
-                <td className="n">{money(calc.lines[i].totalCents)}</td>
-              </tr>
+            {groups.map((g) => (
+              <Fragment key={g}>
+                {g && <tr><th scope="rowgroup" colSpan={3} style={{ textAlign: "left" }}>{g}</th></tr>}
+                {firm.filter((r) => r.it.group === g).map((r) => (
+                  <tr key={r.i}>
+                    <td><b>{r.it.name}</b>{r.it.description && <div className="hint">{r.it.description}</div>}</td>
+                    <td className="n">{formatQty(r.it.qtyH)}{r.it.unit ? ` ${r.it.unit}` : ""}</td>
+                    <td className="n">{money(calc.lines[r.i].totalCents)}</td>
+                  </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -100,20 +131,49 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
         </div>
       </section>
 
-      {(v.data.installments > 1 || calc.entryCents > 0) && (
-        <section className="card stack"><h2>{t.paymentTitle}</h2>
-          <ul className="timeline">
-            {calc.entryCents > 0 && <li><span>{t.pdf_entry}</span><span className="num">{money(calc.entryCents)}</span></li>}
-            {calc.installments.map((c, i) => <li key={i}><span>{i + 1}/{calc.installments.length}</span><span className="num">{money(c)}</span></li>)}
-          </ul>
+      {optional.length > 0 && (
+        <section className="card stack"><h2>{x.pdf_optional}</h2>
+          <ul className="timeline">{optional.map((r) => <li key={r.i}><span><b>{r.it.name}</b>{r.it.description && <span className="hint"> · {r.it.description}</span>}</span><span className="num">{money(calc.lines[r.i].totalCents)}</span></li>)}</ul>
         </section>
       )}
 
-      {v.data.terms.trim() && <section className="card stack"><h2>{t.termsTitle}</h2>{v.data.terms.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</section>}
+      {(v.data.installments > 1 || calc.entryCents > 0 || v.data.paymentNote.trim()) && (
+        <section className="card stack"><h2>{t.paymentTitle}</h2>
+          <ul className="timeline">
+            {calc.entryCents > 0 && <li><span>{t.pdf_entry}</span><span className="num">{money(calc.entryCents)}</span></li>}
+            {(v.data.installments > 1 || calc.entryCents > 0) && calc.installments.map((c, i) => <li key={i}><span>{i + 1}/{calc.installments.length}</span><span className="num">{money(c)}</span></li>)}
+          </ul>
+          {v.data.paymentNote.trim() && <><h3>{x.pdf_methods}</h3>{para(v.data.paymentNote)}</>}
+        </section>
+      )}
+
+      {v.data.clauses.map((cl, i) => <section key={i} className="card stack"><h2>{cl.title}</h2>{para(cl.body)}</section>)}
+      {v.data.terms.trim() && <section className="card stack"><h2>{t.termsTitle}</h2>{para(v.data.terms)}</section>}
+      {v.data.nextSteps.trim() && <section className="card stack"><h2>{x.pdf_nextSteps}</h2>{list(v.data.nextSteps)}</section>}
+      {v.data.showAbout && (snap.issuer.about?.trim() || snap.issuer.phone || snap.issuer.website) && (
+        <section className="card stack"><h2>{x.pdf_about} {snap.issuer.legalName || snap.issuer.name}</h2>{snap.issuer.about && para(snap.issuer.about)}<p className="hint">{[snap.issuer.phone, snap.issuer.website, snap.issuer.address].filter(Boolean).join(" · ")}</p></section>
+      )}
+
+      <section className="card stack" aria-labelledby="sg">
+        <h2 id="sg">{x.pdf_esign}</h2>
+        <p className="hint">{x.pdf_esignText}</p>
+        <ul className="timeline">
+          {(["issuer", "client"] as const).map((role) => {
+            const g = view.signatures.find((y) => y.role === role);
+            return (
+              <li key={role}>
+                <span><b>{role === "issuer" ? x.pdf_contractor : x.pdf_contracting}:</b> {g ? `${g.name} · ${g.documentMasked}` : role === "issuer" ? (snap.issuer.legalName || snap.issuer.name) : snap.client.name}</span>
+                <span className="hint num">{g ? dateFmt(L, g.signedAt, true) : x.pdf_pending}</span>
+              </li>
+            );
+          })}
+        </ul>
+        {view.signatures.length > 0 && <p className="hint"><a href={`/verificar/${(view.signatures.find((y) => y.role === "client") ?? view.signatures[0]).code}`}>{x.pdf_verify} /verificar</a></p>}
+      </section>
 
       <PublicActions
         token={token} locale={L} canRespond={view.canRespond}
-        doc={{ data: v.data, number: view.proposalNumber, version: v.version, clientName: snap.client.name, clientCompany: snap.client.company, issuerName: snap.issuer.name, issuerEmail: snap.issuer.email, expiresAt: v.expiresAt, link: null, acceptance: view.acceptance ? { name: view.acceptance.name, at: view.acceptance.at, hash: v.docHash ?? "" } : null }}
+        doc={{ data: v.data, number: view.proposalNumber, version: v.version, clientName: snap.client.name, clientCompany: snap.client.company, issuerName: snap.issuer.name, issuerEmail: snap.issuer.email, expiresAt: v.expiresAt, link: null, signatures: view.signatures, verifyBase: await serverBase() }}
       />
       {v.docHash && <p className="hint" style={{ overflowWrap: "anywhere" }}>{t.pdf_doc}: {v.docHash}</p>}
     </main>

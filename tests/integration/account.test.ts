@@ -7,7 +7,7 @@ import * as P from "@/lib/service/proposals";
 import { AppError } from "@/lib/service/errors";
 import { today, results } from "@/lib/service/insights";
 import { setClock } from "@/lib/clock";
-import { mkAccount, mkDb, mkProposal } from "./helpers";
+import { mkAccount, mkDb, mkProposal, sendAs, signAs } from "./helpers";
 
 const code = (fn: () => unknown) => {
   try { fn(); } catch (e) { return e instanceof AppError ? e.code : `other:${(e as Error).message}`; }
@@ -65,15 +65,17 @@ describe("conta e sessão", () => {
 });
 
 describe("dados: exportar, importar, backup, apagar", () => {
-  it("export -> import em outra conta preserva propostas, aceite e comentários, sem tokens", () => {
+  it("export -> import em outra conta preserva propostas e comentários, leva a evidência das assinaturas e nenhum token", async () => {
     const db = mkDb(); const a = mkAccount(db, "a@brio.test"); const b = mkAccount(db, "b@brio.test");
-    const sent = P.sendVersion(db, a.ws, mkProposal(db, a.ws).id);
+    const sent = sendAs(db, a.ws, mkProposal(db, a.ws).id);
     const token = sent.latest.token as string;
     P.commentPublic(db, token, { author: "Maria", body: "oi" });
-    P.acceptPublic(db, token, { name: "Maria", ip: "1.1.1.1" });
+    await signAs(db, token);
     const dump = JSON.parse(JSON.stringify(D.exportAll(db, a.ws)));
     expect(JSON.stringify(dump)).not.toContain(token);
     expect(JSON.stringify(dump)).not.toContain("scrypt$");
+    expect(JSON.stringify(dump)).not.toContain("private_pem");
+    expect(dump.proposals[0].versions[0].signatures.map((g: { role: string }) => g.role)).toEqual(["issuer", "client"]);
     const r = D.importAll(db, b.ws, dump);
     expect(r.proposals).toBe(1);
     const list = P.listProposals(db, b.ws);
@@ -132,7 +134,7 @@ describe("Hoje e Resultados", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
     let t = new Date("2026-12-01T12:00:00Z");
     setClock(() => t);
-    const p = P.sendVersion(db, ws, mkProposal(db, ws, { validityDays: 30 }).id);
+    const p = sendAs(db, ws, mkProposal(db, ws, { validityDays: 30 }).id);
     P.openPublic(db, p.latest.token as string, { countView: true });
     t = new Date("2026-12-05T12:00:00Z");
     const h = today(db, ws);
@@ -142,9 +144,9 @@ describe("Hoje e Resultados", () => {
   });
   it("percentual só aparece com amostra mínima", () => {
     const db = mkDb(); const { ws } = mkAccount(db);
-    for (let i = 0; i < 4; i++) P.sendVersion(db, ws, mkProposal(db, ws).id);
+    for (let i = 0; i < 4; i++) sendAs(db, ws, mkProposal(db, ws).id);
     expect(results(db, ws)).toMatchObject({ sent: 4, enough: false, rate: null });
-    P.sendVersion(db, ws, mkProposal(db, ws).id);
+    sendAs(db, ws, mkProposal(db, ws).id);
     expect(results(db, ws)).toMatchObject({ sent: 5, enough: true, rate: 0 });
   });
 });

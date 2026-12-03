@@ -1,6 +1,6 @@
 {
   "name": "brio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Brio: commercial proposals in PDF with a client link, versions and history.",
@@ -31,6 +31,7 @@
     "@react-pdf/renderer": "^4.9.2",
     "lucide-react": "^1.87.0",
     "next": "^16.5.0",
+    "nodemailer": "^7.0.13",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -40,6 +41,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",

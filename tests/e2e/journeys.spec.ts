@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
+import { addClientInEditor, asClient, newProposalFromTemplate, PASSWORD, sendAndGetLink, signAsClient, signup, uniqueEmail, waitPreview, waitSaved } from "./helpers";
 
 // As jornadas rodam uma vez (no projeto desktop); a aparência fica em visual.spec.ts, nos dois tamanhos.
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, "jornadas rodam no desktop");
@@ -54,23 +54,26 @@ test("2. enviar e acompanhar: cliente abre, comenta; nova versão invalida o lin
   await expect(page.getByText("versão 2")).toBeVisible();
   await cp.reload();
   await expect(cp.getByText("Há uma versão mais nova desta proposta")).toBeVisible();
-  await expect(cp.getByRole("button", { name: "Aceitar proposta" })).toHaveCount(0);
+  await expect(cp.getByRole("button", { name: "Enviar código por e-mail" })).toHaveCount(0);
   await ctx.close();
 });
 
-test("3. aceite pelo cliente: nome registrado, PDF aceito com selo, idempotente", async ({ page, browser }) => {
+test("3. assinatura pelo cliente: código por e-mail, registro e verificação pública", async ({ page, browser }) => {
   await signup(page);
   await newProposalFromTemplate(page);
   await addClientInEditor(page, "Oficina Tomé", "tome@oficinatome.test");
   const link = await sendAndGetLink(page);
 
   const { page: cp, ctx } = await asClient(browser, link);
-  await cp.getByLabel("Nome completo").first().fill("Tomé Ribeiro");
-  await cp.getByRole("button", { name: "Aceitar proposta" }).click();
+  await signAsClient(cp, "Tomé Ribeiro");
   await expect(cp.getByText(/Aceita por Tomé Ribeiro em/)).toBeVisible();
   await cp.reload();
   await expect(cp.getByText(/Aceita por Tomé Ribeiro em/)).toBeVisible();
-  await expect(cp.getByRole("button", { name: "Aceitar proposta" })).toHaveCount(0);
+  await expect(cp.getByRole("button", { name: "Assinar proposta" })).toHaveCount(0);
+  const verify = cp.locator('a[href^="/verificar/"]').first();
+  await verify.click();
+  await expect(cp.getByText("Íntegro")).toBeVisible();
+  await expect(cp.getByText("Tomé Ribeiro")).toBeVisible();
   await ctx.close();
 
   await page.reload();

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { digits as digitsOnly, isTaxId } from "@/lib/br";
 import type { Db } from "@/lib/db";
 import { nowIso } from "@/lib/clock";
 import { newId } from "@/lib/crypto";
@@ -11,6 +12,7 @@ export const clientSchema = z.object({
   company: z.string().trim().max(160).default(""),
   email: z.union([z.literal(""), z.string().trim().toLowerCase().email().max(200)]).default(""),
   phone: z.string().trim().max(40).default(""),
+  document: z.union([z.literal(""), z.string().trim().max(20).refine(isTaxId, "document")]).default(""),
   notes: z.string().max(2000).default(""),
 });
 export type ClientInput = z.infer<typeof clientSchema>;
@@ -25,7 +27,7 @@ export function createClient(db: Db, ws: string, input: unknown): ClientRow {
   if (!p.success) throw badRequest("client_invalid");
   const id = newId();
   const d = p.data;
-  db.prepare("INSERT INTO clients (id, workspace_id, name, company, email, phone, notes, created_at) VALUES (?,?,?,?,?,?,?,?)").run(id, ws, d.name, d.company, d.email, d.phone, d.notes, nowIso());
+  db.prepare("INSERT INTO clients (id, workspace_id, name, company, email, phone, document, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?)").run(id, ws, d.name, d.company, d.email, d.phone, d.document, d.notes, nowIso());
   return db.prepare("SELECT * FROM clients WHERE id=?").get(id) as ClientRow;
 }
 
@@ -33,7 +35,7 @@ export function updateClient(db: Db, ws: string, id: string, input: unknown): Cl
   const p = clientSchema.safeParse(input);
   if (!p.success) throw badRequest("client_invalid");
   const d = p.data;
-  const r = db.prepare("UPDATE clients SET name=?, company=?, email=?, phone=?, notes=? WHERE id=? AND workspace_id=?").run(d.name, d.company, d.email, d.phone, d.notes, id, ws);
+  const r = db.prepare("UPDATE clients SET name=?, company=?, email=?, phone=?, document=?, notes=? WHERE id=? AND workspace_id=?").run(d.name, d.company, d.email, d.phone, d.document, d.notes, id, ws);
   if (r.changes === 0) throw notFound();
   return db.prepare("SELECT * FROM clients WHERE id=?").get(id) as ClientRow;
 }
@@ -109,9 +111,23 @@ export const settingsSchema = z.object({
   name: z.string().trim().min(1).max(120),
   issuerEmail: z.union([z.literal(""), z.string().trim().toLowerCase().email().max(200)]),
   locale: z.enum(["pt-BR", "en"]),
+  legalName: z.string().trim().max(160).default(""),
+  document: z.union([z.literal(""), z.string().trim().max(20).refine(isTaxId, "document")]).default(""),
+  phone: z.string().trim().max(40).default(""),
+  website: z.string().trim().max(200).default(""),
+  address: z.string().trim().max(300).default(""),
+  about: z.string().max(3000).default(""),
+  paymentInfo: z.string().max(2000).default(""),
 });
+export type Profile = { legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo: string };
+export function getProfile(db: Db, ws: string): Profile {
+  return db.prepare("SELECT legal_name AS legalName, document, phone, website, address, about, payment_info AS paymentInfo FROM workspaces WHERE id=?").get(ws) as Profile;
+}
 export function updateSettings(db: Db, ws: string, input: unknown): void {
   const p = settingsSchema.safeParse(input);
   if (!p.success) throw badRequest("settings_invalid");
-  db.prepare("UPDATE workspaces SET name=?, issuer_email=?, locale=? WHERE id=?").run(p.data.name, p.data.issuerEmail, p.data.locale, ws);
+  const d = p.data;
+  db.prepare("UPDATE workspaces SET name=?, issuer_email=?, locale=?, legal_name=?, document=?, phone=?, website=?, address=?, about=?, payment_info=? WHERE id=?").run(
+    d.name, d.issuerEmail, d.locale, d.legalName, digitsOnly(d.document), d.phone, d.website, d.address, d.about, d.paymentInfo, ws,
+  );
 }

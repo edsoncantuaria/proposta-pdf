@@ -114,4 +114,53 @@ CREATE TABLE acceptances (
 );
 `,
   },
+  {
+    id: 2,
+    name: "perfil_do_emissor_e_assinaturas",
+    sql: `
+ALTER TABLE workspaces ADD COLUMN legal_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE workspaces ADD COLUMN document TEXT NOT NULL DEFAULT '';
+ALTER TABLE workspaces ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE workspaces ADD COLUMN website TEXT NOT NULL DEFAULT '';
+ALTER TABLE workspaces ADD COLUMN address TEXT NOT NULL DEFAULT '';
+ALTER TABLE workspaces ADD COLUMN about TEXT NOT NULL DEFAULT '';
+ALTER TABLE workspaces ADD COLUMN payment_info TEXT NOT NULL DEFAULT '';
+ALTER TABLE clients ADD COLUMN document TEXT NOT NULL DEFAULT '';
+CREATE TABLE signing_keys (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  public_pem TEXT NOT NULL,
+  private_pem TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE signatures (
+  id TEXT PRIMARY KEY,
+  version_id TEXT NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('issuer','client')),
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  document TEXT NOT NULL,
+  email TEXT NOT NULL,
+  method TEXT NOT NULL,
+  signed_at TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  user_agent TEXT NOT NULL,
+  doc_hash TEXT NOT NULL,
+  seal TEXT NOT NULL,
+  UNIQUE (version_id, role)
+);
+CREATE TABLE signature_challenges (
+  id TEXT PRIMARY KEY,
+  version_id TEXT NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  document TEXT NOT NULL,
+  email TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  consumed INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX idx_challenges_version ON signature_challenges(version_id, created_at);
+`,
+  },
 ];

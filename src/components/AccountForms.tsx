@@ -4,14 +4,17 @@ import { useRouter } from "next/navigation";
 import { Download, Upload } from "lucide-react";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
+import { tx } from "@/lib/i18n-extra";
+import type { Profile } from "@/lib/service/library";
 import type { Locale } from "@/lib/types";
 
 function setThemeCookie(v: string) {
   document.cookie = `brio_theme=${v}; path=/; max-age=31536000; samesite=lax`;
 }
 
-export function AccountForms({ locale, name, issuerEmail, email, theme }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark" }) {
+export function AccountForms({ locale, name, issuerEmail, email, theme, profile, mailOk }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark"; profile: Profile; mailOk: boolean }) {
   const t = tr(locale);
+  const x = tx(locale);
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -25,7 +28,7 @@ export function AccountForms({ locale, name, issuerEmail, email, theme }: { loca
     const f = new FormData(e.currentTarget);
     setMsg(""); setErr("");
     try {
-      await api("/api/settings", "PUT", { name: f.get("name"), issuerEmail: f.get("issuerEmail"), locale: f.get("locale") });
+      await api("/api/settings", "PUT", { name: f.get("name"), issuerEmail: f.get("issuerEmail"), locale: f.get("locale"), legalName: f.get("legalName"), document: f.get("document"), phone: f.get("phone"), website: f.get("website"), address: f.get("address"), about: f.get("about"), paymentInfo: f.get("paymentInfo") });
       setMsg(t.settingsSaved);
       router.refresh();
     } catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
@@ -68,6 +71,18 @@ export function AccountForms({ locale, name, issuerEmail, email, theme }: { loca
         <p className="hint">{email}</p>
         <div className="f"><label htmlFor="name">{t.issuerName}</label><input id="name" name="name" className="in" defaultValue={name} required maxLength={120} /></div>
         <div className="f"><label htmlFor="ie">{t.issuerEmail}</label><input id="ie" name="issuerEmail" type="email" className="in" defaultValue={issuerEmail} /></div>
+        <h2 id="prof2" style={{ marginTop: 8 }}>{x.prof_title}</h2>
+        <p className="hint">{x.prof_help}</p>
+        <div className="grid2">
+          <div className="f"><label htmlFor="pl">{x.prof_legalName}</label><input id="pl" name="legalName" className="in" defaultValue={profile.legalName} maxLength={160} autoComplete="organization" /></div>
+          <div className="f"><label htmlFor="pd">{x.prof_document}</label><input id="pd" name="document" className="in num" inputMode="numeric" defaultValue={profile.document} maxLength={20} /></div>
+          <div className="f"><label htmlFor="pp">{x.prof_phone}</label><input id="pp" name="phone" className="in" defaultValue={profile.phone} maxLength={40} autoComplete="tel" /></div>
+          <div className="f"><label htmlFor="pw2">{x.prof_website}</label><input id="pw2" name="website" className="in" defaultValue={profile.website} maxLength={200} autoComplete="url" /></div>
+        </div>
+        <div className="f"><label htmlFor="pa">{x.prof_address}</label><input id="pa" name="address" className="in" defaultValue={profile.address} maxLength={300} /></div>
+        <div className="f"><label htmlFor="pab">{x.prof_about}</label><textarea id="pab" name="about" className="in" defaultValue={profile.about} maxLength={3000} /></div>
+        <div className="f"><label htmlFor="ppay">{x.prof_payment}</label><textarea id="ppay" name="paymentInfo" className="in" defaultValue={profile.paymentInfo} maxLength={2000} /></div>
+        {!mailOk && <p className="err" role="note">{x.mailWarn}</p>}
         <div className="f"><label htmlFor="loc">{t.interfaceLanguage}</label>
           <select id="loc" name="locale" className="in" defaultValue={locale}><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></div>
         <div aria-live="polite">{msg && <span className="ok-msg">{msg}</span>}{err && <span className="err" role="alert">{err}</span>}</div>

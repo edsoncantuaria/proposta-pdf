@@ -1,9 +1,10 @@
 import { ProposalEditor } from "@/components/ProposalEditor";
 import { getDb } from "@/lib/db";
 import { requireSession, serverBase } from "@/lib/http";
-import { listCatalog, listClients } from "@/lib/service/library";
+import { getProfile, listCatalog, listClients } from "@/lib/service/library";
+import { listSignatures } from "@/lib/service/signatures";
 import { AppError } from "@/lib/service/errors";
-import { getAcceptance, getProposal, listComments, listEvents } from "@/lib/service/proposals";
+import { getProposal, listComments, listEvents } from "@/lib/service/proposals";
 import { notFound } from "next/navigation";
 
 export const metadata = { title: "Proposta" };
@@ -20,12 +21,13 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       proposal={proposal}
       events={listEvents(db, s.workspaceId, id)}
       comments={listComments(db, s.workspaceId, id)}
-      clients={listClients(db, s.workspaceId).map(({ id, name, company, email }) => ({ id, name, company, email }))}
+      clients={listClients(db, s.workspaceId).map(({ id, name, company, email, document }) => ({ id, name, company, email, document }))}
       catalog={listCatalog(db, s.workspaceId)}
       locale={s.locale}
       issuer={{ name: s.workspaceName, email: s.issuerEmail }}
+      profile={getProfile(db, s.workspaceId)}
       base={await serverBase()}
-      acceptance={getAcceptance(db, proposal.latest.id)}
+      signatures={listSignatures(db, proposal.latest.id)}
     />
   );
 }

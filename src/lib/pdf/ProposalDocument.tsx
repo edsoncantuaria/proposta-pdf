@@ -1,6 +1,10 @@
+import type React from "react";
 import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { calculate, formatMoney, formatQty } from "@/lib/money";
+import { calculateData, formatMoney, formatQty } from "@/lib/money";
 import { dateFmt, tr } from "@/lib/i18n";
+import { tx } from "@/lib/i18n-extra";
+import { formatTaxId } from "@/lib/br";
+import type { SignatureView } from "@/lib/service/signatures";
 import type { StoredData } from "@/lib/types";
 import { palettes } from "./tokens";
 
@@ -14,7 +18,13 @@ export type DocProps = {
   issuerEmail?: string;
   expiresAt?: string | null;
   link?: string | null;
-  acceptance?: { name: string; at: string; hash: string } | null;
+  /** Assinaturas já registradas (emissor e cliente). */
+  signatures?: SignatureView[];
+  /** Endereço público do app, para o link de verificação impresso no PDF. */
+  verifyBase?: string;
+  /** Dados do emissor e do cliente na prévia de rascunho (depois de enviada vêm do snapshot). */
+  issuerProfile?: { legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo?: string };
+  clientDocument?: string;
   /** Prévia de rascunho: sem data de validade real. */
   draft?: boolean;
 };
@@ -35,7 +45,7 @@ export function ProposalDocument(p: DocProps) {
   const L = p.data.lang;
   const t = tr(L);
   const c = palettes[p.data.palette];
-  const calc = calculate({ items: p.data.items, discount: p.data.discount, tax: p.data.tax, installments: p.data.installments, entry: p.data.entry });
+  const calc = calculateData(p.data);
   const money = (v: number) => formatMoney(v, L);
   const validity = p.draft || !p.expiresAt ? `${p.data.validityDays} ${L === "en" ? "days" : "dias"}` : dateFmt(L, p.expiresAt);
 
@@ -80,6 +90,141 @@ export function ProposalDocument(p: DocProps) {
 
   const paragraphs = (text: string) => text.split(/\n{2,}/).filter(Boolean).map((para, i) => <Text key={i} style={[s.body, { marginBottom: 6 }]}>{para}</Text>);
 
+  const x = tx(L);
+  const issuerPay = (p.issuerProfile as { paymentInfo?: string } | undefined)?.paymentInfo ?? "";
+  const snapI = p.data.snapshot?.issuer;
+  const prof = p.issuerProfile;
+  const issuerLegal = snapI?.legalName || prof?.legalName || p.issuerName;
+  const issuerDoc = snapI?.document || prof?.document || "";
+  const issuerAbout = snapI?.about ?? prof?.about ?? "";
+  const issuerContact = [snapI?.phone ?? prof?.phone, snapI?.website ?? prof?.website, snapI?.address ?? prof?.address].filter(Boolean) as string[];
+  const clientDoc = p.data.snapshot?.client.document || p.clientDocument || "";
+  const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const bullets = (text: string) => lines(text).map((l, i) => (
+    <View key={i} style={{ flexDirection: "row", marginBottom: 3 }} wrap={false}>
+      <Text style={[s.body, { width: 12 }]}>•</Text>
+      <Text style={[s.body, { flex: 1 }]}>{l}</Text>
+    </View>
+  ));
+  const section = (key: string, title: string, content: React.ReactNode) => (
+    <View key={key} style={{ marginBottom: 4 }}>
+      <Text style={s.h2} minPresenceAhead={70}>{title}</Text>
+      {content}
+    </View>
+  );
+
+  const itemRow = (it: (typeof p.data.items)[number], i: number) => (
+    <View key={i} style={s.row} wrap={false}>
+      <View style={s.colName}>
+        <Text style={{ fontWeight: 600 }}>{it.name}</Text>
+        {it.description ? <Text style={s.desc}>{it.description}</Text> : null}
+      </View>
+      <Text style={s.colQty}>{formatQty(it.qtyH)}{it.unit ? ` ${it.unit}` : ""}</Text>
+      <Text style={s.colUnit}>{money(it.priceCents)}</Text>
+      <Text style={s.colAmt}>{money(calc.lines[i].totalCents)}</Text>
+    </View>
+  );
+  const firm = p.data.items.map((it, i) => ({ it, i })).filter((r) => !r.it.optional);
+  const optional = p.data.items.map((it, i) => ({ it, i })).filter((r) => r.it.optional);
+  const groups: string[] = [];
+  for (const r of firm) if (!groups.includes(r.it.group)) groups.push(r.it.group);
+  const pct = (bp: number) => (bp / 100).toString().replace(".", L === "en" ? "." : ",");
+
+  const sigFor = (role: "issuer" | "client") => p.signatures?.find((g) => g.role === role);
+  const sigBlock = (role: "issuer" | "client") => {
+    const g = sigFor(role);
+    const title = role === "issuer" ? x.pdf_contractor : x.pdf_contracting;
+    const name = g?.name ?? (role === "issuer" ? issuerLegal : p.clientName);
+    const doc = g ? formatTaxId(g.document) : role === "issuer" ? formatTaxId(issuerDoc) : clientDoc ? formatTaxId(clientDoc) : "";
+    return (
+      <View key={role} style={[s.box, { flexGrow: 1, flexBasis: 0 }]} wrap={false}>
+        <Text style={[s.mono, { marginBottom: 3 }]}>{title}</Text>
+        <Text style={{ fontWeight: 700 }}>{name}</Text>
+        {doc ? <Text style={s.mono}>{doc}</Text> : null}
+        {g ? (
+          <View style={{ marginTop: 6 }}>
+            <Text style={s.mono}>{x.pdf_signedAt} {dateFmt(L, g.signedAt, true)}</Text>
+            <Text style={s.mono}>{g.email} · {g.method === "codigo_por_email" ? x.pdf_method_client : x.pdf_method_issuer}</Text>
+            <Text style={s.mono}>{x.pdf_ip} {g.ip}</Text>
+            <Text style={s.mono}>{x.pdf_code}: {g.code}</Text>
+          </View>
+        ) : (
+          <Text style={[s.mono, { marginTop: 6 }]}>{x.pdf_pending}</Text>
+        )}
+      </View>
+    );
+  };
+  const anySig = p.signatures?.[0];
+
+  const blocks = [
+    (p.data.context.trim() || p.data.objectives.trim()) ? section("ctx", x.pdf_context, <View>{paragraphs(p.data.context)}{p.data.objectives.trim() ? <View style={{ marginTop: 4 }}><Text style={[s.body, { fontWeight: 700, marginBottom: 3 }]}>{x.pdf_objectives}</Text>{bullets(p.data.objectives)}</View> : null}</View>) : null,
+    p.data.approach.trim() ? section("app", x.pdf_approach, <View>{paragraphs(p.data.approach)}</View>) : null,
+    p.data.scope.trim() ? section("scope", t.pdf_scope, <View>{paragraphs(p.data.scope)}</View>) : null,
+    p.data.deliverables.trim() ? section("del", x.pdf_deliverables, <View>{bullets(p.data.deliverables)}</View>) : null,
+    p.data.outOfScope.trim() ? section("oos", x.pdf_outOfScope, <View>{bullets(p.data.outOfScope)}</View>) : null,
+    p.data.assumptions.trim() ? section("asm", x.pdf_assumptions, <View>{bullets(p.data.assumptions)}</View>) : null,
+    p.data.phases.length > 0 ? section("ph", x.pdf_phases, (
+      <View>
+        <View style={s.thead}><Text style={{ width: 120 }}>{x.pdf_phase}</Text><Text style={{ width: 80 }}>{x.pdf_duration}</Text><Text style={{ flex: 1 }}> </Text></View>
+        {p.data.phases.map((ph, i) => (
+          <View key={i} style={s.row} wrap={false}>
+            <Text style={{ width: 120, fontWeight: 600, paddingRight: 8 }}>{ph.name}</Text>
+            <Text style={{ width: 80, paddingRight: 8 }}>{ph.duration}</Text>
+            <Text style={{ flex: 1, color: c.muted }}>{ph.description}</Text>
+          </View>
+        ))}
+      </View>
+    )) : null,
+    firm.length > 0 ? section("inv", x.pdf_investment, (
+      <View>
+        <View style={s.thead} fixed>
+          <Text style={s.colName}>{t.pdf_item}</Text><Text style={s.colQty}>{t.pdf_qty}</Text><Text style={s.colUnit}>{t.pdf_unit}</Text><Text style={s.colAmt}>{t.pdf_amount}</Text>
+        </View>
+        {groups.map((g) => (
+          <View key={g}>
+            {g ? <Text style={[s.body, { fontWeight: 700, marginTop: 8, marginBottom: 2 }]} minPresenceAhead={50}>{g}</Text> : null}
+            {firm.filter((r) => r.it.group === g).map((r) => itemRow(r.it, r.i))}
+          </View>
+        ))}
+        <View style={s.totals} wrap={false}>
+          <View style={s.tline}><Text>{t.pdf_subtotal}</Text><Text>{money(calc.subtotalCents)}</Text></View>
+          {calc.discountCents > 0 ? (
+            <View style={s.tline}><Text>{t.pdf_discount}{p.data.discount.type === "pct" ? ` (${pct(p.data.discount.bp)}%)` : ""}</Text><Text>− {money(calc.discountCents)}</Text></View>
+          ) : null}
+          {calc.taxCents > 0 ? (
+            <View style={s.tline}><Text>{p.data.tax.mode === "added" ? t.pdf_tax : t.pdf_taxIncl} ({pct(p.data.tax.bp)}%)</Text><Text>{p.data.tax.mode === "added" ? "+ " : ""}{money(calc.taxCents)}</Text></View>
+          ) : null}
+          <View style={s.tbig}><Text>{t.pdf_totalLine}</Text><Text>{money(calc.totalCents)}</Text></View>
+        </View>
+      </View>
+    )) : null,
+    optional.length > 0 ? section("opt", x.pdf_optional, <View>{optional.map((r) => itemRow(r.it, r.i))}</View>) : null,
+    (p.data.installments > 1 || calc.entryCents > 0 || p.data.paymentNote.trim() || issuerPay) ? section("pay", t.pdf_payment, (
+      <View>
+        {calc.entryCents > 0 ? <View style={s.tline}><Text>{t.pdf_entry}</Text><Text>{money(calc.entryCents)}</Text></View> : null}
+        {p.data.installments > 1 || calc.entryCents > 0 ? calc.installments.map((v, i) => (
+          <View key={i} style={s.tline}><Text>{i + 1}/{calc.installments.length}</Text><Text>{money(v)}</Text></View>
+        )) : null}
+        {(p.data.paymentNote.trim() || issuerPay) ? <View style={{ marginTop: 6 }}><Text style={[s.body, { fontWeight: 700, marginBottom: 2 }]}>{x.pdf_methods}</Text>{paragraphs(p.data.paymentNote.trim() || issuerPay)}</View> : null}
+      </View>
+    )) : null,
+    ...p.data.clauses.map((cl, i) => section(`cl${i}`, cl.title, <View>{paragraphs(cl.body)}</View>)),
+    p.data.terms.trim() ? section("terms", t.pdf_terms, <View>{paragraphs(p.data.terms)}</View>) : null,
+    p.data.nextSteps.trim() ? section("next", x.pdf_nextSteps, <View>{bullets(p.data.nextSteps)}</View>) : null,
+    p.data.showAbout && (issuerAbout.trim() || issuerContact.length > 0) ? section("about", `${x.pdf_about} ${issuerLegal}`, <View>{paragraphs(issuerAbout)}{issuerContact.length > 0 ? <Text style={s.desc}>{issuerContact.join(" · ")}</Text> : null}</View>) : null,
+    section("esign", x.pdf_esign, <Text style={[s.body, { fontSize: 9 }]}>{x.pdf_esignText}</Text>),
+    <View key="sigs" wrap={false}>
+      <Text style={s.h2}>{x.pdf_signatures}</Text>
+      <View style={{ flexDirection: "row", gap: 10 }}>{sigBlock("issuer")}{sigBlock("client")}</View>
+      {anySig ? (
+        <View style={{ marginTop: 8 }}>
+          <Text style={s.mono}>{x.pdf_hash}: {anySig.docHash}</Text>
+          {p.verifyBase ? <Text style={s.mono}>{x.pdf_verify} {p.verifyBase}/verificar/{(p.signatures!.find((g) => g.role === "client") ?? anySig).code}</Text> : null}
+        </View>
+      ) : p.link ? <Text style={[s.mono, { marginTop: 6 }]}>{t.pdf_acceptHow} {p.link}</Text> : null}
+    </View>,
+  ].filter(Boolean) as React.ReactNode[];
+
   return (
     <Document title={`${p.data.title} · ${p.issuerName}`} author={p.issuerName} language={L} subject={t.pdf_proposal}>
       <Page size="A4" style={s.cover}>
@@ -93,6 +238,7 @@ export function ProposalDocument(p: DocProps) {
         <View>
           <Text style={s.title}>{p.data.title}</Text>
           <Text style={s.forLine}>{t.pdf_for} {p.clientName}{p.clientCompany ? ` · ${p.clientCompany}` : ""}</Text>
+          <Text style={[s.forLine, { fontSize: 10, marginTop: 6 }]}>{issuerLegal}{issuerDoc ? ` · ${formatTaxId(issuerDoc)}` : ""}</Text>
         </View>
         <View style={s.facts}>
           <View style={s.fact}><Text style={s.factLabel}>{t.pdf_total}</Text><Text style={s.factAccent}>{money(calc.totalCents)}</Text></View>
@@ -103,63 +249,7 @@ export function ProposalDocument(p: DocProps) {
 
       <Page size="A4" style={s.page} wrap>
         {footer}
-        {p.data.scope.trim() ? (<View><Text style={[s.h2, { marginTop: 0 }]}>{t.pdf_scope}</Text>{paragraphs(p.data.scope)}</View>) : null}
-
-        <Text style={[s.h2, p.data.scope.trim() ? {} : { marginTop: 0 }]} minPresenceAhead={80}>{t.pdf_items}</Text>
-        <View style={s.thead} fixed>
-          <Text style={s.colName}>{t.pdf_item}</Text><Text style={s.colQty}>{t.pdf_qty}</Text><Text style={s.colUnit}>{t.pdf_unit}</Text><Text style={s.colAmt}>{t.pdf_amount}</Text>
-        </View>
-        {p.data.items.map((it, i) => (
-          <View key={i} style={s.row} wrap={false}>
-            <View style={s.colName}>
-              <Text style={{ fontWeight: 600 }}>{it.name}</Text>
-              {it.description ? <Text style={s.desc}>{it.description}</Text> : null}
-            </View>
-            <Text style={s.colQty}>{formatQty(it.qtyH)}{it.unit ? ` ${it.unit}` : ""}</Text>
-            <Text style={s.colUnit}>{money(it.priceCents)}</Text>
-            <Text style={s.colAmt}>{money(calc.lines[i].totalCents)}</Text>
-          </View>
-        ))}
-
-        <View style={s.totals} wrap={false}>
-          <View style={s.tline}><Text>{t.pdf_subtotal}</Text><Text>{money(calc.subtotalCents)}</Text></View>
-          {calc.discountCents > 0 ? (
-            <View style={s.tline}><Text>{t.pdf_discount}{p.data.discount.type === "pct" ? ` (${(p.data.discount.bp / 100).toString().replace(".", L === "en" ? "." : ",")}%)` : ""}</Text><Text>− {money(calc.discountCents)}</Text></View>
-          ) : null}
-          {calc.taxCents > 0 ? (
-            <View style={s.tline}><Text>{p.data.tax.mode === "added" ? t.pdf_tax : t.pdf_taxIncl} ({(p.data.tax.bp / 100).toString().replace(".", L === "en" ? "." : ",")}%)</Text><Text>{p.data.tax.mode === "added" ? "+ " : ""}{money(calc.taxCents)}</Text></View>
-          ) : null}
-          <View style={s.tbig}><Text>{t.pdf_totalLine}</Text><Text>{money(calc.totalCents)}</Text></View>
-        </View>
-
-        {(p.data.installments > 1 || calc.entryCents > 0) ? (
-          <View wrap={false}>
-            <Text style={s.h2}>{t.pdf_payment}</Text>
-            {calc.entryCents > 0 ? <View style={s.tline}><Text>{t.pdf_entry}</Text><Text>{money(calc.entryCents)}</Text></View> : null}
-            {calc.installments.map((v, i) => (
-              <View key={i} style={s.tline}><Text>{i + 1}/{calc.installments.length}</Text><Text>{money(v)}</Text></View>
-            ))}
-          </View>
-        ) : null}
-
-        {p.data.terms.trim() ? (<View><Text style={s.h2} minPresenceAhead={60}>{t.pdf_terms}</Text>{paragraphs(p.data.terms)}</View>) : null}
-
-        <View wrap={false}>
-          <Text style={s.h2}>{t.pdf_accept}</Text>
-          <View style={s.box}>
-            {p.acceptance ? (
-              <View>
-                <Text style={{ fontWeight: 700 }}>{t.pdf_acceptedBy} {p.acceptance.name} {t.pdf_on} {dateFmt(L, p.acceptance.at, true)}</Text>
-                <Text style={s.mono}>{t.pdf_doc}: {p.acceptance.hash}</Text>
-              </View>
-            ) : (
-              <View>
-                <Text>{t.pdf_acceptHow}</Text>
-                {p.link ? <Text style={[s.mono, { marginTop: 4 }]}>{p.link}</Text> : null}
-              </View>
-            )}
-          </View>
-        </View>
+        {blocks}
       </Page>
     </Document>
   );

@@ -5,9 +5,10 @@ import { Plus, Users } from "lucide-react";
 import { CsvImport } from "./CsvImport";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
+import { tx } from "@/lib/i18n-extra";
 import type { Locale } from "@/lib/types";
 
-type C = { id: string; name: string; company: string; email: string; phone: string; notes: string; proposals: number };
+type C = { id: string; name: string; company: string; email: string; phone: string; document: string; notes: string; proposals: number };
 
 function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () => void }) {
   const t = tr(locale);
@@ -17,7 +18,7 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body = { name: f.get("name"), company: f.get("company"), email: f.get("email"), phone: f.get("phone"), notes: f.get("notes") };
+    const body = { name: f.get("name"), company: f.get("company"), email: f.get("email"), phone: f.get("phone"), document: f.get("document"), notes: f.get("notes") };
     setBusy(true); setErr("");
     try { await api(c ? `/api/clients/${c.id}` : "/api/clients", c ? "PUT" : "POST", body); router.refresh(); onDone(); }
     catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); setBusy(false); }
@@ -34,6 +35,7 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
         <div className="f"><label htmlFor={`c-${id}`}>{t.company}</label><input id={`c-${id}`} name="company" className="in" defaultValue={c?.company} maxLength={160} /></div>
         <div className="f"><label htmlFor={`e-${id}`}>{t.email}</label><input id={`e-${id}`} name="email" type="email" className="in" defaultValue={c?.email} /></div>
         <div className="f"><label htmlFor={`p-${id}`}>{t.phone}</label><input id={`p-${id}`} name="phone" className="in" defaultValue={c?.phone} inputMode="tel" /></div>
+        <div className="f"><label htmlFor={`d-${id}`}>{tx(locale).clientDocument}</label><input id={`d-${id}`} name="document" className="in num" defaultValue={c?.document} inputMode="numeric" maxLength={20} /></div>
       </div>
       <div className="f"><label htmlFor={`o-${id}`}>{t.notes}</label><textarea id={`o-${id}`} name="notes" className="in" defaultValue={c?.notes} /></div>
       {err && <p className="err" role="alert">{err}</p>}
