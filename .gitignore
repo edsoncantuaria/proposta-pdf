@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# dados locais do SQLite
+/data/
+/test-results/
+/playwright-report/
+/docs/lighthouse/*.html
