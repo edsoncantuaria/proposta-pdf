@@ -79,7 +79,7 @@ Fontes: [react-pdf: fonts](https://react-pdf.org/fonts), [advanced](https://reac
 
 ## Hospedagem e persistência (proposta, a confirmar na Etapa C)
 
-- **Hospedagem:** container Docker na VPS `edsondev` por Cloudflare Tunnel (`pronto.edsondev.com.br`), conforme `padrao-deploy-edsondev.md`. **Vercel/Worker descartados:** o produto grava SQLite em arquivo, que não persiste em função serverless; usar D1 exigiria outro adaptador e `open-next`, que não está documentado no repertório.
+- **Hospedagem:** container Docker na VPS `edsondev` por Cloudflare Tunnel (`brio.edsondev.com.br`), conforme `padrao-deploy-edsondev.md`. **Vercel/Worker descartados:** o produto grava SQLite em arquivo, que não persiste em função serverless; usar D1 exigiria outro adaptador e `open-next`, que não está documentado no repertório.
 - **Limites da VPS (do padrão):** 1 vCPU e 1,6 GB no total; por container, `mem_limit` 128 a 192 MB. Por isso o PDF sai no navegador (ver acima) e o servidor só serve JSON e HTML.
 - **Banco:** SQLite, uma instância (um escritor). O scheduler de expiração roda dentro do app, e a expiração também é conferida na leitura, para não depender dele. **Instância única é limite declarado.**
 - **Driver SQLite:** candidatos `node:sqlite` (embutido no Node, sem dependência; `require('node:sqlite')` funcionou aqui no Node 24.22) e `better-sqlite3` 13.2.0 (nativo, exige Node >= 22). Decido na Etapa C com um spike em container Alpine limitado a 192 MB; **hoje não afirmo qual**.

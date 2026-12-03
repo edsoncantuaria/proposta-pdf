@@ -1,4 +1,4 @@
-# Identidade proposta: Pronto (para aprovação)
+# Identidade: Brio (aprovada pelo Edson em 2026-12-03)
 
 ## Nome (regra B7: nome que funciona em PT e EN)
 
@@ -18,11 +18,11 @@ O produto é bilíngue, então o nome precisa funcionar nos dois idiomas. O nome
 
 Checagens que fiz: repositório `edsoncantuaria/<nome>` (GitHub API), subdomínio (`dig <nome>.edsondev.com.br`; sem curinga na zona), contas GitHub homônimas (existem, mas irrelevantes: o repositório fica sob `edsoncantuaria`), e busca de produto. Sem acento, sem cedilha, 5 a 6 letras, fácil de digitar.
 
-### Escolhido: **Pronto**
-- **Significa nos dois idiomas** a mesma coisa que o produto entrega: proposta *pronta*, e "pronto" como "sem demora". É a palavra que aparece no produto quando a proposta é enviada ou aceita ("Pronto. O link está copiado.").
-- **Tagline se traduz, o nome não:** PT "Proposta pronta, do envio ao aceite." / EN "Proposals, pronto: from send to signed off."
-- **Slug:** `pronto.edsondev.com.br`. O repositório continua `proposta-pdf` (nome da issue #41).
-- **Limites honestos:** é um nome concorrido em outros ramos (SEO difícil, fácil de confundir com os outros "Pronto"); **não achei** produto de proposta com ele, mas a busca é fraca e ausência de resultado não prova ausência. INPI e domínio próprio **não consultados**. Se o Edson preferir, **Brio** e **Pacto** entram sem mexer no resto (só a letra da logo muda).
+### Escolhido: **Brio** (decisão do Edson; a recomendação inicial era Pronto)
+- **Significa nos dois idiomas** a mesma coisa: vigor, capricho, amor ao ofício (PT "ter brio"; EN "with brio"). Combina com proposta bem acabada. Sem acento, 4 letras.
+- **Tagline se traduz, o nome não:** PT "Proposta bem feita, do envio ao aceite." / EN "Proposals done with brio, from send to signed off."
+- **Slug:** `brio.edsondev.com.br` (sem registro DNS em 2026-12-03). O repositório continua `proposta-pdf` (issue #41).
+- **Limites honestos:** "Brio" existe como nome em outros ramos (o carro Honda Brio `[LIKELY]`, não verifiquei) e a busca não achou produto de proposta com ele, o que não prova ausência. INPI e domínio próprio não consultados. A palavra não diz "proposta" por si; quem diz é a tagline.
 
 ## Logo (B6 do padrão): 3 caminhos explorados
 
@@ -34,14 +34,14 @@ Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunh
 | **B. Ponto final** (`b-ponto-final.svg`) | Quadrado amarelo com um ponto de tinta | Legível | Funciona | Funciona | Ambígua: parece câmera ou bateria |
 | **C. Inicial sobre a linha de assinatura** | A inicial do nome assentada sobre a linha onde se assina um aceite | Legível | Funciona | Funciona | **Escolhida** |
 
-### Escolha: C aplicada ao "p" (`pronto-p-assinatura.svg`)
-- **Conceito em uma frase:** o "p" de pronto assentado sobre a linha onde se assina o aceite.
-- **Forma:** quadrado de cantos arredondados (raio 16/64) amarelo `#F2C230`; haste e bojo do p em tinta `#1E1A10` (traço 7); linha de assinatura (traço 3,5). Não é um "p" tipográfico (a haste termina na linha, sem descendente): é um símbolo geométrico.
+### Escolha: C aplicada ao "b" (`brio-b-assinatura.svg`)
+- **Conceito em uma frase:** o "b" de brio assentado sobre a linha onde se assina o aceite.
+- **Forma:** quadrado de cantos arredondados (raio 16/64) amarelo `#F2C230`; haste e bojo do b em tinta `#1E1A10` (traço 7); linha de assinatura (traço 3,5). Não é um "b" tipográfico (a haste termina na linha): é um símbolo geométrico.
 - **2 cores** (amarelo e tinta), sem gradiente nem sombra.
 - **Fundo claro e escuro:** o quadrado amarelo sustenta o símbolo nos dois (amarelo sobre preto 13,3:1). Monocromática: tinta, ou branco sobre escuro.
-- **Teste:** o p se lê em 16 px, em preto e branco e sobre preto. Hipótese `[GUESS]`: a linha de 3,5 é o detalhe mais fino; se o favicon real da Etapa C borrar, o favicon usa o símbolo sem a linha.
+- **Teste:** o b se lê em 16 px, em preto e branco e sobre preto. Hipótese `[GUESS]`: a linha de 3,5 é o detalhe mais fino; se o favicon real da Etapa C borrar, o favicon usa o símbolo sem a linha.
 - **Risco assumido:** "inicial em quadrado" é um formato comum de ícone de app. O que distingue é a linha de assinatura e o amarelo; não afirmo que seja único.
-- **Versão com nome:** símbolo + "pronto" em minúsculas, Hanken Grotesk 800, tracking −0,025 em. Respiro: metade da largura do símbolo em volta.
+- **Versão com nome:** símbolo + "brio" em minúsculas, Hanken Grotesk 800, tracking −0,025 em. Respiro: metade da largura do símbolo em volta.
 - **Entregáveis (Etapa C, em `design/logo/`):** SVG do símbolo, versão com nome, claro, escuro, monocromática, favicon, ícones PWA 192/512 e maskable, OG 1280×640. Usadas no app, na landing, no PDF e no README.
 - Os arquivos `c-f-assinatura.svg` e `c2-f-assinatura-2cores.svg` ficam como histórico da exploração.
 
@@ -55,7 +55,7 @@ Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunh
 | Site do Edson | verde `#0b6b4f` |
 | Agenda do salão (tentativa de 2026-12-03) | argila `#E8825A` |
 | Tentativa antiga de proposta | cobre `#b87333` + carvão |
-| **Pronto** | **amarelo `#F2C230` + tinta `#1E1A10`** |
+| **Brio** | **amarelo `#F2C230` + tinta `#1E1A10`** |
 
 Gramática igual à do AestheticFlow: claro tingido pela marca, cartão branco, escuro AMOLED, `primary` para fundos e botões, `primary-text` para a marca como texto.
 
@@ -154,4 +154,4 @@ Prints **reais** do produto rodando, em moldura própria. **O Stitch gerou uma f
 - O Stitch converteu a cor de marca `#F2C230` em `primary: #755b00` (mostarda escura) no design system dele. Em algumas telas os botões saíram mostarda escura em vez de amarelo. Rascunho, não produto: nos tokens do projeto o botão principal é `#F2C230`.
 
 ### Stitch após a troca de nome (2026-12-03)
-Projeto e design system renomeados para "Pronto"; landing, as duas provas de PDF, catálogo e lista de propostas regeradas/editadas com a marca "p". A edição da tela mobile do link público deu timeout e **não foi confirmada**; o arquivo `publica-mobile.png` continua com a marca antiga ("fechou") e está só como referência de layout. Defeitos que persistem nas telas do Stitch (não entram no produto): lista de propostas sem os rótulos de grupo da barra lateral, datas de 2025 e valor duplicado na linha, três cards de métrica em vez de um número principal, pílulas amarelas. O app real segue `tokens.css` e `editor.html`, não os prints.
+Projeto e design system renomeados para "Pronto" (nome intermediário; o aprovado é Brio, renomeado de novo adiante); landing, as duas provas de PDF, catálogo e lista de propostas regeradas/editadas com a marca "p". A edição da tela mobile do link público deu timeout e **não foi confirmada**; o arquivo `publica-mobile.png` continua com a marca antiga ("fechou") e está só como referência de layout. Defeitos que persistem nas telas do Stitch (não entram no produto): lista de propostas sem os rótulos de grupo da barra lateral, datas de 2025 e valor duplicado na linha, três cards de métrica em vez de um número principal, pílulas amarelas. O app real segue `tokens.css` e `editor.html`, não os prints.
