@@ -5,7 +5,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: proposta-pdf:0.1.0
+    image: proposta-pdf:0.2.0
     container_name: proposta-pdf
     restart: unless-stopped
     mem_limit: 192m
@@ -20,6 +20,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       NODE_OPTIONS: --max-old-space-size=128
+      DATA_DIR: /data
+      APP_URL: https://proposta-pdf.edsondev.com.br
+      # Vitrine: semeia o demo no primeiro uso e permite restaurá-lo. Para dados reais: SEED_DEMO=0 e ALLOW_DEMO_RESET=0.
+      SEED_DEMO: "1"
+      ALLOW_DEMO_RESET: "1"
+      MAIL_DRIVER: log
+      # Opcionais (valores só no .env do host, nunca no repositório): OPENROUTER_API_KEY, OPENROUTER_MODEL, RESEND_API_KEY, MAIL_FROM
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - proposta-data:/data
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -30,6 +42,9 @@ services:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
     networks: [vitrines-edge]
+
+volumes:
+  proposta-data:
 
 networks:
   vitrines-edge:
