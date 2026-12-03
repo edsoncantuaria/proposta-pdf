@@ -1,6 +1,6 @@
 # Produto (Etapa A, para aprovação)
 
-Nome de trabalho: **Fechou** (ver colisão de nome em `identidade.md`). Repositório: `proposta-pdf` (issue #41).
+Nome proposto: **Firma** (serve em PT e EN; ver `identidade.md`; antes se chamava "Fechou", trocado por colisão e por ser só português). Repositório: `proposta-pdf` (issue #41).
 
 ## 1. Pessoa-alvo
 

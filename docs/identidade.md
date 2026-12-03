@@ -1,16 +1,18 @@
-# Identidade proposta: Fechou (para aprovação)
+# Identidade proposta: Firma (para aprovação)
 
 ## Nome
 
-**Fechou.** "Fechou" é o que se diz quando o negócio fecha ("fechou!"). Verbo no passado, curto, falado, bom para a jornada em verbos (Escreve. Envia. Acompanha. Fecha. Reaproveita.).
+**Firma.** Pedido do Edson: nome que sirva para PT e EN, já que o produto é bilíngue.
 
-> **Colisão de nome, decisão sua.** A busca de 2026-12-03 achou um produto chamado **Fechou** (`fechou.pro`, listado no B2B Stack) que é **aplicativo de orçamento para profissional de serviço** (eletricista, encanador, pintor, ar-condicionado): descreve a obra ou fotografa e monta lista de materiais com tabela SINAPI, funciona sem internet. É segmento vizinho (orçamento de obra, não proposta de projeto de freelancer), mas é o mesmo nome em português no mesmo ramo amplo. **Não é checagem de marca registrada** (INPI não consultado).
->
-> Opções:
-> 1. **Manter "Fechou"** e deixar a diferença clara na landing ("proposta para quem cobra por projeto", sem prometer orçamento de obra). Risco: confusão de busca.
-> 2. **Trocar o nome.** A logo escolhida usa a letra "f", então trocar o nome pede redesenhar o símbolo (o conceito "linha de assinatura" continua valendo). Candidatos **não pesquisados**: *Aceito*, *Carimbo*, *Vai fechar*.
->
-> Recomendação: manter e registrar o risco, porque o produto é vitrine e uso próprio, não marca comercial; troca antes do deploy é barata se você preferir. Slug sugerido: `fechou.edsondev.com.br`.
+- **PT:** "firma" é assinatura ("reconhecer firma") e "firmar" é fechar um acordo. É também empresa, o que combina com freelancer e escritório pequeno.
+- **EN:** soa como *firm*: oferta firme, "firm up a deal", e *firm* como escritório. Não é uma palavra inglesa, mas se lê e se pronuncia sem esforço.
+- Também funciona em ES, IT e DE (em alemão *Firma* é empresa), o que não atrapalha um produto que pode crescer.
+- Encaixa na logo: o **f** do símbolo é o de *firma*, assentado na linha de assinatura.
+- Tom: curto, sério, sem piada. O verbo "Fecha." continua sendo o 4º passo da jornada; o nome não precisa repetir o verbo.
+
+**Substitui "Fechou".** A busca de 2026-12-03 achou um produto chamado Fechou (`fechou.pro`, B2B Stack), aplicativo de orçamento para profissional de serviço; por isso e por ser só português, o nome foi trocado. "Pacto" foi descartado: já existe app de condomínio e de proteção veicular com esse nome.
+
+> **Limites da checagem de nome.** A busca por "Firma" (proposta, freelancer, assinatura, Brasil) **não achou** produto de proposta com esse nome, mas a busca é fraca, a palavra é genérica e há muitas empresas com "Firma" no nome em países de língua alemã. **Ausência de resultado não prova ausência.** INPI e registros de domínio **não consultados**. Slug sugerido: `firma.edsondev.com.br`. Se algo conflitar, o resto da identidade fica e só o nome muda.
 
 ## Logo (B6 do padrão): 3 caminhos explorados
 
@@ -19,17 +21,17 @@ Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunh
 | Caminho | Ideia | 16 px | Preto e branco | Fundo escuro | Veredito |
 |---|---|---|---|---|---|
 | **A. Folha com aceite** (`a-folha-aceite.svg`) | Folha A4 com canto dobrado e um visto amarelo que vaza da folha | Lê-se como documento com visto | Funciona | **Some** (folha em tinta sobre preto) | Genérica: o visto lembra app de tarefas |
-| **B. Ponto final** (`b-ponto-final.svg`) | Quadrado amarelo com um ponto de tinta ("Fechou." fecha a frase) | Legível | Funciona | Funciona | Ambígua: parece câmera ou bateria |
+| **B. Ponto final** (`b-ponto-final.svg`) | Quadrado amarelo com um ponto de tinta ("Firma." como frase fechada) | Legível | Funciona | Funciona | Ambígua: parece câmera ou bateria |
 | **C. f com linha de assinatura** (`c-f-assinatura.svg` e `c2-...2cores.svg`) | A letra f do nome, com a linha de assinatura embaixo | Legível | Funciona | Funciona | **Escolhida**, na versão de 2 cores |
 
 ### Escolha: C2 (`c2-f-assinatura-2cores.svg`)
-- **Conceito em uma frase:** um f de "fechou" assentado sobre a linha onde se assina um aceite.
+- **Conceito em uma frase:** o f de "firma" assentado sobre a linha onde se assina um aceite.
 - **Forma:** quadrado de cantos arredondados (raio 16/64) amarelo `#F2C230`, f em tinta `#1E1A10` com travessa e curva de traço 7, linha de traço 3,5. Três traços e um quadrado.
 - **2 cores** (amarelo e tinta), sem gradiente, sem sombra. A primeira versão (C) tinha 3 cores e foi descartada por quebrar o limite do padrão.
 - **Fundo claro e escuro:** o quadrado amarelo sustenta o símbolo nos dois (medido: amarelo sobre preto 13,3:1; sobre o papel o quadrado é uma forma sólida, não texto). Versão monocromática: tinta, ou branco sobre escuro.
 - **Teste:** no `teste-tamanhos.png`, o C2 mantém f e linha em 16 px e em preto e branco. Hipótese `[GUESS]`: a linha de assinatura (traço de 3,5) é o detalhe mais fino e o primeiro a borrar em 16 px; se o teste do favicon real na Etapa C mostrar isso, o favicon usa o símbolo sem a linha.
 - **Risco assumido:** "f em quadrado" é um formato comum de ícone de app. O que distingue é a linha de assinatura e o amarelo; não afirmo que seja único.
-- **Versão com nome:** símbolo + "fechou" em minúsculas, Hanken Grotesk 800, tracking −0,025 em. Respiro: metade da largura do símbolo em volta.
+- **Versão com nome:** símbolo + "firma" em minúsculas, Hanken Grotesk 800, tracking −0,025 em. Respiro: metade da largura do símbolo em volta.
 - **Entregáveis (Etapa C, em `design/logo/`):** SVG do símbolo, versão com nome, claro, escuro, monocromática, favicon, ícones PWA 192/512 e maskable, OG 1280×640. Usadas no app, na landing, no PDF e no README.
 
 ## Cor
@@ -42,7 +44,7 @@ Conceito comum: o produto **leva do envio ao aceite**. Arquivos em `docs/rascunh
 | Site do Edson | verde `#0b6b4f` |
 | Agenda do salão (tentativa de 2026-12-03) | argila `#E8825A` |
 | Tentativa antiga de proposta | cobre `#b87333` + carvão |
-| **Fechou** | **amarelo `#F2C230` + tinta `#1E1A10`** |
+| **Firma** | **amarelo `#F2C230` + tinta `#1E1A10`** |
 
 Gramática igual à do AestheticFlow: claro tingido pela marca, cartão branco, escuro AMOLED, `primary` para fundos e botões, `primary-text` para a marca como texto.
 
@@ -133,7 +135,7 @@ Prints **reais** do produto rodando, em moldura própria. **O Stitch gerou uma f
 ## Stitch: o que aconteceu, com erros exatos
 
 - O servidor `stitch` está conectado; na primeira busca ele não tinha carregado (as ferramentas só apareceram depois da sua correção).
-- Projeto criado: `projects/4759343047216227276`. Design system `assets/4635026648363494742` (Fechou, Hanken Grotesk, `customColor #F2C230`).
+- Projeto criado: `projects/4759343047216227276`. Design system `assets/4635026648363494742` (criado quando o nome de trabalho ainda era "Fechou"; Hanken Grotesk, `customColor #F2C230`). Os prints do Stitch mostram "fechou" no logotipo por isso.
 - `generate_screen_from_text` com o modelo padrão devolveu `The operation timed out.` duas vezes (lista de propostas e editor). **A lista de propostas foi gerada mesmo assim** e a recuperei pela miniatura do projeto (`get_project` + `download_file`).
 - `list_screens` devolve `{}` o tempo todo, **mesmo com telas existentes**. Não consegui enumerar telas por esse caminho.
 - Com `modelId: GEMINI_3_5_FLASH_LITE` o retorno chegou dentro do prazo para a página pública mobile, PDF PT, PDF EN, catálogo e landing (topo).
