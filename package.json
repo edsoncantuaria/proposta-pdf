@@ -19,8 +19,12 @@
     "tokens": "node scripts/gen-tokens.mjs",
     "tokens:check": "node scripts/gen-tokens.mjs --check",
     "logo": "node scripts/gen-logo.mjs",
-    "seed": "node --experimental-strip-types scripts/seed.ts",
-    "check": "npm run tokens:check && npm run lint && npm run typecheck && npm test"
+    "seed": "node scripts/seed.mjs",
+    "check": "npm run tokens:check && npm run lint && npm run typecheck && npm test",
+    "postinstall": "node scripts/copy-assets.mjs",
+    "predev": "node scripts/copy-assets.mjs",
+    "prebuild": "node scripts/copy-assets.mjs && node scripts/gen-tokens.mjs",
+    "capture": "node scripts/capture.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
@@ -39,6 +43,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
+    "fontkit": "^3.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
