@@ -7,3 +7,4 @@ tests
 data
 test-results
 playwright-report
+.e2e-data

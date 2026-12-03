@@ -45,3 +45,5 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /docs/lighthouse/*.html
+/.e2e-data/
+/docs/lighthouse/*.json

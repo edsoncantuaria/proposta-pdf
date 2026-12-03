@@ -9,7 +9,11 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "capturas": "tsx scripts/capturas.mts"
+    "capturas": "tsx scripts/capturas.mts",
+    "e2e": "npm run build && playwright test",
+    "e2e:update": "npm run build && playwright test --update-snapshots",
+    "lighthouse": "tsx scripts/lighthouse.mts",
+    "backup": "tsx scripts/backup.mts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
