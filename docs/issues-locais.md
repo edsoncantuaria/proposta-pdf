@@ -21,12 +21,30 @@ Registro das tarefas do projeto, do início ao fim (issue #41 do perfil). Rascun
 | L13 | Deploy em `proposta-pdf.edsondev.com.br` | **pendente (orquestrador)** | Exige VPS e tunnel |
 | L14 | Conferir o PDF em mais leitores (Acrobat, Preview, celular) | **pendente (precisa do Edson)** | Risco da issue; só poppler e Chrome foram usados |
 
+## Épico v0.2.0: Proposta que fecha
+
+| # | Tarefa | Estado | Por quê |
+| --- | --- | --- | --- |
+| P1 | SQLite, migrações, backup | feito | base de dados real |
+| P2 | Login, papéis dono e vendedor, recuperação de senha | feito | app multiusuário |
+| P3 | Clientes, catálogo, tabelas de preço, modelos | feito | reuso entre propostas |
+| P4 | Versões, diff, máquina de status, busca e filtros | feito | proposta viva |
+| P5 | Link público rastreado, opcionais, aceite auditável | feito | diferencial de produto |
+| P6 | Follow-up automático, funil, conversão, CSV, auditoria | feito | fechar e medir |
+| P7 | Rascunho com IA (OpenRouter, teto, falso nos testes) | feito | opcional |
+| P8 | Interface, temas claro e escuro, estados vazio, erro, carregamento | feito | produto real |
+| P9 | Playwright (jornadas, axe, visual 1440 e 390), Lighthouse | feito | evidência medida |
+| P10 | Container com volume e limites, README, arquitetura | feito | publicação |
+| P11 | Deploy da v0.2.0 | **pendente (orquestrador)** | exige VPS |
+
+Backlog novo: B5 logo e marca por cliente; B6 assinatura ICP-Brasil; B7 webhooks; B8 CI com e2e (hoje o e2e roda local); B9 limitador de taxa compartilhado.
+
 ## Backlog (v0.2+)
 
 | # | Tarefa | Prioridade |
 | --- | --- | --- |
 | B1 | Upload de logo opcional (PNG/SVG, tamanho limitado) | média |
-| B2 | Rate limit em `/api/pdf` por IP | média |
+| B2 | Rate limit em `/api/pdf` por IP | feito na v0.2.0 (20 por minuto) |
 | B3 | Hifenização em português no PDF e no preview | baixa |
 | B4 | Segunda página de capa com índice para propostas longas | baixa |
 

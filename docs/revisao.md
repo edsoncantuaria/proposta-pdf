@@ -41,3 +41,22 @@ Escopo: todos os commits de `chore: estrutura inicial` até `HEAD` (projeto novo
 - Fontes embutidas e com subset (`pdffonts`): Syne e Manrope, nenhuma fonte padrão do PDF.
 - Cada item da lista longa cai na folha que o plano previu; o cabeçalho da tabela repete.
 - Sem menção a ferramentas de IA em commits, código ou documentos (`git grep` e `git log` rodados).
+
+# Revisão da v0.2.0
+
+Escopo: `git diff v0.1.0..HEAD` (117 arquivos). Método: leitura dos módulos de domínio e das rotas, lint, `tsc`, 150 testes, 87 testes Playwright, axe e Lighthouse em build de produção, e um container real com os limites do compose. Sem revisor automático externo.
+
+| # | Gravidade | Achado | Resolução |
+| --- | --- | --- | --- |
+| 1 | alta | Limite de login contava também acertos: o dono ficava bloqueado depois de poucos logins válidos do mesmo IP | só falhas contam; `rateClear` no sucesso; teste "logins corretos repetidos nunca disparam o bloqueio" |
+| 2 | alta | Formulário de redefinição de senha passava uma função (`transform`) de página de servidor para componente de cliente: erro 500 em produção ("This page couldn't load") apanhado pela jornada 4 | `ActionForm` passou a receber dados serializáveis (`extraBody`, `wrap`, `stripPrefix`); jornada passa |
+| 3 | média | `new Function` do zod no navegador violava a CSP (Lighthouse: boas práticas 96 no editor e no link público) | `z.config({ jitless: true })`; boas práticas 100 |
+| 4 | média | `.tablewrap` rolável sem foco por teclado (axe `scrollable-region-focusable`, grave) | `tabIndex=0`, `role="region"` e rótulo |
+| 5 | média | Mensagem "Proposta não encontrado" (gênero) | regex de gênero feminino em `notFound` |
+| 6 | média | Barras fixas atrapalhavam a captura de página inteira e a tabela empilhada no celular alinhava mal os campos | estilo estático só na captura; ajuste de alinhamento no CSS responsivo |
+| 7 | baixa | Falso positivo de teste: BOM do CSV removido por `Response.text()` | teste lê os bytes |
+| 8 | baixa | `useFreshDb` e `useDb` lidos como hooks pelo ESLint; expressões com vírgula; efeito com `setState` e ref durante render | renomeados, convertidos em blocos e movidos para `useSyncExternalStore`/efeito |
+| 9 | baixa | `transform={(b)=>b}` inútil e prop `priceTableId` sem uso | removidos |
+| 10 | informativa | Pico de 179 MB de 192 MB sob PDFs em rajada | aceito e documentado em `docs/arquitetura.md`; margem curta |
+
+Checklist anti-slop com prints reais: `docs/screenshots/painel.png`, `painel-escuro.png`, `versoes-diff.png`, `publica-mobile.png` e os 32 baselines em `tests-e2e/__screenshots__/`. Sem gradiente roxo, sem emoji decorativo, sem lorem ipsum, sem segredo (`git grep` e `git log` rodados). Dados da demo são fictícios e a interface avisa.

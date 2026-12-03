@@ -90,3 +90,17 @@ Checklist anti-slop da issue (resultado na revisão, `docs/revisao.md`): identid
 
 - Logo: a direção pede filetes de cobre e nenhum logo; o documento usa o nome do emissor como marca, sem upload de logo (limite declarado no README). Trocar a identidade é editar `lib/pdf/tokens.ts` (cores e grelha) e `public/fonts/`.
 - Não validado em leitor de PDF além do `pdftotext`/`pdftoppm` (poppler) e do Chrome na imagem do README.
+
+## v0.2.0: app completo
+
+- **`node:sqlite` em vez de `better-sqlite3`**: sem módulo nativo para compilar, imagem menor e nenhuma dependência nova. Custo: API ainda marcada como experimental no Node 22; mitigado por `db.ts` ser a única camada que a toca.
+- **SQLite em vez de Postgres**: cabe no limite de 192 MB da VPS e dispensa outro serviço. Limite conhecido: um escritor por vez.
+- **Autenticação própria (scrypt + sessão em banco)** em vez de biblioteca: duas funções, sem OAuth, sem dependência. O token vai ao cookie e só o sha256 fica no banco, então um vazamento do arquivo não entrega sessões.
+- **Papéis no backend**: a UI esconde botões, mas o que vale é a checagem nas funções de domínio; recurso de outro vendedor responde 404, não 403, para não confirmar que existe.
+- **Rastreio com privacidade**: nada além de IP truncado e hash diário com chave (HMAC), sem cookie de visitante, respeitando DNT e GPC. A troca: não distingue o mesmo visitante em dias diferentes.
+- **Aceite simples auditável** em vez de assinatura qualificada: hash SHA-256 do conteúdo canônico mais opcionais escolhidos e total, data e hash do IP. Prova quem aceitou o quê, mas não tem a validade de ICP-Brasil, e a interface diz isso.
+- **Versão enviada é imutável**: editar abre N+1 e o link serve a versão enviada. Evita o cliente aceitar algo que mudou por baixo.
+- **Agendador dentro do app** (setInterval 60 s) em vez de cron externo: um container só. Exige instância única; regras são idempotentes por (proposta, versão, tipo).
+- **CSP com `'unsafe-inline'` em scripts**: o Next injeta scripts inline para hidratação e o script de tema precisa rodar antes da pintura; nonce por requisição forçaria renderização dinâmica de tudo. Sem `unsafe-eval`: o zod roda em modo `jitless` para não acionar `new Function` no navegador (a violação foi medida pelo Lighthouse e corrigida).
+- **Tokens de design em um arquivo** (`app/tokens.css`) com tema por `[data-theme]` e teste de contraste AA sobre os pares.
+- **IA opcional pelo OpenRouter** com modelo barato, teto diário de chamadas e tokens, provedor falso nos testes.

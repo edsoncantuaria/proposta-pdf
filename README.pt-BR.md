@@ -2,21 +2,22 @@
 
 <div align="center">
 
-<h1 align="center">proposta-pdf</h1>
+<h1 align="center">Proposta que fecha</h1>
 
 <p align="center">
-  <b>Gerador de proposta comercial em PDF: preencha o formulário, confira o papel, baixe um A4 com capa.</b><br />
-  Para freelancers, estúdios e escritórios pequenos que precisam de uma proposta com cara de estúdio, sem montar no editor de texto.
+  <b>Proposta que fecha: monte, envie um link rastreado, deixe o cliente escolher opcionais e aceitar, e cobre no tempo certo.</b><br />
+  Para freelancers, estúdios e times pequenos que hoje mandam um PDF e esperam no escuro.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Licença MIT"></a>
   <img src="https://img.shields.io/badge/next.js-16-black.svg" alt="Next.js 16">
   <img src="https://img.shields.io/badge/node-%E2%89%A5%2022-339933.svg" alt="Node 22 ou superior">
+  <img src="https://img.shields.io/badge/version-0.2.0-b8742f.svg" alt="Versão 0.2.0">
 </p>
 
 <p align="center">
-  <a href="#começar-em-30s">Começar</a> · <a href="#o-que-é">O que é</a> · <a href="#como-testar">Testes</a> · <a href="#usar-a-lib-de-pdf-em-outros-projetos">Lib de PDF</a> · <a href="https://proposta-pdf.edsondev.com.br">Demo</a> · <a href="LICENSE">Licença</a>
+  <a href="#começar-em-30s">Começar</a> · <a href="#o-que-é">O que é</a> · <a href="#como-testar">Testes</a> · <a href="#qualidade-medida">Qualidade</a> · <a href="https://proposta-pdf.edsondev.com.br">Demo</a> · <a href="LICENSE">Licença</a>
 </p>
 
 <p align="center">
@@ -26,26 +27,36 @@
 </div>
 
 > [!IMPORTANT]
-> Uma proposta é um orçamento, **não** um contrato assinado, e o PDF diz isso. O exemplo (Estúdio Prumo para o Ateliê Horizonte) é fictício. O servidor não guarda a proposta.
+> O aceite é um **aceite eletrônico simples** (nome, data, SHA-256 do documento e hash do IP), **não** uma assinatura ICP-Brasil. Os dados da demo são fictícios e o dono pode restaurá-los.
 
 <div align="center">
-  <img src="./docs/assets/preview.gif" alt="O formulário com a proposta de exemplo, a pré-visualização das folhas A4 e o PDF aberto: capa em carvão com o título e o cliente, depois a página de escopo em papel com filetes de cobre" width="760">
+  <img src="./docs/assets/produto.gif" alt="Painel com funil e lista de atenção, diff entre versões de uma proposta, o link público com opcionais e aceite, e o tema escuro" width="760">
 </div>
 
 Demo: <https://proposta-pdf.edsondev.com.br> · feito por [edsondev.com.br](https://edsondev.com.br)
 
 ## O que é
 
-Um app Next.js (App Router, TypeScript) com um formulário de proposta (emissor, cliente, itens, prazo, entrada, condições), uma **pré-visualização fiel** das folhas A4 e a exportação em **PDF**. O documento tem capa tipográfica em carvão e páginas de papel numa grelha de 12 colunas, com filetes de cobre; Syne nos títulos e Manrope no corpo, embutidas no arquivo. Português e inglês. As últimas propostas da sessão ficam no navegador.
+Um app real (Next.js 16 App Router, SQLite, sem serviço externo) que leva a proposta do rascunho ao aceite:
 
-O PDF é gerado em Node puro com `@react-pdf/renderer`, sem navegador headless, e o preview usa a mesma geometria, então as quebras de página coincidem. A pasta `lib/pdf/` é uma base reaproveitável (ver abaixo).
+- Login com dois papéis: **dono** (vê tudo; gerencia equipe, catálogo, modelos e auditoria) e **vendedor** (só os próprios clientes e propostas; as dos outros dão 404).
+- Clientes, catálogo de itens com tabelas de preço e modelos (inclusive criados a partir de uma proposta pronta).
+- Proposta com **versões** e **diff** entre elas; versão enviada fica travada, editar abre a versão N+1.
+- **Link público rastreado**: aberturas, tempo por seção, nada pessoal além de IP truncado e um hash diário. "Não rastrear" e Global Privacy Control são respeitados.
+- O cliente **escolhe os opcionais e o total recalcula**, e aceita com **trilha auditável**. O PDF aceito lista só o que foi escolhido e leva o carimbo.
+- Fluxo de status: rascunho, enviada, vista, aceita, recusada, expirada. **Follow-up automático** por job dentro do app (driver de e-mail que só registra em dev), uma vez por regra e versão.
+- Painel com **funil e taxa de conversão**, tempo por seção, por vendedor e a lista "pede ação hoje".
+- Busca, filtros, paginação, **exportação CSV** (protegida contra injeção de fórmula) e **auditoria** encadeada por hash.
+- **PDF** fiel (a mesma `lib/pdf` da v0.1.0), **rascunho com IA** opcional (OpenRouter, falso nos testes, teto de gasto diário), temas claro e escuro, estados vazio, erro e carregamento.
+
+O gerador avulso de PDF da 0.1.0 continua em `/pt` e `/en`.
 
 ## O que não é
 
-- Não é um CRM nem um contrato: sem assinatura digital, sem envio de e-mail, sem cobrança.
-- Não guarda propostas no servidor. A lista "últimas desta sessão" é só o `localStorage` do seu navegador (máx. 8).
-- Não tem upload de logo nem "loja de temas": a marca é o nome do emissor, e há duas paletas de papel (claro e tinta).
-- Não foi validado com dados reais de cliente; todos os dados do repositório são fictícios.
+- Não é assinatura eletrônica com validade jurídica plena, nem cobrança, nem gateway de pagamento.
+- Não é multi-tenant: um arquivo SQLite para um time (algumas centenas de propostas por mês cabem folgado; ver [docs/arquitetura.md](docs/arquitetura.md)).
+- O e-mail vai para um log (tela E-mails) a menos que você configure o Resend; não recebe e-mail nem integra agenda.
+- A IA é opcional e só rascunha texto; nada vai a um modelo sem `OPENROUTER_API_KEY`.
 
 ## Começar em 30s
 
@@ -55,116 +66,128 @@ Requer Node 22 ou superior.
 git clone https://github.com/edsoncantuaria/proposta-pdf
 cd proposta-pdf
 npm ci
-npm run dev
+SEED_DEMO=1 npm run dev
 ```
 
-Esperado: o terminal mostra `Local: http://localhost:3000`; abra o endereço, ele redireciona para `/pt`, com o exemplo já preenchido. Clique em "Baixar PDF" e abra o arquivo: capa e uma página de escopo.
+Esperado: `Local: http://localhost:3000`, redirecionando para `/login`. Use os botões "Entrar como dono" e "Entrar como vendedor" (senha `proposta-demo-2026`, troque com `DEMO_PASSWORD`). A demo traz oito propostas em todos os status, então o funil não nasce vazio.
 
 ## Recursos
 
-| Recurso | Como ver funcionando |
+| Recurso | Como ver |
 | --- | --- |
-| Formulário com validação (zod) | apague o título e clique em "Ver o papel": o campo é marcado e recebe o foco |
-| Preview A4 fiel ao PDF | "Ver o papel" mostra capa e folhas; em telas estreitas as folhas encolhem sem reflow |
-| PDF A4 com fontes embutidas | `pdffonts proposta-2026-014.pdf` lista Syne e Manrope como embutidas |
-| Quebra de página em listas longas | adicione 30 itens: o cabeçalho da tabela se repete e o rodapé numera as folhas |
-| PT e EN | alterne em `/pt` e `/en`; moeda, datas e textos do documento mudam |
-| Duas paletas | "Cor do papel": papel claro ou tinta escura |
-| `GET /health` | `curl localhost:3000/health` devolve `{"status":"ok",...,"version":"0.1.0"}` |
+| Papéis valem no servidor | entre como vendedor e abra o id de uma proposta do dono: 404 |
+| Versões e diff | a proposta 2 tem duas versões; "Versões" e comparar |
+| Link rastreado | abra `/p/<token>` em janela anônima; quem enviou vê aberturas e segundos por seção |
+| Opcionais recalculam | marque "Sessão de fotos" na página pública: o total muda antes do aceite |
+| Aceite auditável | a proposta aceita mostra hash do documento, data e hash do IP; `GET /api/proposals/<id>` reverifica |
+| Follow-up | a tela E-mails lista o que o job enfileirou; regras: não aberta 3d, sem resposta 5d após ver, vencendo em 2d |
+| CSV | "Exportar CSV" na lista, respeita os filtros |
+| `GET /health` | `{"status":"ok",...,"version":"0.2.0","db":true,"lastJobAt":...}`; 503 se o banco falhar |
+
+## Qualidade medida
+
+Build de produção, emulação mobile (padrão do Lighthouse), em `docs/lighthouse/resultado.json`:
+
+| Página | Perf | A11y | Boas práticas | LCP | CLS | JS |
+| --- | --- | --- | --- | --- | --- | --- |
+| login | 100 | 100 | 100 | 0,91 s | 0,001 | 198 KB |
+| painel | 100 | 100 | 100 | 0,91 s | 0,024 | 150 KB |
+| propostas | 100 | 100 | 100 | 0,91 s | 0,004 | 150 KB |
+| proposta | 100 | 100 | 100 | 0,91 s | 0,009 | 152 KB |
+| editor | 100 | 98 | 100 | 0,91 s | 0,006 | 189 KB |
+| link público | 100 | 100 | 100 | 0,91 s | 0,033 | 186 KB |
+
+axe (grave e crítico) zerado em 22 telas nos dois temas. Pico do container: 179 MB de 192 MB com os limites do compose.
 
 ## Prints
 
-| Tela | Imagem |
-| --- | --- |
-| Formulário (1440×900) | ![Formulário da proposta preenchido com o exemplo, com o total em Syne e o resumo à direita](docs/screenshots/formulario.png) |
-| Pré-visualização | ![Pré-visualização com a capa em carvão da proposta Site e cardápio digital](docs/screenshots/preview.png) |
-| PDF, capa | ![Capa do PDF: título em Syne sobre carvão, cliente Ateliê Horizonte e filetes de cobre](docs/screenshots/pdf-capa.png) |
-| PDF, escopo | ![Página de escopo do PDF: tabela de itens, total, entrada e saldo, prazo e condições](docs/screenshots/pdf-conteudo.png) |
-| Mobile (390×844) | ![Formulário em tela de celular, em coluna única](docs/screenshots/mobile.png) |
+![Painel: indicadores, funil, lista de atenção, tempo por seção e por vendedor](docs/screenshots/painel.png)
 
-Capturas reais do app, geradas por `npm run capturas`.
+![Painel no tema escuro](docs/screenshots/painel-escuro.png)
+
+![Diff entre as versões 1 e 2 de uma proposta](docs/screenshots/versoes-diff.png)
+
+![Link público no celular: opcionais e aceite](docs/screenshots/publica-mobile.png)
+
+Capturados pela suíte de regressão visual (`npm run e2e`) sobre a demo semeada com relógio fixo.
 
 ## Requisitos
 
-- Node 22 ou superior e npm (testado em Node 24 localmente; o CI usa 22).
-- Para gerar as capturas: Google Chrome, `ffmpeg` e `pdftoppm` (poppler).
+- Node 22+ (o app usa o `node:sqlite` nativo). Testado localmente no Node 24; o CI usa 22.
+- Para e2e e Lighthouse: Google Chrome.
 
 ## Rodar a partir do código
 
 ```sh
 npm ci
-npm run dev          # http://localhost:3000
-npm run build && npm start
+npm run dev                 # desenvolvimento
+npm run build && npm start  # produção
 ```
 
-Docker (imagem standalone de `deploy/`, sem navegador): ver [deploy/README.md](deploy/README.md).
+| Variável | Padrão | Para quê |
+| --- | --- | --- |
+| `DATA_DIR` | `./data` | arquivo SQLite e backups |
+| `APP_URL` | origem da requisição | base dos links públicos |
+| `SEED_DEMO`, `ALLOW_DEMO_RESET` | desligado | dados da demo e restauração (só dono) |
+| `MAIL_DRIVER` | `log` | `log` ou `resend` (`RESEND_API_KEY`, `MAIL_FROM`) |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | nenhum | rascunho com IA; tetos `AI_DAILY_CALLS`, `AI_DAILY_TOKENS` |
+| `SCHEDULER` | ligado | `off` desliga o job interno |
+
+Docker (imagem standalone, volume em `/data`, 192 MB): ver [deploy/README.md](deploy/README.md). Backup: `npm run backup -- copia.db`.
 
 ## Como testar
 
-O mesmo que o CI roda:
-
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
+npm run lint && npm run typecheck && npm test   # 150 testes unitários e de integração
+npm run e2e                                      # compila e roda 87 testes Playwright (jornadas, axe, visual em 1440 e 390)
+npm run lighthouse                               # exige build
 ```
 
-`npm test` inclui um teste que **gera o PDF de verdade** e afirma o conteúdo por página (títulos, totais, datas, rodapé "Página n de N", itens de uma lista de 45 linhas em cada folha prevista), a capa, as fontes embutidas e a rota `POST /api/pdf` (200, 400, 413).
+Os testes usam um SQLite real por teste e relógio injetável; a IA é um provedor falso.
 
 ## Personalizar
 
-- **Condições e prazo**: campos do formulário; cada linha de "Condições" vira um item numerado.
-- **Marca**: o nome do emissor aparece na capa e no cabeçalho; não há upload de logo.
-- **Cores e grelha**: `lib/pdf/tokens.ts`. **Textos fixos do documento**: `lib/i18n.ts`. **Exemplo**: `lib/example.ts`.
+Cores, tipografia, raios e durações ficam em `app/tokens.css` (tema claro e escuro); `tests/tokens.test.ts` falha se um par de cores perder contraste AA. Textos do PDF e do gerador: `lib/i18n.ts`.
 
 ## Usar a lib de PDF em outros projetos
 
-`lib/pdf/` (A4, fontes, paginação por blocos, `renderPdfBuffer`) não depende do app de propostas. Copie a pasta e `public/fonts/`, instale `@react-pdf/renderer` e importe `@/lib/pdf`. Exemplo e detalhes em [docs/decisoes.md](docs/decisoes.md#como-importar-a-lib-de-pdf-em-outros-projetos-56-e-57).
+`lib/pdf/` (A4, fontes, paginação por blocos, `renderPdfBuffer`) não depende do app. Copie a pasta e `public/fonts/`, instale `@react-pdf/renderer` e importe `@/lib/pdf`. Detalhes em [docs/decisoes.md](docs/decisoes.md).
 
 ## Decisões
 
-Por que `@react-pdf/renderer` (comparado com `pdfmake` e Chromium), a paginação por estimativa, a direção visual e os limites estão em [docs/decisoes.md](docs/decisoes.md).
-
-| Caminho | Responsabilidade |
-| --- | --- |
-| `app/[locale]/` | formulário e preview (PT/EN) |
-| `app/api/pdf/route.ts` | valida e devolve o PDF |
-| `lib/proposal.ts` | schema, totais em centavos, moeda e datas |
-| `lib/plan.ts` | geometria e quebra de páginas (compartilhada) |
-| `lib/proposal-pdf.tsx`, `components/ProposalSheet.tsx` | o mesmo documento, em PDF e em HTML |
-| `lib/pdf/` | base reaproveitável |
-| `deploy/` | Docker e exemplo de ingress |
-| `docs/` | decisões, issues locais, revisão, relatório, prints |
+[docs/decisoes.md](docs/decisoes.md) (por que `node:sqlite`, autenticação, privacidade do rastreio, CSP) e [docs/arquitetura.md](docs/arquitetura.md) (módulos, modelo de dados, runbook).
 
 ## i18n
 
-`pt` (padrão, pelo `Accept-Language`) e `en`, por segmento de rota `/pt` e `/en`. Os textos ficam em `lib/i18n.ts`; sem biblioteca extra.
+O app autenticado e o link público estão em português. O gerador avulso (`/pt`, `/en`) e o PDF seguem em português e inglês.
 
 ## Perguntas frequentes
 
-**O PDF fica idêntico ao preview?** A divisão em folhas é a mesma (um plano só). O texto dentro de cada folha usa o motor do react-pdf no PDF e o do navegador no preview, então uma linha pode quebrar diferente; a folga de 3 mm e o limite de tamanho dos campos absorvem isso.
+**O aceite vale como contrato?** É prova de aceite (quem, quando, qual documento), não assinatura qualificada. Para contrato formal, use um provedor ICP-Brasil; está no roteiro.
 
-**Por que não há logo?** A direção visual é tipográfica, com filetes de cobre. Upload de logo está no roteiro.
+**O cliente precisa de conta?** Não: só do link, que vale até a validade da proposta.
+
+**Quanto aguenta?** SQLite em WAL num container de 192 MB atende um time pequeno; os limites estão em `docs/arquitetura.md`.
 
 ## Roteiro
 
-- [x] Formulário, validação, preview, PDF com capa, PT/EN, duas paletas.
-- [x] Testes que geram o PDF; CI; Docker standalone.
-- [ ] Upload de logo opcional.
-- [ ] Validar em mais leitores de PDF além do Chrome e do poppler.
+- [x] Papéis, clientes, catálogo, versões, link rastreado, opcionais, aceite, follow-up, funil, CSV, auditoria, IA, temas.
+- [ ] Upload de logo e marca por cliente.
+- [ ] Provedor de assinatura (ICP-Brasil) atrás da mesma interface de aceite.
+- [ ] Webhooks e lembretes de agenda.
+- [ ] Conferir o PDF em mais leitores que Chrome e poppler.
 
 ## Contribuir
 
-Issues e correções pequenas são bem-vindas. Para uma mudança grande, abra uma issue antes.
+Issues e correções pequenas são bem-vindas. Para mudança grande, abra uma issue antes.
 
 ## Licença
 
-MIT. Veja [LICENSE](LICENSE). Syne e Manrope são SIL OFL 1.1 (licenças em `public/fonts/`).
+MIT. Ver [LICENSE](LICENSE). Syne e Manrope são SIL OFL 1.1 (licenças em `public/fonts/`).
 
 ## Privacidade
 
-O JSON da proposta vai ao servidor só para gerar o PDF e não é gravado nem registrado em log. As últimas propostas ficam no `localStorage` do navegador. Sem cookies, sem analytics.
+O rastreio guarda IP truncado (/24 ou /48) e um hash diário com chave, nunca o IP inteiro nem cookie de visitante. Visualizações com mais de 365 dias são apagadas. Quem usa "Não rastrear" conta só como abertura, sem tempo por seção.
 
 ---
 
