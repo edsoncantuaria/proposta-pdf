@@ -43,6 +43,8 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const [copied, setCopied] = useState(false);
   const [tplName, setTplName] = useState("");
   const [catalogPick, setCatalogPick] = useState("");
+  const [clientList, setClientList] = useState(clients);
+  const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
   const first = useRef(true);
   const link = v.token ? `${base}/p/${v.token}` : "";
 
@@ -62,7 +64,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   }, [data, clientId, draft, proposal.id]);
 
   const calc = useMemo(() => calculate({ items: data.items, discount: data.discount, tax: data.tax, installments: data.installments, entry: data.entry }), [data]);
-  const client = clients.find((c) => c.id === clientId);
+  const client = clientList.find((c) => c.id === clientId);
   const money = (c: number) => formatMoney(c, data.lang);
 
   const doc: DocProps = {
@@ -165,8 +167,21 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 <div className="f"><label htmlFor="client">{t.chooseClient}</label>
                   <select id="client" className="in" value={clientId} onChange={(e) => setClientId(e.target.value)}>
                     <option value="">{t.noClient}</option>
-                    {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
+                    {clientList.map((c) => <option key={c.id} value={c.id}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>)}
                   </select></div>
+                {newClient ? (
+                  <div className="grid2">
+                    <div className="f"><label htmlFor="nc-name">{t.name}</label><input id="nc-name" className="in" value={newClient.name} maxLength={160} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} /></div>
+                    <div className="f"><label htmlFor="nc-email">{t.email}</label><input id="nc-email" type="email" className="in" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} /></div>
+                    <div className="row">
+                      <button className="btn btn-sm btn-primary" disabled={!newClient.name.trim() || busy} onClick={() => act(async () => {
+                        const c = await api<{ id: string; name: string; company: string; email: string }>("/api/clients", "POST", { name: newClient.name, email: newClient.email });
+                        setClientList((l) => [...l, c]); setClientId(c.id); setNewClient(null);
+                      })}>{t.save}</button>
+                      <button className="btn btn-sm btn-ghost" onClick={() => setNewClient(null)}>{t.cancel}</button>
+                    </div>
+                  </div>
+                ) : <div className="row"><button className="btn btn-sm" onClick={() => setNewClient({ name: "", email: "" })}><Plus aria-hidden="true" />{t.newClient}</button></div>}
                 <div className="f"><label htmlFor="title">{t.proposalTitle}</label><input id="title" className="in" value={data.title} maxLength={200} onChange={(e) => set("title", e.target.value)} /></div>
                 <div className="f"><label htmlFor="scope">{t.scope}</label><textarea id="scope" className="in" value={data.scope} maxLength={8000} onChange={(e) => set("scope", e.target.value)} /></div>
               </section>

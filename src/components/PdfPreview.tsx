@@ -21,7 +21,6 @@ export function PdfPreview({ doc, locale, onBlob }: { doc: DocProps; locale: Loc
 
   useEffect(() => {
     const my = ++run.current;
-    setState((s) => (s === "ready" ? s : "loading"));
     const timer = setTimeout(async () => {
       try {
         const blob = await buildPdf(JSON.parse(key));
@@ -58,7 +57,7 @@ export function PdfPreview({ doc, locale, onBlob }: { doc: DocProps; locale: Loc
   return (
     <div className="stage" aria-busy={state === "loading"}>
       <div className="hint" aria-live="polite">{state === "loading" ? t.previewLoading : state === "error" ? t.previewError : t.pagesCount(pages)}</div>
-      <div ref={box} className="pages" data-testid="pdf-pages" />
+      <div ref={box} className="pages" data-testid="pdf-pages" tabIndex={0} role="region" aria-label={t.preview} />
       {state === "loading" && !pages && <div className="skel" style={{ width: "100%", maxWidth: 560, aspectRatio: "210 / 297" }} />}
     </div>
   );

@@ -20,10 +20,16 @@ export async function requireSession(): Promise<SessionUser> {
   return s;
 }
 
+/** Cookie Secure em produção, a menos que o endereço público configurado seja http (ambiente de teste local). */
+function cookieSecure(): boolean {
+  const base = process.env.BRIO_BASE_URL;
+  return base ? base.startsWith("https:") : process.env.NODE_ENV === "production";
+}
+
 export async function startSession(userId: string): Promise<void> {
   const token = createSession(getDb(), userId);
   const c = await cookies();
-  c.set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_DAYS * 86400 });
+  c.set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: cookieSecure(), path: "/", maxAge: SESSION_DAYS * 86400 });
 }
 
 export async function endSession(): Promise<void> {

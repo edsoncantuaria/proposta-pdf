@@ -114,7 +114,7 @@ export function listProposals(db: Db, ws: string): ListItem[] {
        LEFT JOIN clients c ON c.id = p.client_id
        WHERE p.workspace_id = ? ORDER BY v.updated_at DESC`,
     )
-    .all(ws) as Record<string, any>[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+    .all(ws) as Record<string, any>[]
   return rows.map((r) => {
     const d = JSON.parse(r.data) as StoredData;
     return {

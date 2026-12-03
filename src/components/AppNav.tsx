@@ -8,29 +8,30 @@ import type { Locale } from "@/lib/types";
 
 const icons = { hoje: CalendarCheck, propostas: FileText, clientes: Users, catalogo: Package, modelos: BookMarked, resultados: BarChart3, conta: Settings, mais: MoreHorizontal } as const;
 
+function Item({ href, k, label, current }: { href: string; k: keyof typeof icons; label: string; current: "page" | undefined }) {
+  const I = icons[k];
+  return <Link className="nav" href={href} aria-current={current}><I aria-hidden="true" />{label}</Link>;
+}
+
 export function AppNav({ locale, workspace }: { locale: Locale; workspace: string }) {
   const t = tr(locale);
   const path = usePathname();
   const cur = (href: string) => (path === href || path.startsWith(href + "/") ? "page" : undefined);
-  const Item = ({ href, k, label }: { href: string; k: keyof typeof icons; label: string }) => {
-    const I = icons[k];
-    return <Link className="nav" href={href} aria-current={cur(href)}><I aria-hidden="true" />{label}</Link>;
-  };
   const moreActive = ["/catalogo", "/modelos", "/resultados", "/conta", "/mais"].some((h) => cur(h)) ? "page" : undefined;
   return (
     <>
       <aside className="side" aria-label={workspace}>
         <Link href="/hoje" className="brand"><Mark />{t.appName.toLowerCase()}</Link>
         <div className="grp">{t.groupDay}</div>
-        <Item href="/hoje" k="hoje" label={t.navToday} />
-        <Item href="/propostas" k="propostas" label={t.navProposals} />
-        <Item href="/clientes" k="clientes" label={t.navClients} />
+        <Item href="/hoje" k="hoje" label={t.navToday} current={cur("/hoje")} />
+        <Item href="/propostas" k="propostas" label={t.navProposals} current={cur("/propostas")} />
+        <Item href="/clientes" k="clientes" label={t.navClients} current={cur("/clientes")} />
         <div className="grp">{t.groupReuse}</div>
-        <Item href="/catalogo" k="catalogo" label={t.navCatalog} />
-        <Item href="/modelos" k="modelos" label={t.navTemplates} />
-        <Item href="/resultados" k="resultados" label={t.navResults} />
+        <Item href="/catalogo" k="catalogo" label={t.navCatalog} current={cur("/catalogo")} />
+        <Item href="/modelos" k="modelos" label={t.navTemplates} current={cur("/modelos")} />
+        <Item href="/resultados" k="resultados" label={t.navResults} current={cur("/resultados")} />
         <div className="spacer" />
-        <Item href="/conta" k="conta" label={t.navAccount} />
+        <Item href="/conta" k="conta" label={t.navAccount} current={cur("/conta")} />
       </aside>
       <nav className="dock" aria-label="Principal">
         <Link href="/hoje" aria-current={cur("/hoje")}><LayoutGrid aria-hidden="true" />{t.navToday}</Link>

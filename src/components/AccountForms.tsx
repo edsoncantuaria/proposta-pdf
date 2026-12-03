@@ -6,6 +6,10 @@ import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
+function setThemeCookie(v: string) {
+  document.cookie = `brio_theme=${v}; path=/; max-age=31536000; samesite=lax`;
+}
+
 export function AccountForms({ locale, name, issuerEmail, email, theme }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark" }) {
   const t = tr(locale);
   const router = useRouter();
@@ -27,7 +31,7 @@ export function AccountForms({ locale, name, issuerEmail, email, theme }: { loca
     } catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
   }
   function setTheme(v: string) {
-    document.cookie = `brio_theme=${v}; path=/; max-age=31536000; samesite=lax`;
+    setThemeCookie(v);
     router.refresh();
   }
   async function importBackup(e: React.ChangeEvent<HTMLInputElement>) {
@@ -46,12 +50,13 @@ export function AccountForms({ locale, name, issuerEmail, email, theme }: { loca
   async function remove(e: React.FormEvent) {
     e.preventDefault();
     setDelErr("");
-    try { await api("/api/account/delete", "POST", { email: del }); window.location.href = "/"; }
+    try { await api("/api/account/delete", "POST", { email: del }); router.replace("/"); router.refresh(); }
     catch (x) { setDelErr(x instanceof ApiError && x.code === "confirm_mismatch" ? t.confirmMismatch : errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
   }
   async function logout() {
     await api("/api/auth/logout", "POST");
-    window.location.href = "/";
+    router.replace("/");
+    router.refresh();
   }
 
   return (

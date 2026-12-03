@@ -80,7 +80,7 @@ export function resolveSession(db: Db, token: string | undefined): SessionUser |
     destroySession(db, token);
     return null;
   }
-  const { expires_at: _e, ...user } = r; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { expires_at: _e, ...user } = r;
   return user;
 }
 
