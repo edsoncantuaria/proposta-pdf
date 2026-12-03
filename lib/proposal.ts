@@ -8,6 +8,10 @@ export type Currency = (typeof CURRENCIES)[number];
 export const LIMITS = { items: 60, terms: 12 } as const;
 
 export interface ProposalItem {
+  /** Estável entre versões (base do diff e da escolha de opcionais). Gerado no servidor quando falta. */
+  id?: string;
+  /** Opcional: o cliente decide incluir; fora do total até ser escolhido. */
+  optional?: boolean;
   description: string;
   details: string;
   quantity: number;
@@ -64,6 +68,8 @@ export const proposalSchema = z.object({
   items: z
     .array(
       z.object({
+        id: z.string().trim().regex(/^[a-z0-9]{1,16}$/, "invalid").optional(),
+        optional: z.boolean().optional(),
         description: required(160),
         details: text(300),
         quantity: z.number(num).int("number").min(1, "min").max(999, "max"),
@@ -115,6 +121,12 @@ export function computeTotals(items: ProposalItem[], downPaymentPercent: number)
   const totalCents = lineCents.reduce((a, b) => a + b, 0);
   const downPaymentCents = Math.round((totalCents * downPaymentPercent) / 100);
   return { lineCents, totalCents, downPaymentCents, balanceCents: totalCents - downPaymentCents };
+}
+
+/** Itens que entram no valor: os obrigatórios mais os opcionais escolhidos (`null` = só obrigatórios). */
+export function effectiveItems(items: ProposalItem[], selectedIds: ReadonlySet<string> | readonly string[] | null): ProposalItem[] {
+  const chosen = new Set(selectedIds ?? []);
+  return items.filter((i) => !i.optional || (i.id !== undefined && chosen.has(i.id)));
 }
 
 export function formatMoney(cents: number, currency: Currency, locale: Locale): string {

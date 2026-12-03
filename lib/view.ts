@@ -1,6 +1,6 @@
 import { docStrings, type DocStrings, type Locale } from "./i18n";
 import type { PaletteName } from "./pdf/tokens";
-import { addDays, computeTotals, formatDate, formatMoney, type Proposal } from "./proposal";
+import { addDays, computeTotals, effectiveItems, formatDate, formatMoney, toCents, type Proposal } from "./proposal";
 
 export interface MetaColumn {
   label: string;
@@ -37,7 +37,8 @@ export interface ProposalView {
 
 export function buildView(p: Proposal, locale: Locale): ProposalView {
   const s = docStrings(locale);
-  const t = computeTotals(p.items, p.downPaymentPercent);
+  // Opcionais ficam listados, mas fora do total (a menos que já tenham sido escolhidos e o flag removido).
+  const t = computeTotals(effectiveItems(p.items, null), p.downPaymentPercent);
   const money = (cents: number) => formatMoney(cents, p.currency, locale);
   const down = p.downPaymentPercent > 0;
 
@@ -70,12 +71,12 @@ export function buildView(p: Proposal, locale: Locale): ProposalView {
       },
     ],
     intro: p.intro,
-    rows: p.items.map((item, i) => ({
+    rows: p.items.map((item) => ({
       description: item.description,
-      details: item.details,
+      details: item.optional ? [item.details, s.optionalTag].filter(Boolean).join(" · ") : item.details,
       quantity: String(item.quantity),
-      unit: money(Math.round(item.unitPrice * 100)),
-      subtotal: money(t.lineCents[i]!),
+      unit: money(toCents(item.unitPrice)),
+      subtotal: money(toCents(item.unitPrice) * item.quantity),
     })),
     total: { label: s.total, value: money(t.totalCents) },
     down: down ? { label: `${s.downPayment} ${p.downPaymentPercent}%`, value: money(t.downPaymentCents) } : null,
