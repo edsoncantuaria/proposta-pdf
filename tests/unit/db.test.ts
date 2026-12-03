@@ -9,6 +9,14 @@ describe("migrações", () => {
     const ids = (db.prepare("SELECT id FROM schema_migrations ORDER BY id").all() as { id: number }[]).map((r) => r.id);
     expect(ids).toEqual(migrations.map((m) => m.id));
   });
+  it("devolve objetos comuns (o React recusa protótipo nulo)", () => {
+    const db = openDb(":memory:");
+    db.prepare("INSERT INTO workspaces (id,name,created_at) VALUES ('w','x','t')").run();
+    const one = db.prepare("SELECT * FROM workspaces").get() as object;
+    const many = db.prepare("SELECT * FROM workspaces").all() as object[];
+    expect(Object.getPrototypeOf(one)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(many[0])).toBe(Object.prototype);
+  });
   it("ligam chaves estrangeiras e removem em cascata", () => {
     const db = openDb(":memory:");
     expect((db.prepare("PRAGMA foreign_keys").get() as { foreign_keys: number }).foreign_keys).toBe(1);

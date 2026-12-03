@@ -344,3 +344,8 @@ export function revokeLink(db: Db, ws: string, id: string): void {
     logEvent(db, id, v.id, "link_revoked");
   });
 }
+
+export function getAcceptance(db: Db, versionId: string): { name: string; at: string; hash: string } | null {
+  const a = db.prepare("SELECT name, accepted_at AS at, doc_hash AS hash FROM acceptances WHERE version_id=?").get(versionId) as { name: string; at: string; hash: string } | undefined;
+  return a ?? null;
+}

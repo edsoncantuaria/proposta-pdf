@@ -1,0 +1,63 @@
+import type { Locale } from "./types";
+
+type Copy = {
+  title: string; lead: string; cta: string; ctaSecondary: string; note: string; open: string;
+  how: string; steps: { h: string; p: string; img: string; alt: string; w: number; h2: number }[];
+  forTitle: string; forP: string[];
+  notTitle: string; notItems: string[];
+  faqTitle: string; faq: { q: string; a: string }[];
+  finalTitle: string; finalP: string; made: string; imgNote: string;
+};
+
+export const landing: Record<Locale, Copy> = {
+  "pt-BR": {
+    title: "Proposta bem feita, do envio ao aceite.",
+    lead: "Você escreve. O Brio calcula, gera o PDF, manda o link, avisa quando abriram e lembra de cobrar resposta.",
+    cta: "Criar minha primeira proposta", ctaSecondary: "Ver como funciona", note: "Sem cartão. Seus dados saem quando você quiser.", open: "Abrir o Brio",
+    how: "Como funciona",
+    steps: [
+      { h: "Escreve.", p: "Parta de um modelo, escolha o cliente, puxe itens do catálogo. Desconto, imposto e parcelas se calculam sozinhos, e o PDF ao lado é o mesmo que o cliente recebe, em português ou inglês.", img: "/landing/editor.jpg", alt: "Editor do Brio: formulário de itens à esquerda e a prévia do PDF A4 à direita", w: 1028, h2: 700 },
+      { h: "Envia.", p: "Copie o link e mande por WhatsApp ou e-mail. A versão enviada trava: mudar algo abre a versão 2, e o link antigo avisa o cliente.", img: "/landing/link.jpg", alt: "Página da proposta no celular, com total, itens e o botão de aceitar", w: 780, h2: 1560 },
+      { h: "Acompanha.", p: "A tela Hoje mostra quanto espera resposta e o que pede atenção: vista há dias sem resposta, vence amanhã. Cada item já traz a mensagem sugerida para copiar.", img: "/landing/hoje.jpg", alt: "Tela Hoje com o valor esperando resposta e a lista de propostas que pedem atenção", w: 1000, h2: 640 },
+      { h: "Fecha.", p: "O cliente lê, comenta e aceita no próprio link, sem criar conta. O aceite guarda nome, data, hora e a identificação do documento, e o PDF aceito leva essa marca.", img: "/landing/propostas.jpg", alt: "Lista de propostas com status: rascunho, enviada, vista, aceita, recusada e expirada", w: 1000, h2: 640 },
+    ],
+    forTitle: "Para quem cobra por projeto",
+    forP: ["Designer, desenvolvedora, fotógrafo, redator, consultor: quem fecha de 2 a 6 projetos por mês e hoje monta a proposta em um documento solto, exporta o PDF e fica sem saber se abriram.", "O Brio guarda o histórico de cada proposta, lembra o que vence e deixa o preço de cada item num só lugar."],
+    notTitle: "O que o Brio não faz, de propósito",
+    notItems: ["Assinatura digital com certificado (ICP-Brasil). O aceite é simples e a tela diz isso.", "Contrato, fatura, cobrança ou Pix.", "Disparo de e-mail em massa.", "Inteligência artificial: não há nada disso por baixo."],
+    faqTitle: "Perguntas",
+    faq: [
+      { q: "O cliente precisa criar conta?", a: "Não. Ele abre o link, lê, comenta, aceita ou recusa. O link tem validade e você pode revogá-lo." },
+      { q: "O aceite vale como assinatura?", a: "Ele registra nome, data, hora e a identificação (hash) do documento. É um aceite simples, não uma assinatura digital com certificado. Para contratos que exigem isso, use uma ferramenta de assinatura." },
+      { q: "Posso tirar meus dados daqui?", a: "Sim. Exporta tudo em JSON, as propostas em CSV, baixa o banco e apaga a conta quando quiser." },
+      { q: "Funciona no celular?", a: "Sim, e instala como aplicativo. Conferir status e responder um cliente é pensado para o celular; escrever a proposta rende mais no notebook." },
+      { q: "Tem plano pago?", a: "Esta versão é de uso próprio e de demonstração: não há cobrança nem planos." },
+    ],
+    finalTitle: "Sua próxima proposta, pronta em minutos.", finalP: "Crie a conta, escolha o modelo Projeto de site e envie o primeiro link.", made: "Feito por Edson Cantuaria", imgNote: "Capturas do próprio Brio, com dados de exemplo.",
+  },
+  en: {
+    title: "Proposals done with brio, from send to signed off.",
+    lead: "You write. Brio does the math, builds the PDF, sends the link, tells you when it was opened and nudges you to follow up.",
+    cta: "Create my first proposal", ctaSecondary: "See how it works", note: "No card. Your data leaves whenever you want.", open: "Open Brio",
+    how: "How it works",
+    steps: [
+      { h: "Write.", p: "Start from a template, pick the client, pull items from the catalog. Discount, tax and installments are calculated for you, and the PDF beside the form is the one your client gets, in English or Portuguese.", img: "/landing/editor.jpg", alt: "Brio editor: item form on the left and the A4 PDF preview on the right", w: 1028, h2: 700 },
+      { h: "Send.", p: "Copy the link and send it by WhatsApp or email. The sent version locks: changing anything opens version 2, and the old link tells the client.", img: "/landing/link.jpg", alt: "Proposal page on a phone, with total, items and the accept button", w: 780, h2: 1560 },
+      { h: "Follow.", p: "The Today screen shows how much is waiting for a reply and what needs attention: viewed days ago with no answer, expires tomorrow. Each item comes with a suggested message to copy.", img: "/landing/hoje.jpg", alt: "Today screen with the amount waiting for a reply and the list of proposals needing attention", w: 1000, h2: 640 },
+      { h: "Close.", p: "The client reads, comments and accepts on the link itself, no account. The acceptance stores name, date, time and the document fingerprint, and the accepted PDF carries that mark.", img: "/landing/propostas.jpg", alt: "Proposal list with statuses: draft, sent, viewed, accepted, declined and expired", w: 1000, h2: 640 },
+    ],
+    forTitle: "For people who bill by the project",
+    forP: ["Designers, developers, photographers, writers, consultants: people who close 2 to 6 projects a month and still build proposals in a loose document, export a PDF and never know if it was opened.", "Brio keeps each proposal's history, reminds you what expires and keeps every item's price in one place."],
+    notTitle: "What Brio does not do, on purpose",
+    notItems: ["Certificate-based digital signatures. Acceptance is simple and the screen says so.", "Contracts, invoices, billing or payments.", "Bulk email sending.", "Artificial intelligence: there is none under the hood."],
+    faqTitle: "Questions",
+    faq: [
+      { q: "Does the client need an account?", a: "No. They open the link, read, comment, accept or decline. The link expires and you can revoke it." },
+      { q: "Does acceptance count as a signature?", a: "It records name, date, time and the document fingerprint (hash). It is a simple acceptance, not a certificate-based digital signature. For contracts that require one, use a signing tool." },
+      { q: "Can I take my data out?", a: "Yes. Export everything as JSON, proposals as CSV, download the database and delete the account whenever you like." },
+      { q: "Does it work on a phone?", a: "Yes, and it installs as an app. Checking status and answering a client is built for the phone; writing the proposal is easier on a laptop." },
+      { q: "Is there a paid plan?", a: "This version is for personal use and demonstration: no billing and no plans." },
+    ],
+    finalTitle: "Your next proposal, ready in minutes.", finalP: "Create an account, pick the Website project template and send your first link.", made: "Made by Edson Cantuaria", imgNote: "Screenshots of Brio itself, with sample data.",
+  },
+};

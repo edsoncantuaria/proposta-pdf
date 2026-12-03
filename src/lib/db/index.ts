@@ -14,9 +14,27 @@ export function dbPath(): string {
 /** Abre (ou cria) um banco e aplica as migrações pendentes. */
 export function openDb(file: string): Db {
   if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
+  const db = plainRows(new DatabaseSync(file));
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
   migrate(db);
+  return db;
+}
+
+/**
+ * O node:sqlite devolve objetos sem protótipo, que o React recusa passar a componentes de cliente.
+ * Normalizamos para objetos comuns na borda do banco, uma vez só.
+ */
+function plainRows(db: Db): Db {
+  const prepare = db.prepare.bind(db);
+  (db as { prepare: Db["prepare"] }).prepare = (sql: string) => {
+    const st = prepare(sql);
+    const get = st.get.bind(st);
+    const all = st.all.bind(st);
+    const loose = st as unknown as { get: (...a: unknown[]) => unknown; all: (...a: unknown[]) => unknown[] };
+    loose.get = (...a: unknown[]) => { const r = (get as (...x: unknown[]) => object | undefined)(...a); return r ? { ...r } : r; };
+    loose.all = (...a: unknown[]) => (all as (...x: unknown[]) => object[])(...a).map((r) => ({ ...r }));
+    return st;
+  };
   return db;
 }
 

@@ -94,3 +94,12 @@ export function baseUrl(req: Request): string {
   const proto = req.headers.get("x-forwarded-proto") ?? (process.env.NODE_ENV === "production" ? "https" : "http");
   return process.env.BRIO_BASE_URL ?? `${proto}://${req.headers.get("x-forwarded-host") ?? req.headers.get("host")}`;
 }
+
+/** Base pública da aplicação nas páginas de servidor (para montar o link do cliente). */
+export async function serverBase(): Promise<string> {
+  if (process.env.BRIO_BASE_URL) return process.env.BRIO_BASE_URL;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (process.env.NODE_ENV === "production" ? "https" : "http");
+  return `${proto}://${host}`;
+}

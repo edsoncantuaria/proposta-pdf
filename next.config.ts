@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: false,
+  agentRules: false, // o next dev escreveria um AGENTS.md na raiz; este projeto não o versiona
+  experimental: { agentUpgrade: false },
   serverExternalPackages: ["@react-pdf/renderer"],
   async headers() {
     return [

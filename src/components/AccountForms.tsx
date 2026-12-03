@@ -1,0 +1,101 @@
+"use client";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Download, Upload } from "lucide-react";
+import { api, ApiError } from "@/lib/client";
+import { errMessage, tr } from "@/lib/i18n";
+import type { Locale } from "@/lib/types";
+
+export function AccountForms({ locale, name, issuerEmail, email, theme }: { locale: Locale; name: string; issuerEmail: string; email: string; theme: "auto" | "light" | "dark" }) {
+  const t = tr(locale);
+  const router = useRouter();
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const [del, setDel] = useState("");
+  const [delErr, setDelErr] = useState("");
+  const [imp, setImp] = useState("");
+  const file = useRef<HTMLInputElement>(null);
+
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setMsg(""); setErr("");
+    try {
+      await api("/api/settings", "PUT", { name: f.get("name"), issuerEmail: f.get("issuerEmail"), locale: f.get("locale") });
+      setMsg(t.settingsSaved);
+      router.refresh();
+    } catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
+  }
+  function setTheme(v: string) {
+    document.cookie = `brio_theme=${v}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  }
+  async function importBackup(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setImp("");
+    try {
+      const res = await fetch("/api/import", { method: "POST", body: await f.text() });
+      const d = await res.json();
+      if (!res.ok) throw new ApiError(res.status, d.error, d.message);
+      setImp(`${d.proposals} ${t.navProposals.toLowerCase()}, ${d.clients} ${t.navClients.toLowerCase()}, ${d.catalog} ${t.navCatalog.toLowerCase()}`);
+      router.refresh();
+    } catch (x) { setImp(x instanceof ApiError && x.message !== x.code ? x.message : errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
+    finally { if (file.current) file.current.value = ""; }
+  }
+  async function remove(e: React.FormEvent) {
+    e.preventDefault();
+    setDelErr("");
+    try { await api("/api/account/delete", "POST", { email: del }); window.location.href = "/"; }
+    catch (x) { setDelErr(x instanceof ApiError && x.code === "confirm_mismatch" ? t.confirmMismatch : errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
+  }
+  async function logout() {
+    await api("/api/auth/logout", "POST");
+    window.location.href = "/";
+  }
+
+  return (
+    <div className="stack" style={{ gap: 20, maxWidth: 720 }}>
+      <div className="page-head"><h1>{t.accountTitle}</h1><button className="btn" onClick={logout}>{t.signOut}</button></div>
+
+      <form className="card stack" onSubmit={save} aria-labelledby="prof">
+        <h2 id="prof">{t.profile}</h2>
+        <p className="hint">{email}</p>
+        <div className="f"><label htmlFor="name">{t.issuerName}</label><input id="name" name="name" className="in" defaultValue={name} required maxLength={120} /></div>
+        <div className="f"><label htmlFor="ie">{t.issuerEmail}</label><input id="ie" name="issuerEmail" type="email" className="in" defaultValue={issuerEmail} /></div>
+        <div className="f"><label htmlFor="loc">{t.interfaceLanguage}</label>
+          <select id="loc" name="locale" className="in" defaultValue={locale}><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></div>
+        <div aria-live="polite">{msg && <span className="ok-msg">{msg}</span>}{err && <span className="err" role="alert">{err}</span>}</div>
+        <div className="row"><button className="btn btn-primary">{t.save}</button></div>
+      </form>
+
+      <section className="card stack" aria-labelledby="theme">
+        <h2 id="theme">{t.theme}</h2>
+        <div className="seg" role="group" aria-label={t.theme} style={{ justifySelf: "start" }}>
+          {(["auto", "light", "dark"] as const).map((v) => <button key={v} aria-pressed={theme === v} onClick={() => setTheme(v)}>{v === "auto" ? t.themeAuto : v === "light" ? t.themeLight : t.themeDark}</button>)}
+        </div>
+      </section>
+
+      <section className="card stack" aria-labelledby="data">
+        <h2 id="data">{t.dataTitle}</h2>
+        <p className="muted">{t.dataHelp}</p>
+        <div className="row">
+          <a className="btn" href="/api/export" download><Download aria-hidden="true" />{t.exportJson}</a>
+          <a className="btn" href="/api/export?format=csv" download><Download aria-hidden="true" />{t.exportCsv}</a>
+          <a className="btn" href="/api/backup" download><Download aria-hidden="true" />{t.downloadDb}</a>
+          <button className="btn" onClick={() => file.current?.click()}><Upload aria-hidden="true" />{t.importBackup}</button>
+          <input ref={file} type="file" accept="application/json,.json" hidden onChange={importBackup} aria-label={t.importBackup} />
+        </div>
+        <div aria-live="polite">{imp && <span className="hint">{imp}</span>}</div>
+      </section>
+
+      <form className="card stack" onSubmit={remove} aria-labelledby="danger" style={{ borderColor: "var(--destructive)" }}>
+        <h2 id="danger">{t.dangerTitle}</h2>
+        <p className="muted">{t.dangerBody}</p>
+        <div className="f"><label htmlFor="del">{t.typeEmail}</label><input id="del" className="in" value={del} onChange={(e) => setDel(e.target.value)} autoComplete="off" placeholder={email} /></div>
+        {delErr && <p className="err" role="alert">{delErr}</p>}
+        <div className="row"><button className="btn btn-danger" disabled={del.trim().toLowerCase() !== email}>{t.deleteAccount}</button></div>
+      </form>
+    </div>
+  );
+}
