@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { outbox } from "@/lib/mail";
+import * as A from "@/lib/service/auth";
+import * as D from "@/lib/service/data";
+import * as L from "@/lib/service/library";
+import * as P from "@/lib/service/proposals";
+import { AppError } from "@/lib/service/errors";
+import { today, results } from "@/lib/service/insights";
+import { setClock } from "@/lib/clock";
+import { mkAccount, mkDb, mkProposal } from "./helpers";
+
+const code = (fn: () => unknown) => {
+  try { fn(); } catch (e) { return e instanceof AppError ? e.code : `other:${(e as Error).message}`; }
+  return "no-error";
+};
+
+describe("conta e sessão", () => {
+  it("cadastra, entra, resolve sessão e sai", () => {
+    const db = mkDb(); mkAccount(db, "x@brio.test");
+    expect(code(() => A.login(db, "x@brio.test", "errada"))).toBe("invalid_credentials");
+    expect(code(() => A.login(db, "nao@existe.test", "senha-forte-1"))).toBe("invalid_credentials");
+    const { userId } = A.login(db, " X@brio.test ", "senha-forte-1");
+    const tok = A.createSession(db, userId);
+    expect(A.resolveSession(db, tok)?.email).toBe("x@brio.test");
+    A.destroySession(db, tok);
+    expect(A.resolveSession(db, tok)).toBeNull();
+  });
+  it("e-mail repetido e senha curta falham", () => {
+    const db = mkDb(); mkAccount(db, "x@brio.test");
+    expect(code(() => A.signup(db, { name: "n", email: "X@brio.test", password: "senha-forte-1" }))).toBe("email_taken");
+    expect(code(() => A.signup(db, { name: "n", email: "y@brio.test", password: "curta" }))).toBe("signup_invalid");
+  });
+  it("sessão expira", () => {
+    const db = mkDb(); const { userId } = mkAccount(db);
+    setClock(() => new Date("2026-01-01T00:00:00Z"));
+    const tok = A.createSession(db, userId);
+    setClock(() => new Date("2026-03-01T00:00:00Z"));
+    expect(A.resolveSession(db, tok)).toBeNull();
+    setClock(null);
+  });
+  it("senha é guardada com scrypt, nunca em texto", () => {
+    const db = mkDb(); mkAccount(db);
+    const h = (db.prepare("SELECT password_hash h FROM users").get() as { h: string }).h;
+    expect(h.startsWith("scrypt$")).toBe(true);
+    expect(h).not.toContain("senha-forte-1");
+  });
+  it("redefinir senha: link único, derruba sessões, não revela se o e-mail existe", async () => {
+    const db = mkDb(); const { userId } = mkAccount(db, "r@brio.test");
+    const tok = A.createSession(db, userId);
+    outbox.length = 0;
+    await A.requestReset(db, "inexistente@brio.test", "http://x");
+    expect(outbox).toHaveLength(0);
+    await A.requestReset(db, "r@brio.test", "http://x");
+    const reset = /redefinir\/([\w-]+)/.exec(outbox[0].text)![1];
+    A.resetPassword(db, reset, "nova-senha-2");
+    expect(A.resolveSession(db, tok)).toBeNull();
+    expect(A.login(db, "r@brio.test", "nova-senha-2").userId).toBe(userId);
+    expect(code(() => A.resetPassword(db, reset, "outra-senha-3"))).toBe("reset_invalid");
+  });
+  it("cadastro já cria modelo e catálogo de exemplo", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    expect(L.listTemplates(db, ws)[0].name).toBe("Projeto de site");
+    expect(L.listCatalog(db, ws).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("dados: exportar, importar, backup, apagar", () => {
+  it("export -> import em outra conta preserva propostas, aceite e comentários, sem tokens", () => {
+    const db = mkDb(); const a = mkAccount(db, "a@brio.test"); const b = mkAccount(db, "b@brio.test");
+    const sent = P.sendVersion(db, a.ws, mkProposal(db, a.ws).id);
+    const token = sent.latest.token as string;
+    P.commentPublic(db, token, { author: "Maria", body: "oi" });
+    P.acceptPublic(db, token, { name: "Maria", ip: "1.1.1.1" });
+    const dump = JSON.parse(JSON.stringify(D.exportAll(db, a.ws)));
+    expect(JSON.stringify(dump)).not.toContain(token);
+    expect(JSON.stringify(dump)).not.toContain("scrypt$");
+    const r = D.importAll(db, b.ws, dump);
+    expect(r.proposals).toBe(1);
+    const list = P.listProposals(db, b.ws);
+    expect(list).toHaveLength(1);
+    expect(list[0].status).toBe("aceita");
+    expect(P.listComments(db, b.ws, list[0].id)[0].body).toBe("oi");
+    expect(P.getProposal(db, b.ws, list[0].id).latest.token).toBeNull();
+  });
+  it("import rejeita arquivo que não é do Brio", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    expect(code(() => D.importAll(db, ws, { foo: 1 }))).toBe("import_invalid");
+  });
+  it("CSV de clientes e catálogo, com aspas e ponto e vírgula", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    expect(D.importClientsCsv(db, ws, 'nome;empresa;email\n"Silva, João";Padaria;j@x.test\nAna;;\n')).toBe(2);
+    expect(L.listClients(db, ws).map((c) => c.name)).toEqual(["Ana", "Silva, João"]);
+    expect(D.importCatalogCsv(db, ws, "nome,unidade,preço\nLogo,projeto,\"1.500,00\"\n")).toBe(1);
+    expect(L.listCatalog(db, ws).find((i) => i.name === "Logo")?.priceCents).toBe(150000);
+    expect(code(() => D.importCatalogCsv(db, ws, "nome,preço\nX,abc\n"))).toBe("csv_invalid");
+  });
+  it("CSV exportado neutraliza fórmulas", () => {
+    expect(D.csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(D.csvCell('a,"b"')).toBe('"a,""b"""');
+  });
+  it("backup só leva os dados do próprio workspace", async () => {
+    const db = mkDb(); const a = mkAccount(db, "a@brio.test"); const b = mkAccount(db, "b@brio.test");
+    mkProposal(db, a.ws); mkProposal(db, b.ws);
+    const buf = D.backupFile(db, a.ws);
+    const { DatabaseSync } = await import("node:sqlite");
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+    const f = join(mkdtempSync(join(tmpdir(), "chk-")), "b.db"); writeFileSync(f, buf);
+    const copy = new DatabaseSync(f);
+    expect(copy.prepare("SELECT count(*) n FROM workspaces").get()).toEqual({ n: 1 });
+    expect(copy.prepare("SELECT count(*) n FROM proposals").get()).toEqual({ n: 1 });
+    expect(copy.prepare("SELECT password_hash h FROM users").get()).toEqual({ h: "removido" });
+    copy.close();
+  });
+  it("apagar conta exige o e-mail e remove tudo", () => {
+    const db = mkDb(); const a = mkAccount(db, "a@brio.test"); const b = mkAccount(db, "b@brio.test");
+    mkProposal(db, a.ws); mkProposal(db, b.ws);
+    expect(code(() => D.deleteAccount(db, a.userId, "errado@x.test"))).toBe("confirm_mismatch");
+    D.deleteAccount(db, a.userId, "A@brio.test");
+    const n = (t: string) => (db.prepare(`SELECT count(*) n FROM ${t}`).get() as { n: number }).n;
+    expect(n("workspaces")).toBe(1);
+    expect(n("users")).toBe(1);
+    expect(n("proposals")).toBe(1);
+    expect(n("clients")).toBe(1);
+    expect(n("versions")).toBe(1);
+    expect(n("events")).toBe(1);
+  });
+});
+
+describe("Hoje e Resultados", () => {
+  it("soma o que espera resposta e lista o que pede atenção", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    let t = new Date("2026-12-01T12:00:00Z");
+    setClock(() => t);
+    const p = P.sendVersion(db, ws, mkProposal(db, ws, { validityDays: 30 }).id);
+    P.openPublic(db, p.latest.token as string, { countView: true });
+    t = new Date("2026-12-05T12:00:00Z");
+    const h = today(db, ws);
+    expect(h.waitingCents).toBe(100000);
+    expect(h.attention.map((a) => a.reason)).toContain("seen_no_reply");
+    setClock(null);
+  });
+  it("percentual só aparece com amostra mínima", () => {
+    const db = mkDb(); const { ws } = mkAccount(db);
+    for (let i = 0; i < 4; i++) P.sendVersion(db, ws, mkProposal(db, ws).id);
+    expect(results(db, ws)).toMatchObject({ sent: 4, enough: false, rate: null });
+    P.sendVersion(db, ws, mkProposal(db, ws).id);
+    expect(results(db, ws)).toMatchObject({ sent: 5, enough: true, rate: 0 });
+  });
+});

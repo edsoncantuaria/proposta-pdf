@@ -1,0 +1,117 @@
+// Migrações versionadas e só para frente. Nunca edite uma já publicada: crie a próxima.
+export const migrations: { id: number; name: string; sql: string }[] = [
+  {
+    id: 1,
+    name: "base",
+    sql: `
+CREATE TABLE workspaces (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  locale TEXT NOT NULL DEFAULT 'pt-BR' CHECK (locale IN ('pt-BR','en')),
+  currency TEXT NOT NULL DEFAULT 'BRL',
+  issuer_email TEXT NOT NULL DEFAULT '',
+  proposal_seq INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE users (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  used_at TEXT
+);
+CREATE TABLE clients (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  company TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX clients_ws ON clients(workspace_id);
+CREATE TABLE catalog_items (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL DEFAULT '',
+  price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX catalog_ws ON catalog_items(workspace_id);
+CREATE TABLE templates (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX templates_ws ON templates(workspace_id);
+CREATE TABLE proposals (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  client_id TEXT REFERENCES clients(id) ON DELETE SET NULL,
+  number INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (workspace_id, number)
+);
+CREATE INDEX proposals_ws ON proposals(workspace_id);
+CREATE TABLE versions (
+  id TEXT PRIMARY KEY,
+  proposal_id TEXT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('rascunho','enviada','vista','aceita','recusada','expirada')),
+  data TEXT NOT NULL,
+  total_cents INTEGER NOT NULL DEFAULT 0,
+  token TEXT UNIQUE,
+  doc_hash TEXT,
+  decline_reason TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  sent_at TEXT,
+  expires_at TEXT,
+  viewed_at TEXT,
+  responded_at TEXT,
+  UNIQUE (proposal_id, version)
+);
+CREATE INDEX versions_proposal ON versions(proposal_id);
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  proposal_id TEXT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
+  version_id TEXT REFERENCES versions(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  meta TEXT NOT NULL DEFAULT '{}',
+  at TEXT NOT NULL
+);
+CREATE INDEX events_proposal ON events(proposal_id);
+CREATE TABLE comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  version_id TEXT NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
+  author TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE acceptances (
+  version_id TEXT PRIMARY KEY REFERENCES versions(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  accepted_at TEXT NOT NULL,
+  doc_hash TEXT NOT NULL,
+  ip_hash TEXT NOT NULL
+);
+`,
+  },
+];

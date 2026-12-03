@@ -1,0 +1,346 @@
+import type { Db } from "@/lib/db";
+import { tx } from "@/lib/db";
+import { addDays, nowIso } from "@/lib/clock";
+import { canonical, newId, newToken, sha256, hashIp } from "@/lib/crypto";
+import { calculate } from "@/lib/money";
+import { assertTransition, canTransition, isOpen, TransitionError, type Status } from "@/lib/status";
+import { emptyData, proposalDataSchema, type ProposalData, type Snapshot, type StoredData, type VersionRow, type Locale } from "@/lib/types";
+import { AppError, badRequest, conflict, notFound } from "./errors";
+
+export type VersionView = {
+  id: string; version: number; status: Status; data: StoredData; totalCents: number; token: string | null; docHash: string | null;
+  declineReason: string | null; createdAt: string; updatedAt: string; sentAt: string | null; expiresAt: string | null;
+  viewedAt: string | null; respondedAt: string | null;
+};
+export type ProposalView = {
+  id: string; number: number; createdAt: string;
+  client: { id: string; name: string; company: string; email: string } | null;
+  latest: VersionView; versions: { id: string; version: number; status: Status; sentAt: string | null }[];
+};
+export type EventView = { id: number; type: string; version: number | null; meta: Record<string, unknown>; at: string };
+
+const toVersion = (r: VersionRow): VersionView => ({
+  id: r.id, version: r.version, status: r.status, data: JSON.parse(r.data) as StoredData, totalCents: r.total_cents, token: r.token,
+  docHash: r.doc_hash, declineReason: r.decline_reason, createdAt: r.created_at, updatedAt: r.updated_at, sentAt: r.sent_at,
+  expiresAt: r.expires_at, viewedAt: r.viewed_at, respondedAt: r.responded_at,
+});
+
+export function logEvent(db: Db, proposalId: string, versionId: string | null, type: string, meta: Record<string, unknown> = {}): void {
+  db.prepare("INSERT INTO events (proposal_id, version_id, type, meta, at) VALUES (?,?,?,?,?)").run(proposalId, versionId, type, JSON.stringify(meta), nowIso());
+}
+
+export const totalOf = (d: ProposalData): number =>
+  calculate({ items: d.items, discount: d.discount, tax: d.tax, installments: d.installments, entry: d.entry }).totalCents;
+
+/** Marca como expiradas as versões abertas cujo prazo passou. Roda no job e a cada leitura. */
+export function expireDue(db: Db, workspaceId?: string): number {
+  const at = nowIso();
+  const rows = db
+    .prepare(
+      `SELECT v.id, v.proposal_id FROM versions v JOIN proposals p ON p.id = v.proposal_id
+       WHERE v.status IN ('enviada','vista') AND v.expires_at IS NOT NULL AND v.expires_at < ? ${workspaceId ? "AND p.workspace_id = ?" : ""}`,
+    )
+    .all(...(workspaceId ? [at, workspaceId] : [at])) as { id: string; proposal_id: string }[];
+  for (const r of rows) {
+    db.prepare("UPDATE versions SET status='expirada', updated_at=? WHERE id=? AND status IN ('enviada','vista')").run(at, r.id);
+    logEvent(db, r.proposal_id, r.id, "expired");
+  }
+  return rows.length;
+}
+
+function ownedProposal(db: Db, ws: string, id: string) {
+  const p = db.prepare("SELECT * FROM proposals WHERE id=? AND workspace_id=?").get(id, ws) as { id: string; number: number; client_id: string | null; created_at: string } | undefined;
+  if (!p) throw notFound();
+  return p;
+}
+
+function latestRow(db: Db, proposalId: string): VersionRow {
+  return db.prepare("SELECT * FROM versions WHERE proposal_id=? ORDER BY version DESC LIMIT 1").get(proposalId) as VersionRow;
+}
+
+export function createProposal(db: Db, ws: string, input: { clientId?: string | null; data?: ProposalData; locale: Locale }): ProposalView {
+  return tx(db, () => {
+    if (input.clientId) assertClient(db, ws, input.clientId);
+    const data = input.data ?? emptyData(input.locale);
+    const parsed = proposalDataSchema.parse(data);
+    const at = nowIso();
+    const seq = (db.prepare("UPDATE workspaces SET proposal_seq = proposal_seq + 1 WHERE id=? RETURNING proposal_seq").get(ws) as { proposal_seq: number }).proposal_seq;
+    const pid = newId();
+    db.prepare("INSERT INTO proposals (id, workspace_id, client_id, number, created_at) VALUES (?,?,?,?,?)").run(pid, ws, input.clientId ?? null, seq, at);
+    const vid = newId();
+    db.prepare("INSERT INTO versions (id, proposal_id, version, status, data, total_cents, created_at, updated_at) VALUES (?,?,1,'rascunho',?,?,?,?)").run(vid, pid, JSON.stringify(parsed), totalOf(parsed), at, at);
+    logEvent(db, pid, vid, "created");
+    return getProposal(db, ws, pid);
+  });
+}
+
+function assertClient(db: Db, ws: string, clientId: string) {
+  if (!db.prepare("SELECT 1 FROM clients WHERE id=? AND workspace_id=?").get(clientId, ws)) throw badRequest("client_invalid");
+}
+
+export function getProposal(db: Db, ws: string, id: string): ProposalView {
+  expireDue(db, ws);
+  const p = ownedProposal(db, ws, id);
+  const client = p.client_id
+    ? (db.prepare("SELECT id, name, company, email FROM clients WHERE id=?").get(p.client_id) as ProposalView["client"])
+    : null;
+  const versions = db.prepare("SELECT id, version, status, sent_at FROM versions WHERE proposal_id=? ORDER BY version DESC").all(id) as { id: string; version: number; status: Status; sent_at: string | null }[];
+  return {
+    id: p.id, number: p.number, createdAt: p.created_at, client,
+    latest: toVersion(latestRow(db, id)),
+    versions: versions.map((v) => ({ id: v.id, version: v.version, status: v.status, sentAt: v.sent_at })),
+  };
+}
+
+export function getVersion(db: Db, ws: string, proposalId: string, version: number): VersionView {
+  ownedProposal(db, ws, proposalId);
+  const r = db.prepare("SELECT * FROM versions WHERE proposal_id=? AND version=?").get(proposalId, version) as VersionRow | undefined;
+  if (!r) throw notFound();
+  return toVersion(r);
+}
+
+export type ListItem = {
+  id: string; number: number; title: string; clientName: string; version: number; status: Status; totalCents: number;
+  expiresAt: string | null; sentAt: string | null; viewedAt: string | null; updatedAt: string; lang: Locale;
+};
+
+export function listProposals(db: Db, ws: string): ListItem[] {
+  expireDue(db, ws);
+  const rows = db
+    .prepare(
+      `SELECT p.id, p.number, c.name AS client_name, c.company, v.version, v.status, v.total_cents, v.expires_at, v.sent_at, v.viewed_at, v.updated_at, v.data
+       FROM proposals p
+       JOIN versions v ON v.proposal_id = p.id AND v.version = (SELECT max(version) FROM versions WHERE proposal_id = p.id)
+       LEFT JOIN clients c ON c.id = p.client_id
+       WHERE p.workspace_id = ? ORDER BY v.updated_at DESC`,
+    )
+    .all(ws) as Record<string, any>[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  return rows.map((r) => {
+    const d = JSON.parse(r.data) as StoredData;
+    return {
+      id: r.id, number: r.number, title: d.title, clientName: r.client_name ?? "", version: r.version, status: r.status, totalCents: r.total_cents,
+      expiresAt: r.expires_at, sentAt: r.sent_at, viewedAt: r.viewed_at, updatedAt: r.updated_at, lang: d.lang,
+    };
+  });
+}
+
+/** Atualiza o rascunho. Versão enviada é imutável: 409. */
+export function updateDraft(db: Db, ws: string, id: string, input: { data: ProposalData; clientId?: string | null }): ProposalView {
+  return tx(db, () => {
+    ownedProposal(db, ws, id);
+    const v = latestRow(db, id);
+    if (v.status !== "rascunho") throw conflict("version_locked", "A versão enviada não pode ser editada; abra uma nova versão.");
+    const parsed = proposalDataSchema.parse(input.data);
+    if (input.clientId !== undefined) {
+      if (input.clientId) assertClient(db, ws, input.clientId);
+      db.prepare("UPDATE proposals SET client_id=? WHERE id=?").run(input.clientId, id);
+    }
+    db.prepare("UPDATE versions SET data=?, total_cents=?, updated_at=? WHERE id=?").run(JSON.stringify(parsed), totalOf(parsed), nowIso(), v.id);
+    return getProposal(db, ws, id);
+  });
+}
+
+export function docHash(number: number, version: number, data: StoredData): string {
+  return sha256(canonical({ number, version, data }));
+}
+
+export function sendVersion(db: Db, ws: string, id: string): ProposalView {
+  return tx(db, () => {
+    const p = ownedProposal(db, ws, id);
+    const v = latestRow(db, id);
+    try {
+      assertTransition(v.status, "enviada");
+    } catch (e) {
+      if (e instanceof TransitionError) throw conflict("invalid_transition", e.message);
+      throw e;
+    }
+    if (v.status === "expirada") throw conflict("use_extend", "Para reenviar uma proposta vencida, use prorrogar.");
+    const data = JSON.parse(v.data) as StoredData;
+    if (!p.client_id) throw badRequest("client_required");
+    if (data.items.length === 0) throw badRequest("items_required");
+    const client = db.prepare("SELECT name, company, email FROM clients WHERE id=?").get(p.client_id) as Snapshot["client"];
+    const issuer = db.prepare("SELECT w.name, w.issuer_email AS email FROM workspaces w WHERE w.id=?").get(ws) as Snapshot["issuer"];
+    data.snapshot = { client, issuer };
+    const at = nowIso();
+    const hash = docHash(p.number, v.version, data);
+    db.prepare("UPDATE versions SET status='enviada', data=?, token=?, doc_hash=?, sent_at=?, expires_at=?, updated_at=? WHERE id=?").run(
+      JSON.stringify(data), newToken(), hash, at, addDays(at, data.validityDays), at, v.id,
+    );
+    logEvent(db, id, v.id, "sent", { validityDays: data.validityDays });
+    return getProposal(db, ws, id);
+  });
+}
+
+/** Abre a próxima versão como rascunho. Só a partir de enviada, vista, recusada ou expirada. */
+export function newVersion(db: Db, ws: string, id: string): ProposalView {
+  return tx(db, () => {
+    ownedProposal(db, ws, id);
+    const v = latestRow(db, id);
+    if (v.status === "rascunho") throw conflict("already_draft");
+    if (v.status === "aceita") throw conflict("accepted_locked", "Proposta aceita não tem nova versão; duplique-a.");
+    const data = JSON.parse(v.data) as StoredData;
+    delete data.snapshot;
+    const at = nowIso();
+    const nid = newId();
+    db.prepare("INSERT INTO versions (id, proposal_id, version, status, data, total_cents, created_at, updated_at) VALUES (?,?,?,'rascunho',?,?,?,?)").run(nid, id, v.version + 1, JSON.stringify(data), v.total_cents, at, at);
+    logEvent(db, id, nid, "version_created", { from: v.version });
+    return getProposal(db, ws, id);
+  });
+}
+
+/** Prorrogar: proposta expirada vira nova versão já enviada, com nova validade. */
+export function extendValidity(db: Db, ws: string, id: string, days?: number): ProposalView {
+  return tx(db, () => {
+    ownedProposal(db, ws, id);
+    expireDue(db, ws);
+    const v = latestRow(db, id);
+    if (!(v.status === "expirada" || v.status === "enviada" || v.status === "vista")) throw conflict("not_extendable");
+    newVersion(db, ws, id);
+    if (days) {
+      const nv = latestRow(db, id);
+      const d = JSON.parse(nv.data) as StoredData;
+      d.validityDays = days;
+      db.prepare("UPDATE versions SET data=? WHERE id=?").run(JSON.stringify(d), nv.id);
+    }
+    // enviada/vista também ganham v+1 enviada: a anterior fica substituída (o link antigo mostra aviso)
+    return sendVersion(db, ws, id);
+  });
+}
+
+export function duplicateProposal(db: Db, ws: string, id: string, locale: Locale): ProposalView {
+  const p = ownedProposal(db, ws, id);
+  const v = latestRow(db, id);
+  const data = JSON.parse(v.data) as StoredData;
+  delete data.snapshot;
+  data.title = `${data.title} (${locale === "en" ? "copy" : "cópia"})`;
+  return createProposal(db, ws, { clientId: p.client_id, data, locale });
+}
+
+export function deleteDraft(db: Db, ws: string, id: string): void {
+  tx(db, () => {
+    ownedProposal(db, ws, id);
+    const versions = db.prepare("SELECT status FROM versions WHERE proposal_id=?").all(id) as { status: Status }[];
+    if (versions.some((x) => x.status !== "rascunho")) throw conflict("not_draft", "Só rascunhos que nunca foram enviados podem ser excluídos.");
+    db.prepare("DELETE FROM proposals WHERE id=?").run(id);
+  });
+}
+
+export function listEvents(db: Db, ws: string, id: string): EventView[] {
+  ownedProposal(db, ws, id);
+  const rows = db
+    .prepare("SELECT e.id, e.type, e.meta, e.at, v.version FROM events e LEFT JOIN versions v ON v.id = e.version_id WHERE e.proposal_id=? ORDER BY e.id DESC")
+    .all(id) as { id: number; type: string; meta: string; at: string; version: number | null }[];
+  return rows.map((r) => ({ id: r.id, type: r.type, version: r.version, meta: JSON.parse(r.meta), at: r.at }));
+}
+
+export function listComments(db: Db, ws: string, id: string): { version: number; author: string; body: string; at: string }[] {
+  ownedProposal(db, ws, id);
+  return db
+    .prepare("SELECT v.version, c.author, c.body, c.created_at AS at FROM comments c JOIN versions v ON v.id=c.version_id WHERE v.proposal_id=? ORDER BY c.id DESC")
+    .all(id) as { version: number; author: string; body: string; at: string }[];
+}
+
+// ---- Lado do cliente (link público) ----
+
+export type PublicView =
+  | { kind: "ok"; proposalNumber: number; version: VersionView; superseded: boolean; acceptance: { name: string; at: string } | null; comments: { author: string; body: string; at: string }[]; canRespond: boolean }
+  | { kind: "missing" };
+
+function byToken(db: Db, token: string) {
+  const v = db.prepare("SELECT v.*, p.number AS pnumber, p.id AS pid, p.workspace_id AS ws FROM versions v JOIN proposals p ON p.id=v.proposal_id WHERE v.token=?").get(token) as (VersionRow & { pnumber: number; pid: string; ws: string }) | undefined;
+  return v;
+}
+
+export function openPublic(db: Db, token: string, opts: { countView: boolean; ipHash?: string }): PublicView {
+  const row = byToken(db, token);
+  if (!row) return { kind: "missing" };
+  expireDue(db, row.ws);
+  let cur = byToken(db, token)!;
+  if (opts.countView && cur.status === "enviada") {
+    const at = nowIso();
+    db.prepare("UPDATE versions SET status='vista', viewed_at=?, updated_at=? WHERE id=? AND status='enviada'").run(at, at, cur.id);
+    logEvent(db, cur.pid, cur.id, "viewed");
+    cur = byToken(db, token)!;
+  } else if (opts.countView && cur.status === "vista") {
+    logEvent(db, cur.pid, cur.id, "opened");
+  }
+  const latest = latestRow(db, cur.pid);
+  const superseded = latest.version > cur.version;
+  const acc = db.prepare("SELECT name, accepted_at FROM acceptances WHERE version_id=?").get(cur.id) as { name: string; accepted_at: string } | undefined;
+  const comments = db.prepare("SELECT author, body, created_at AS at FROM comments WHERE version_id=? ORDER BY id").all(cur.id) as { author: string; body: string; at: string }[];
+  return {
+    kind: "ok", proposalNumber: cur.pnumber, version: toVersion(cur), superseded,
+    acceptance: acc ? { name: acc.name, at: acc.accepted_at } : null, comments,
+    canRespond: !superseded && isOpen(cur.status),
+  };
+}
+
+export type RespondResult = { status: Status; acceptedAt?: string; docHash?: string };
+
+export function acceptPublic(db: Db, token: string, input: { name: string; ip: string }): RespondResult {
+  return tx(db, () => {
+    const name = input.name.trim();
+    if (name.length < 2 || name.length > 120) throw badRequest("name_invalid");
+    const row = byToken(db, token);
+    if (!row) throw notFound();
+    expireDue(db, row.ws);
+    const cur = byToken(db, token)!;
+    if (cur.status === "aceita") {
+      const a = db.prepare("SELECT accepted_at, doc_hash FROM acceptances WHERE version_id=?").get(cur.id) as { accepted_at: string; doc_hash: string };
+      return { status: "aceita" as Status, acceptedAt: a.accepted_at, docHash: a.doc_hash }; // idempotente
+    }
+    if (latestRow(db, cur.pid).version > cur.version) throw conflict("superseded", "Há uma versão mais nova desta proposta.");
+    if (!canTransition(cur.status, "aceita")) throw conflict("not_open", `Esta proposta está ${cur.status}.`);
+    const at = nowIso();
+    const hash = cur.doc_hash as string;
+    db.prepare("UPDATE versions SET status='aceita', responded_at=?, updated_at=? WHERE id=?").run(at, at, cur.id);
+    db.prepare("INSERT INTO acceptances (version_id, name, accepted_at, doc_hash, ip_hash) VALUES (?,?,?,?,?)").run(cur.id, name, at, hash, hashIp(input.ip));
+    logEvent(db, cur.pid, cur.id, "accepted", { name });
+    return { status: "aceita" as Status, acceptedAt: at, docHash: hash };
+  });
+}
+
+export function declinePublic(db: Db, token: string, input: { reason?: string }): RespondResult {
+  return tx(db, () => {
+    const row = byToken(db, token);
+    if (!row) throw notFound();
+    expireDue(db, row.ws);
+    const cur = byToken(db, token)!;
+    if (cur.status === "recusada") return { status: "recusada" as Status };
+    if (latestRow(db, cur.pid).version > cur.version) throw conflict("superseded");
+    if (!canTransition(cur.status, "recusada")) throw conflict("not_open", `Esta proposta está ${cur.status}.`);
+    const at = nowIso();
+    const reason = (input.reason ?? "").trim().slice(0, 500);
+    db.prepare("UPDATE versions SET status='recusada', decline_reason=?, responded_at=?, updated_at=? WHERE id=?").run(reason || null, at, at, cur.id);
+    logEvent(db, cur.pid, cur.id, "declined", { reason });
+    return { status: "recusada" as Status };
+  });
+}
+
+export function commentPublic(db: Db, token: string, input: { author: string; body: string }): void {
+  tx(db, () => {
+    const author = input.author.trim();
+    const body = input.body.trim();
+    if (author.length < 2 || author.length > 120 || body.length < 1 || body.length > 2000) throw badRequest("comment_invalid");
+    const row = byToken(db, token);
+    if (!row) throw notFound();
+    expireDue(db, row.ws);
+    const cur = byToken(db, token)!;
+    if (!isOpen(cur.status) || latestRow(db, cur.pid).version > cur.version) throw conflict("not_open");
+    const n = (db.prepare("SELECT count(*) n FROM comments WHERE version_id=?").get(cur.id) as { n: number }).n;
+    if (n >= 20) throw new AppError(429, "too_many_comments");
+    db.prepare("INSERT INTO comments (version_id, author, body, created_at) VALUES (?,?,?,?)").run(cur.id, author, body, nowIso());
+    logEvent(db, cur.pid, cur.id, "commented", { author });
+  });
+}
+
+/** Revoga o link: a versão deixa de abrir (404). O rascunho seguinte é independente. */
+export function revokeLink(db: Db, ws: string, id: string): void {
+  tx(db, () => {
+    ownedProposal(db, ws, id);
+    const v = latestRow(db, id);
+    if (!v.token) throw conflict("no_link");
+    db.prepare("UPDATE versions SET token=NULL WHERE id=?").run(v.id);
+    logEvent(db, id, v.id, "link_revoked");
+  });
+}
