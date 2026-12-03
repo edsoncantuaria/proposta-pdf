@@ -53,11 +53,11 @@ textarea.in { min-height: 96px; resize: vertical; line-height: 1.45; }
 .ibox svg { width: 20px; height: 20px; }
 .pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
 .pill-rascunho { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
-.pill-enviada { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); }
+.pill-enviada { background: color-mix(in srgb, var(--info) 14%, transparent); color: color-mix(in srgb, var(--info) 75%, var(--foreground)); }
 .pill-vista { background: transparent; color: var(--info); border-color: var(--info); }
-.pill-aceita { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
-.pill-recusada { background: color-mix(in srgb, var(--destructive) 14%, transparent); color: var(--destructive); }
-.pill-expirada { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+.pill-aceita { background: color-mix(in srgb, var(--success) 14%, transparent); color: color-mix(in srgb, var(--success) 75%, var(--foreground)); }
+.pill-recusada { background: color-mix(in srgb, var(--destructive) 14%, transparent); color: color-mix(in srgb, var(--destructive) 75%, var(--foreground)); }
+.pill-expirada { background: color-mix(in srgb, var(--warning) 14%, transparent); color: color-mix(in srgb, var(--warning) 75%, var(--foreground)); }
 
 /* casca do app */
 .shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100dvh; }

@@ -5,7 +5,7 @@ const pt = {
   appName: "Brio",
   tagline: "Proposta bem feita, do envio ao aceite.",
   // navegação
-  navToday: "Hoje", navProposals: "Propostas", navClients: "Clientes", navCatalog: "Catálogo", navTemplates: "Modelos", navResults: "Resultados", navAccount: "Conta e dados", navMore: "Mais",
+  navToday: "Hoje", navProposals: "Propostas", navClients: "Clientes", navCatalog: "Catálogo", navTemplates: "Modelos", navResults: "Resultados", navAccount: "Conta e dados", navMore: "Mais", navMoreLabel: "Mais opções",
   groupDay: "Meu dia", groupReuse: "Reaproveitar",
   skip: "Pular para o conteúdo",
   // comuns
@@ -69,7 +69,7 @@ type Messages = typeof pt;
 const en: Messages = {
   appName: "Brio",
   tagline: "Proposals done with brio, from send to signed off.",
-  navToday: "Today", navProposals: "Proposals", navClients: "Clients", navCatalog: "Catalog", navTemplates: "Templates", navResults: "Results", navAccount: "Account and data", navMore: "More",
+  navToday: "Today", navProposals: "Proposals", navClients: "Clients", navCatalog: "Catalog", navTemplates: "Templates", navResults: "Results", navAccount: "Account and data", navMore: "More", navMoreLabel: "More options",
   groupDay: "My day", groupReuse: "Reuse",
   skip: "Skip to content",
   save: "Save", cancel: "Cancel", delete: "Delete", edit: "Edit", add: "Add", close: "Close", back: "Back", copy: "Copy", copied: "Copied", search: "Search", loading: "Loading",
@@ -119,7 +119,7 @@ export type T = Messages;
 
 export const tr = (locale: Locale): Messages => messages[locale];
 export const statusLabel = (locale: Locale, s: Status): string => messages[locale][`status_${s}` as const];
-/** Fuso fixo para servidor e navegador mostrarem a mesma data (hipótese: público no Brasil; troque em BRIO_TZ). */
+/** Fuso fixo para servidor e navegador mostrarem a mesma data (hipótese: público no Brasil; troque em NEXT_PUBLIC_BRIO_TZ). */
 export const TZ = process.env.NEXT_PUBLIC_BRIO_TZ ?? "America/Sao_Paulo";
 export const dateFmt = (locale: Locale, iso: string | null, withTime = false): string =>
   iso ? new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "pt-BR", { timeZone: TZ, ...(withTime ? { dateStyle: "short", timeStyle: "short" } : { dateStyle: "short" }) }) : "";

@@ -37,7 +37,7 @@ export function AppNav({ locale, workspace }: { locale: Locale; workspace: strin
         <Link href="/hoje" aria-current={cur("/hoje")}><LayoutGrid aria-hidden="true" />{t.navToday}</Link>
         <Link href="/propostas" aria-current={cur("/propostas")}><FileText aria-hidden="true" />{t.navProposals}</Link>
         <Link href="/clientes" aria-current={cur("/clientes")}><Users aria-hidden="true" />{t.navClients}</Link>
-        <Link href="/mais" aria-current={moreActive}><MoreHorizontal aria-hidden="true" />{t.navMore}</Link>
+        <Link href="/mais" aria-current={moreActive} aria-label={t.navMoreLabel}><MoreHorizontal aria-hidden="true" />{t.navMore}</Link>
       </nav>
     </>
   );

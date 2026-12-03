@@ -5,7 +5,7 @@ export type Mail = { to: string; subject: string; text: string };
 export const outbox: Mail[] = [];
 
 /**
- * Driver de e-mail. Sem BRIO_SMTP_URL, a mensagem vai para data/outbox.log (e para `outbox` em memória nos testes).
+ * Driver de e-mail: grava em data/outbox.log (BRIO_OUTBOX muda o caminho) e em `outbox`, na memória, para os testes.
  * Um driver SMTP real é um ponto de extensão declarado, ainda não implementado (docs/decisoes.md).
  */
 export async function sendMail(m: Mail): Promise<void> {

@@ -4,6 +4,8 @@ import { chromium } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 
+// As variantes WebP que a landing usa (<nome>-<largura>.webp) saem destes JPG, por exemplo:
+//   cwebp -q 74 -resize 640 0 editor.jpg -o editor-640.webp   (larguras em src/app/page.tsx, WIDTHS)
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
 const db = new DatabaseSync(process.env.BRIO_DB ?? "./data/demo.db");
 mkdirSync("public/landing", { recursive: true });

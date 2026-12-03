@@ -5,6 +5,19 @@ import { landing } from "@/lib/landing";
 import { tr } from "@/lib/i18n";
 import { Mark } from "@/components/Logo";
 
+/** Variantes em WebP geradas a partir de public/landing/<nome>.jpg (ver scripts/capture.mjs). */
+const WIDTHS: Record<string, [number, number]> = { editor: [640, 1028], hoje: [640, 1000], propostas: [640, 1000], link: [390, 780] };
+function Shot({ img, alt, w, h, priority, sizes }: { img: string; alt: string; w: number; h: number; priority?: boolean; sizes: string }) {
+  const name = img.replace("/landing/", "").replace(".jpg", "");
+  const [a, b] = WIDTHS[name];
+  return (
+    <picture>
+      <source type="image/webp" srcSet={`/landing/${name}-${a}.webp ${a}w, /landing/${name}-${b}.webp ${b}w`} sizes={sizes} />
+      <img src={img} alt={alt} width={w} height={h} {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" />
+    </picture>
+  );
+}
+
 export default async function Landing() {
   const locale = await getLocale();
   const c = landing[locale];
@@ -35,8 +48,7 @@ export default async function Landing() {
               <p className="hint" style={{ marginTop: 14 }}>{c.note}</p>
             </div>
             <div className="shot">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.steps[0].img} alt={c.steps[0].alt} width={c.steps[0].w} height={c.steps[0].h2} fetchPriority="high" decoding="async" />
+              <Shot img={c.steps[0].img} alt={c.steps[0].alt} w={c.steps[0].w} h={c.steps[0].h2} priority sizes="(max-width: 860px) 100vw, 560px" />
             </div>
           </section>
 
@@ -46,8 +58,7 @@ export default async function Landing() {
               <div className="step" key={s.h}>
                 <div className="txt"><h3>{s.h}</h3><p className="muted" style={{ fontSize: 17 }}>{s.p}</p></div>
                 <div className="shot" style={i === 1 ? { maxWidth: 320, justifySelf: "center" } : undefined}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.img} alt={s.alt} width={s.w} height={s.h2} loading="lazy" decoding="async" />
+                  <Shot img={s.img} alt={s.alt} w={s.w} h={s.h2} sizes={i === 1 ? "320px" : "(max-width: 860px) 100vw, 560px"} />
                 </div>
               </div>
             ))}
