@@ -73,6 +73,9 @@ const pt = {
   chargeAlertOverdue: (n: number, t: number, d: number) => `Parcela ${n}/${t} vencida há ${d} dia(s)`,
   chargeAlertPaidToday: (n: number, t: number) => `Parcela ${n}/${t} paga hoje`,
   chargeAlertPaidYesterday: (n: number, t: number) => `Parcela ${n}/${t} paga ontem`,
+  pdfPreviewFast: "Prévia rápida",
+  pdfPreviewLoad: "Carregar PDF real (A4)",
+  pdfPreviewHint: "O arquivo PDF completo só é montado quando você pedir ou baixar, mantendo o editor rápido.",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -139,6 +142,9 @@ const en: Ui = {
   chargeAlertOverdue: (n: number, t: number, d: number) => `Installment ${n}/${t} overdue by ${d} day(s)`,
   chargeAlertPaidToday: (n: number, t: number) => `Installment ${n}/${t} paid today`,
   chargeAlertPaidYesterday: (n: number, t: number) => `Installment ${n}/${t} paid yesterday`,
+  pdfPreviewFast: "Quick preview",
+  pdfPreviewLoad: "Load real PDF (A4)",
+  pdfPreviewHint: "The full PDF file is built only when requested or downloaded, keeping the editor fast.",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];

@@ -70,6 +70,8 @@ export async function waitSaved(page: Page) {
 }
 
 export async function waitPreview(page: Page) {
+  const btn = page.getByTestId("load-pdf-preview");
+  if (await btn.isVisible().catch(() => false)) await btn.click();
   await page.waitForFunction(() => document.querySelectorAll("[data-testid=pdf-pages] canvas").length > 0, null, { timeout: 40000 });
 }
 
