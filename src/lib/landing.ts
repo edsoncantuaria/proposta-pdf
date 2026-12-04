@@ -24,7 +24,7 @@ export const landing: Record<Locale, Copy> = {
     forTitle: "Para quem cobra por projeto",
     forP: ["Designer, desenvolvedora, fotógrafo, redator, consultor: quem fecha de 2 a 6 projetos por mês e hoje monta a proposta em um documento solto, exporta o PDF e fica sem saber se abriram.", "O Brio guarda o histórico de cada proposta, lembra o que vence e deixa o preço de cada item num só lugar."],
     notTitle: "O que o Brio não faz, de propósito",
-    notItems: ["Assinatura com certificado digital (ICP-Brasil). A assinatura é eletrônica avançada e a tela diz isso.", "Contrato, fatura, cobrança ou Pix.", "Disparo de e-mail em massa.", "IA obrigatória: o rascunho por IA é opcional e o sistema funciona inteiro sem ela."],
+    notItems: ["Assinatura com certificado digital (ICP-Brasil). A assinatura é eletrônica avançada (com anexo opcional de PDF assinado no gov.br).", "Pix, cartão de crédito ou emissão de nota fiscal (cobrança por boleto das parcelas está incluída).", "Disparo de e-mail em massa.", "IA obrigatória: o rascunho por IA é opcional e o sistema funciona inteiro sem ela."],
     faqTitle: "Perguntas",
     faq: [
       { q: "O cliente precisa criar conta?", a: "Não. Ele abre o link, lê, comenta, aceita ou recusa. O link tem validade e você pode revogá-lo." },
@@ -49,7 +49,7 @@ export const landing: Record<Locale, Copy> = {
     forTitle: "For people who bill by the project",
     forP: ["Designers, developers, photographers, writers, consultants: people who close 2 to 6 projects a month and still build proposals in a loose document, export a PDF and never know if it was opened.", "Brio keeps each proposal's history, reminds you what expires and keeps every item's price in one place."],
     notTitle: "What Brio does not do, on purpose",
-    notItems: ["Certificate-based (ICP-Brasil) signatures. The signature is an advanced electronic one and the screen says so.", "Contracts, invoices, billing or payments.", "Bulk email sending.", "Mandatory AI: the AI draft is optional and the product works fully without it."],
+    notItems: ["Certificate-based (ICP-Brasil) signatures. The signature is an advanced electronic one (with optional gov.br signed PDF attachment).", "Pix, credit cards or tax invoicing (boleto billing for installments is built in).", "Bulk email sending.", "Mandatory AI: the AI draft is optional and the product works fully without it."],
     faqTitle: "Questions",
     faq: [
       { q: "Does the client need an account?", a: "No. They open the link, read, comment, accept or decline. The link expires and you can revoke it." },

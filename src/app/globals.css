@@ -164,6 +164,12 @@ a.tab { display: inline-flex; align-items: center; text-decoration: none; color:
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 24px; } }
 .hero h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.02; letter-spacing: -0.035em; }
 .hero p.lead { font-size: 19px; color: var(--muted-foreground); margin-top: 18px; max-width: 34ch; }
+.hero-stage { position: relative; padding: 20px; border-radius: var(--r-pill); background: var(--foreground); box-shadow: var(--shadow-float); }
+.hero-desktop { border-color: rgba(255, 255, 255, 0.14); }
+.hero-phone { position: absolute; right: -12px; bottom: -22px; width: 32%; max-width: 175px; border: 3px solid var(--foreground); border-radius: var(--r-xl); box-shadow: var(--shadow-float); }
+@media (max-width: 900px) { .hero-stage { padding: 14px; } .hero-phone { right: 10px; bottom: -14px; width: 30%; max-width: 130px; } }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--r-md); background: var(--primary); color: var(--primary-foreground); font-weight: 800; font-size: 13px; margin-bottom: 10px; }
+.final-cta { text-align: center; padding: 52px 28px; border-radius: var(--r-pill); background: var(--foreground); color: var(--background); box-shadow: var(--shadow-float); }
 .shot { border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; background: var(--card); box-shadow: var(--shadow-float); }
 .shot img { width: 100%; height: auto; }
 .band { padding: 64px 0; border-top: 1px solid var(--border); }

@@ -26,7 +26,7 @@ export function AppNav({ locale, workspace, logo, unread = 0 }: { locale: Locale
         <Link href="/hoje" className="brand"><Mark />{t.appName.toLowerCase()}</Link>
         {(logo || workspace) && (
           <div className="store" title={workspace}>
-            {logo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={logo} alt="" /> : null}
+            {logo ? <img src={logo} alt="" /> : null}
             <span>{workspace}</span>
           </div>
         )}

@@ -7,6 +7,7 @@ import { RegisterSW } from "@/components/RegisterSW";
 export async function generateMetadata(): Promise<Metadata> {
   const t = tr(await getLocale());
   return {
+    metadataBase: new URL(process.env.BRIO_BASE_URL || "http://localhost:3000"),
     title: { default: `${t.appName}: ${t.tagline}`, template: `%s · ${t.appName}` },
     description: t.tagline,
     applicationName: "Brio",

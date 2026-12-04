@@ -32,7 +32,7 @@ export default async function Landing() {
           <nav aria-label="Seções"><a href="#como">{t.landingNavHow}</a><a href="#para">{t.landingNavFor}</a><a href="#perguntas">{t.landingNavFaq}</a></nav>
           <span className="row">
             <a href={`/api/lang?to=${other}`} className="btn btn-sm btn-ghost" hrefLang={other} lang={other}>{other === "en" ? "English" : "Português"}</a>
-            {logged ? <Link className="btn btn-primary btn-sm" href="/hoje">{c.open}</Link> : <><Link className="btn btn-ghost btn-sm" href="/entrar">{t.signIn}</Link><Link className="btn btn-primary btn-sm" href="/criar-conta">{c.cta}</Link></>}
+            {logged ? <Link className="btn btn-primary btn-sm" style={{ borderRadius: "var(--r-pill)" }} href="/hoje">{c.open}</Link> : <><Link className="btn btn-ghost btn-sm" href="/entrar">{t.signIn}</Link><Link className="btn btn-primary btn-sm" style={{ borderRadius: "var(--r-pill)" }} href="/criar-conta">{c.cta}</Link></>}
           </span>
         </header>
 
@@ -42,13 +42,18 @@ export default async function Landing() {
               <h1>{c.title}</h1>
               <p className="lead">{c.lead}</p>
               <div className="row" style={{ marginTop: 28 }}>
-                <Link className="btn btn-primary" style={{ minHeight: 52, padding: "0 24px" }} href={logged ? "/hoje" : "/criar-conta"}>{logged ? c.open : c.cta}</Link>
-                <a className="btn" style={{ minHeight: 52 }} href="#como">{c.ctaSecondary}</a>
+                <Link className="btn btn-primary" style={{ minHeight: 52, padding: "0 26px", borderRadius: "var(--r-pill)" }} href={logged ? "/hoje" : "/criar-conta"}>{logged ? c.open : c.cta}</Link>
+                <a className="btn" style={{ minHeight: 52, padding: "0 22px", borderRadius: "var(--r-pill)" }} href="#como">{c.ctaSecondary}</a>
               </div>
               <p className="hint" style={{ marginTop: 14 }}>{c.note}</p>
             </div>
-            <div className="shot">
-              <Shot img={c.steps[0].img} alt={c.steps[0].alt} w={c.steps[0].w} h={c.steps[0].h2} priority sizes="(max-width: 860px) 100vw, 560px" />
+            <div className="hero-stage">
+              <div className="shot hero-desktop">
+                <Shot img={c.steps[0].img} alt={c.steps[0].alt} w={c.steps[0].w} h={c.steps[0].h2} priority sizes="(max-width: 860px) 100vw, 560px" />
+              </div>
+              <div className="shot hero-phone" aria-hidden="true">
+                <Shot img={c.steps[1].img} alt="" w={c.steps[1].w} h={c.steps[1].h2} sizes="180px" />
+              </div>
             </div>
           </section>
 
@@ -56,7 +61,11 @@ export default async function Landing() {
             <h2 id="como-h" style={{ fontSize: 34, marginBottom: 12 }}>{c.how}</h2>
             {c.steps.map((s, i) => (
               <div className="step" key={s.h}>
-                <div className="txt"><h3>{s.h}</h3><p className="muted" style={{ fontSize: 17 }}>{s.p}</p></div>
+                <div className="txt">
+                  <span className="step-num num">0{i + 1}</span>
+                  <h3>{s.h}</h3>
+                  <p className="muted" style={{ fontSize: 17 }}>{s.p}</p>
+                </div>
                 <div className="shot" style={i === 1 ? { maxWidth: 320, justifySelf: "center" } : undefined}>
                   <Shot img={s.img} alt={s.alt} w={s.w} h={s.h2} sizes={i === 1 ? "320px" : "(max-width: 860px) 100vw, 560px"} />
                 </div>
@@ -67,8 +76,8 @@ export default async function Landing() {
 
           <section id="para" className="band" aria-labelledby="para-h">
             <div className="grid2" style={{ gap: 40, alignItems: "start" }}>
-              <div className="stack"><h2 id="para-h" style={{ fontSize: 30 }}>{c.forTitle}</h2>{c.forP.map((p) => <p key={p} className="muted" style={{ fontSize: 17 }}>{p}</p>)}</div>
-              <div className="stack"><h2 style={{ fontSize: 30 }}>{c.notTitle}</h2><ul className="stack muted" style={{ margin: 0, paddingLeft: 20, fontSize: 17 }}>{c.notItems.map((i) => <li key={i}>{i}</li>)}</ul></div>
+              <div className="card card-xl stack"><h2 id="para-h" style={{ fontSize: 28 }}>{c.forTitle}</h2>{c.forP.map((p) => <p key={p} className="muted" style={{ fontSize: 16, margin: 0 }}>{p}</p>)}</div>
+              <div className="card card-xl stack"><h2 style={{ fontSize: 28 }}>{c.notTitle}</h2><ul className="stack muted" style={{ margin: 0, paddingLeft: 20, fontSize: 16 }}>{c.notItems.map((i) => <li key={i}>{i}</li>)}</ul></div>
             </div>
           </section>
 
@@ -77,10 +86,12 @@ export default async function Landing() {
             <div className="faq">{c.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
           </section>
 
-          <section className="band" style={{ textAlign: "center" }}>
-            <h2 style={{ fontSize: 36 }}>{c.finalTitle}</h2>
-            <p className="muted" style={{ margin: "10px 0 24px", fontSize: 18 }}>{c.finalP}</p>
-            <Link className="btn btn-primary" style={{ minHeight: 52, padding: "0 24px" }} href={logged ? "/hoje" : "/criar-conta"}>{logged ? c.open : c.cta}</Link>
+          <section className="band">
+            <div className="final-cta">
+              <h2 style={{ fontSize: 36, margin: 0 }}>{c.finalTitle}</h2>
+              <p style={{ margin: "12px auto 26px", fontSize: 18, opacity: 0.82, maxWidth: "46ch" }}>{c.finalP}</p>
+              <Link className="btn btn-primary" style={{ minHeight: 52, padding: "0 28px", borderRadius: "var(--r-pill)" }} href={logged ? "/hoje" : "/criar-conta"}>{logged ? c.open : c.cta}</Link>
+            </div>
           </section>
         </main>
 

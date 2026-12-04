@@ -98,7 +98,7 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
 
       <Acc id="logo" title={u.logoTitle} hint={profile.logo ? "✓" : u.logoNone} open>
         <div className="row" style={{ alignItems: "flex-start", gap: 16 }}>
-          <div className="logo-prev">{profile.logo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.logo} alt={u.logoTitle} /> : <span className="hint">{u.logoNone}</span>}</div>
+          <div className="logo-prev">{profile.logo ? <img src={profile.logo} alt={u.logoTitle} /> : <span className="hint">{u.logoNone}</span>}</div>
           <div className="stack" style={{ gap: 8, flex: 1, minWidth: 220 }}>
             <p className="hint">{u.logoHelp}</p>
             <div className="row">
