@@ -1,0 +1,49 @@
+services:
+  brio:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: brio:0.3.0
+    container_name: brio
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      BRIO_DB: /data/brio.db
+      BRIO_OUTBOX: /data/outbox.log
+    volumes:
+      - brio-data:/data
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: "0.25"
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - vitrines-edge
+
+volumes:
+  brio-data:
+
+networks:
+  vitrines-edge:
+    external: true

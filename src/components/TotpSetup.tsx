@@ -57,7 +57,6 @@ export function TotpSetup({ locale, enabled, recoveryLeft }: { locale: Locale; e
       {!enabled && setup && (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); enable(); }}>
           <div className="row" style={{ alignItems: "flex-start", gap: 20 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="qr" src={setup.qr} alt="QR code" width={192} height={192} />
             <div className="stack" style={{ flex: 1, minWidth: 220, gap: 8 }}>
               <p>{u.totpScan}</p>
