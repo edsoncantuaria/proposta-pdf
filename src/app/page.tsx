@@ -8,11 +8,12 @@ import { Mark } from "@/components/Logo";
 /** Variantes em WebP geradas a partir de public/landing/<nome>.jpg (ver scripts/capture.mjs). */
 const WIDTHS: Record<string, [number, number]> = { editor: [640, 1028], hoje: [640, 1000], propostas: [640, 1000], link: [390, 780] };
 function Shot({ img, alt, w, h, priority, sizes }: { img: string; alt: string; w: number; h: number; priority?: boolean; sizes: string }) {
-  const name = img.replace("/landing/", "").replace(".jpg", "");
+  const base = img.replace(/\.jpg$/, "");
+  const name = base.split("/").pop()!;
   const [a, b] = WIDTHS[name];
   return (
     <picture>
-      <source type="image/webp" srcSet={`/landing/${name}-${a}.webp ${a}w, /landing/${name}-${b}.webp ${b}w`} sizes={sizes} />
+      <source type="image/webp" srcSet={`${base}-${a}.webp ${a}w, ${base}-${b}.webp ${b}w`} sizes={sizes} />
       <img src={img} alt={alt} width={w} height={h} {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" />
     </picture>
   );
