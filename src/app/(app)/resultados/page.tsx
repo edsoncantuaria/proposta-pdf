@@ -6,6 +6,7 @@ import { tr } from "@/lib/i18n";
 import { tu } from "@/lib/i18n-ui";
 import { formatMoney } from "@/lib/money";
 import { sentCurrencies, report } from "@/lib/service/insights";
+import { chargeSummary } from "@/lib/service/charges";
 import { defaultCurrency } from "@/lib/types";
 
 export async function generateMetadata() {
@@ -28,6 +29,8 @@ export default async function Results({ searchParams }: { searchParams: Promise<
   const used = sentCurrencies(getDb(), s.workspaceId);
   const cur = sp.moeda === "USD" || sp.moeda === "BRL" ? sp.moeda : used.includes(defaultCurrency(s.locale)) || used.length === 0 ? defaultCurrency(s.locale) : used[0];
   const r = report(getDb(), s.workspaceId, days, cur);
+  const cs = chargeSummary(getDb(), s.workspaceId, cur);
+  const hasCharges = cs.paidCount + cs.openCount + cs.overdueCount > 0;
   const money = (c: number) => formatMoney(c, s.locale, cur);
   const label = (d: number) => (d === 30 ? u.rep30 : d === 90 ? u.rep90 : d === 365 ? u.rep365 : u.repAll);
   const maxMonth = Math.max(1, ...r.byMonth.map((m) => m.wonCents));
@@ -64,6 +67,17 @@ export default async function Results({ searchParams }: { searchParams: Promise<
             <Kpi label={u.repAvgDays} value={r.avgResponseDays === null ? "—" : t.days(r.avgResponseDays)} hint={r.respondedCount ? t.basedOn(r.respondedCount) : t.noData} />
             <Kpi label={u.repSent} value={String(r.sent)} />
           </div>
+
+          {hasCharges && (
+            <section className="stack" aria-labelledby="ch-sum">
+              <h2 id="ch-sum">{u.chargesTitle}</h2>
+              <div className="grid3" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                <Kpi label={u.chargesReceived} value={money(cs.paidCents)} hint={`${cs.paidCount} ${u.chargeStatus_pago.toLowerCase()}(s)`} />
+                <Kpi label={u.chargesOpen} value={money(cs.openCents)} hint={`${cs.openCount} ${u.chargeStatus_aberto.toLowerCase()}(s)`} />
+                <Kpi label={u.chargesOverdue} value={money(cs.overdueCents)} hint={`${cs.overdueCount} ${u.chargeStatus_vencido.toLowerCase()}(s)`} />
+              </div>
+            </section>
+          )}
 
           <div className="grid2" style={{ alignItems: "start" }}>
             <section className="card stack" aria-labelledby="fn">

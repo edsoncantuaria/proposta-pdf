@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PublicActions } from "@/components/PublicActions";
+import { PublicCharges } from "@/components/PublicCharges";
 import { Mark } from "@/components/Logo";
 import { getDb } from "@/lib/db";
 import { clientIp, getSession } from "@/lib/http";
@@ -14,6 +15,7 @@ import { limits } from "@/lib/ratelimit";
 import { hashIp } from "@/lib/crypto";
 import { countsAsView } from "@/lib/status";
 import { openPublic } from "@/lib/service/proposals";
+import { listPublicCharges } from "@/lib/service/charges";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proposta", robots: { index: false, follow: false } };
@@ -170,6 +172,8 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
         </ul>
         {view.signatures.length > 0 && <p className="hint"><a href={`/verificar/${(view.signatures.find((y) => y.role === "client") ?? view.signatures[0]).code}`}>{x.pdf_verify} /verificar</a></p>}
       </section>
+
+      {v.status === "aceita" && <PublicCharges token={token} charges={listPublicCharges(db, v.id)} locale={L} />}
 
       <PublicActions
         token={token} locale={L} canRespond={view.canRespond}

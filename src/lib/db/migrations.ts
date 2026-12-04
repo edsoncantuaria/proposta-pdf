@@ -216,4 +216,45 @@ CREATE TABLE notifications (
 CREATE INDEX notifications_ws ON notifications(workspace_id, read_at, created_at);
 `,
   },
+  {
+    id: 7,
+    name: "cobrancas_boleto",
+    sql: `
+CREATE TABLE charges (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  proposal_id TEXT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
+  version_id TEXT NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
+  installment_no INTEGER NOT NULL,
+  installment_total INTEGER NOT NULL,
+  amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+  currency TEXT NOT NULL DEFAULT 'BRL',
+  due_date TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('aberto','pago','vencido','cancelado')),
+  mode TEXT NOT NULL DEFAULT 'manual' CHECK (mode IN ('manual','provider')),
+  provider TEXT NOT NULL DEFAULT '',
+  provider_id TEXT,
+  digitable_line TEXT NOT NULL DEFAULT '',
+  bank_code TEXT NOT NULL DEFAULT '',
+  bank_name TEXT NOT NULL DEFAULT '',
+  boleto_url TEXT NOT NULL DEFAULT '',
+  pdf BLOB,
+  pdf_filename TEXT NOT NULL DEFAULT '',
+  paid_at TEXT,
+  last_checked_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (version_id, installment_no)
+);
+CREATE INDEX charges_ws ON charges(workspace_id, status, due_date);
+CREATE INDEX charges_proposal ON charges(proposal_id);
+CREATE INDEX charges_provider ON charges(provider, provider_id);
+CREATE TABLE webhook_events (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  received_at TEXT NOT NULL
+);
+`,
+  },
 ];

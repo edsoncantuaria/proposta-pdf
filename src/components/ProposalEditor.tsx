@@ -15,7 +15,9 @@ import { tu } from "@/lib/i18n-ui";
 import { proposalProblems } from "@/lib/validate";
 import type { SignatureView } from "@/lib/service/signatures";
 import type { ExternalSignature } from "@/lib/service/external";
+import type { ChargeView } from "@/lib/service/charges";
 import { ExternalSign } from "./ExternalSign";
+import { ChargesPanel } from "./ChargesPanel";
 import type { Profile } from "@/lib/service/library";
 import { calculateData, formatMoney } from "@/lib/money";
 import type { DocProps } from "@/lib/pdf/ProposalDocument";
@@ -39,11 +41,13 @@ type Props = {
   /** O autenticador (TOTP) está ativo: enviar e prorrogar pedem o código. */
   totp?: boolean;
   external?: ExternalSignature | null;
+  charges?: ChargeView[];
+  providerReady?: boolean;
 };
 
 const strip = (d: ProposalView["latest"]["data"]): ProposalData => { const { snapshot: _s, ...rest } = d; void _s; return rest; };
 
-export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false, external = null }: Props) {
+export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false, external = null, charges = [], providerReady = false }: Props) {
   const t = tr(locale);
   const x = tx(locale);
   const acceptance = signatures.find((g) => g.role === "client");
@@ -211,6 +215,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
       {!draft && <div className="banner">{t.locked}</div>}
       {!draft && !template && v.docHash && <ExternalSign proposalId={proposal.id} locale={locale} current={external} />}
       {v.status === "aceita" && acceptance && <div className="banner ok"><b>{t.acceptedBy(acceptance.name)}</b> · {dateFmt(locale, acceptance.signedAt, true)} · <a href={`/verificar/${acceptance.code}`}>{x.ver_title}</a></div>}
+      {v.status === "aceita" && !template && charges.length > 0 && <ChargesPanel charges={charges} locale={locale} providerReady={providerReady} />}
       {v.status === "recusada" && <div className="banner">{t.declinedBecause}: {v.declineReason || "—"}</div>}
 
       <div className="editor">

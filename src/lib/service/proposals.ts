@@ -11,6 +11,7 @@ import { verifyPassword } from "./auth";
 import { requireOtp } from "./totp";
 import { consumeChallenge, listSignatures, recordSignature, requestClientCode, METHOD_CLIENT, METHOD_ISSUER, METHOD_ISSUER_TOTP } from "./signatures";
 import { notifyOwner } from "./notifications";
+import { ensureChargesForAcceptedVersion } from "./charges";
 
 export type VersionView = {
   id: string; version: number; status: Status; data: StoredData; totalCents: number; token: string | null; docHash: string | null;
@@ -359,6 +360,7 @@ export function acceptPublic(db: Db, token: string, input: { challengeId: string
     const hash = cur.doc_hash as string;
     db.prepare("UPDATE versions SET status='aceita', responded_at=?, updated_at=? WHERE id=?").run(at, at, cur.id);
     const sig = recordSignature(db, { versionId: cur.id, role: "client", name: who.name, document: who.document, email: who.email, method: METHOD_CLIENT, ip: input.ip, userAgent: input.userAgent, docHash: hash, proposalNumber: cur.pnumber, version: cur.version });
+    ensureChargesForAcceptedVersion(db, cur.id);
     logEvent(db, cur.pid, cur.id, "accepted", { name: who.name, code: sig.code });
     const d = JSON.parse(cur.data) as StoredData;
     notifyOwner(db, cur.ws, {
