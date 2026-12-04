@@ -116,3 +116,13 @@ export function calculateData(d: { items: Item[]; discount: Discount; tax: Tax; 
   const optionalCents = d.items.filter((i) => i.optional).reduce((s, i) => s + lineTotal(i), 0);
   return { ...base, lines, optionalCents };
 }
+
+/** Devolve uma cópia dos dados promovendo os índices de itens opcionais escolhidos pelo cliente para firmes. */
+export function applySelectedOptionals<T extends { items: Item[] }>(d: T, selectedIndices: number[]): T {
+  if (!selectedIndices.length) return d;
+  const set = new Set(selectedIndices);
+  return {
+    ...d,
+    items: d.items.map((it, i) => (it.optional && set.has(i) ? { ...it, optional: false } : it)),
+  };
+}

@@ -8,7 +8,7 @@ import { getExternalSignature } from "@/lib/service/external";
 import { listChargesForProposal } from "@/lib/service/charges";
 import { providerConfigured } from "@/lib/boleto-provider";
 import { AppError } from "@/lib/service/errors";
-import { getProposal, listComments, listEvents } from "@/lib/service/proposals";
+import { getProposal, latestVersionDiff, listComments, listEvents } from "@/lib/service/proposals";
 import { notFound } from "next/navigation";
 
 export const metadata = { title: "Proposta" };
@@ -36,6 +36,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       external={getExternalSignature(db, proposal.latest.id)}
       charges={listChargesForProposal(db, s.workspaceId, id)}
       providerReady={providerConfigured()}
+      versionDiff={latestVersionDiff(db, s.workspaceId, id)}
     />
   );
 }

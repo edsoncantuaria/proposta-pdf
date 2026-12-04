@@ -3,7 +3,7 @@ import { addDays, nowIso } from "@/lib/clock";
 import { newId } from "@/lib/crypto";
 import { formatDigitableLine, parseDigitableLine } from "@/lib/boleto";
 import { getBoletoProvider, mapAsaasStatus, type ChargeStatus } from "@/lib/boleto-provider";
-import { calculateData } from "@/lib/money";
+import { applySelectedOptionals, calculateData } from "@/lib/money";
 import { defaultCurrency, type StoredData } from "@/lib/types";
 import { AppError, badRequest, conflict, notFound } from "./errors";
 import { notifyOwner } from "./notifications";
@@ -104,11 +104,13 @@ export function ensureChargesForAcceptedVersion(db: Db, versionId: string): Char
   if (existing.length > 0) return existing.map(toView);
 
   const row = db
-    .prepare("SELECT v.id, v.proposal_id, v.data, v.status, p.workspace_id FROM versions v JOIN proposals p ON p.id=v.proposal_id WHERE v.id=?")
-    .get(versionId) as { id: string; proposal_id: string; data: string; status: string; workspace_id: string } | undefined;
+    .prepare("SELECT v.id, v.proposal_id, v.data, v.selected_optionals, v.status, p.workspace_id FROM versions v JOIN proposals p ON p.id=v.proposal_id WHERE v.id=?")
+    .get(versionId) as { id: string; proposal_id: string; data: string; selected_optionals?: string; status: string; workspace_id: string } | undefined;
   if (!row || row.status !== "aceita") return [];
 
-  const data = JSON.parse(row.data) as StoredData;
+  const rawData = JSON.parse(row.data) as StoredData;
+  const sel = JSON.parse(row.selected_optionals || "[]") as number[];
+  const data = applySelectedOptionals(rawData, Array.isArray(sel) ? sel : []);
   const calc = calculateData(data);
   const amounts: number[] = [];
   if (calc.entryCents > 0) amounts.push(calc.entryCents);

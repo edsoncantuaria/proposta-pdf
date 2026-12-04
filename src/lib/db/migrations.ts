@@ -257,4 +257,9 @@ CREATE TABLE webhook_events (
 );
 `,
   },
+  {
+    id: 8,
+    name: "opcionais_escolhidos",
+    sql: `ALTER TABLE versions ADD COLUMN selected_optionals TEXT NOT NULL DEFAULT '[]';`,
+  },
 ];

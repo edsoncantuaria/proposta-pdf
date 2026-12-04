@@ -107,6 +107,7 @@ export const localeSchema = z.enum(["pt-BR", "en"]);
 export type ClientRow = { id: string; name: string; company: string; email: string; phone: string; document: string; notes: string; created_at: string };
 export type VersionRow = {
   id: string; proposal_id: string; version: number; status: import("./status").Status; data: string; total_cents: number;
+  selected_optionals?: string;
   token: string | null; doc_hash: string | null; decline_reason: string | null; created_at: string; updated_at: string;
   sent_at: string | null; expires_at: string | null; viewed_at: string | null; responded_at: string | null;
 };

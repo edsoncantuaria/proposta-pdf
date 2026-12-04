@@ -18,7 +18,7 @@ export default async function EditTemplate({ params }: { params: Promise<{ id: s
   const proposal: ProposalView = {
     id: tpl.id, number: 0, createdAt: tpl.createdAt, client: null,
     versions: [],
-    latest: { id: tpl.id, version: 1, status: "rascunho", data: tpl.data, totalCents: 0, token: null, docHash: null, declineReason: null, createdAt: tpl.createdAt, updatedAt: tpl.createdAt, sentAt: null, expiresAt: null, viewedAt: null, respondedAt: null },
+    latest: { id: tpl.id, version: 1, status: "rascunho", data: tpl.data, totalCents: 0, selectedOptionals: [], token: null, docHash: null, declineReason: null, createdAt: tpl.createdAt, updatedAt: tpl.createdAt, sentAt: null, expiresAt: null, viewedAt: null, respondedAt: null },
   };
   return (
     <ProposalEditor

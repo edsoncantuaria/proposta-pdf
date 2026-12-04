@@ -89,6 +89,17 @@ const pt = {
   todayCharges: "Cobranças do dia",
   todayNoCharges: "Nenhuma parcela vencendo ou paga nos últimos dias.",
   todayByStatus: "Resumo por status",
+  // opcionais, respostas e comparação de versões
+  optChooseTitle: "Personalize com opcionais",
+  optChooseHint: "Marque os itens opcionais que deseja incluir. O total e as parcelas recalculam na hora.",
+  optUpdatedTotal: "Total com opcionais selecionados",
+  replyPlaceholder: "Responder ao cliente (aparece no link da proposta)…",
+  replySend: "Responder",
+  diffTitle: (a: number, b: number) => `O que mudou da v${a} para a v${b}`,
+  diffAdded: "Adicionados",
+  diffRemoved: "Removidos",
+  diffChanged: "Valor alterado",
+  diffNoChanges: "Sem alterações de preço ou itens.",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -170,6 +181,16 @@ const en: Ui = {
   todayCharges: "Today's billing",
   todayNoCharges: "No installments due or paid in the last day.",
   todayByStatus: "Status summary",
+  optChooseTitle: "Customize with optional items",
+  optChooseHint: "Select any optional items you want to include. The total and installments update right away.",
+  optUpdatedTotal: "Total with selected options",
+  replyPlaceholder: "Reply to client (shown on the proposal link)…",
+  replySend: "Reply",
+  diffTitle: (a: number, b: number) => `What changed from v${a} to v${b}`,
+  diffAdded: "Added",
+  diffRemoved: "Removed",
+  diffChanged: "Price changed",
+  diffNoChanges: "No price or item changes.",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];

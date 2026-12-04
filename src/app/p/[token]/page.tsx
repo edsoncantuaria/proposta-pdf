@@ -7,7 +7,7 @@ import { Mark } from "@/components/Logo";
 import { getDb } from "@/lib/db";
 import { clientIp, getSession } from "@/lib/http";
 import { dateFmt, tr } from "@/lib/i18n";
-import { calculateData, formatMoney, formatQty } from "@/lib/money";
+import { applySelectedOptionals, calculateData, formatMoney, formatQty } from "@/lib/money";
 import { tx } from "@/lib/i18n-extra";
 import { serverBase } from "@/lib/http";
 import { hit } from "@/lib/ratelimit";
@@ -53,13 +53,14 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
   const L = v.data.lang;
   const t = tr(L);
   const snap = v.data.snapshot!;
-  const calc = calculateData(v.data);
+  const displayData = v.status === "aceita" && v.selectedOptionals.length > 0 ? applySelectedOptionals(v.data, v.selectedOptionals) : v.data;
+  const calc = calculateData(displayData);
   const money = (c: number) => formatMoney(c, L, v.data.currency ?? "BRL");
   const x = tx(L);
   const para = (text: string) => text.split(/\n{2,}/).filter(Boolean).map((q, i) => <p key={i}>{q}</p>);
   const list = (text: string) => <ul className="stack" style={{ margin: 0, paddingLeft: 20 }}>{text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <li key={i}>{l}</li>)}</ul>;
-  const firm = v.data.items.map((it, i) => ({ it, i })).filter((r) => !r.it.optional);
-  const optional = v.data.items.map((it, i) => ({ it, i })).filter((r) => r.it.optional);
+  const firm = displayData.items.map((it, i) => ({ it, i })).filter((r) => !r.it.optional);
+  const optional = displayData.items.map((it, i) => ({ it, i })).filter((r) => r.it.optional);
   const groups: string[] = [];
   for (const r of firm) if (!groups.includes(r.it.group)) groups.push(r.it.group);
 
@@ -175,9 +176,20 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
 
       {v.status === "aceita" && <PublicCharges token={token} charges={listPublicCharges(db, v.id)} locale={L} />}
 
+      {view.comments.length > 0 && (
+        <section className="card stack" aria-labelledby="pub-cm">
+          <h2 id="pub-cm">{t.comments}</h2>
+          <ul className="timeline">
+            {view.comments.map((c, i) => (
+              <li key={i}><span><b>{c.author}</b>: {c.body}</span><span className="hint num">{dateFmt(L, c.at, true)}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <PublicActions
         token={token} locale={L} canRespond={view.canRespond}
-        doc={{ data: v.data, number: view.proposalNumber, version: v.version, clientName: snap.client.name, clientCompany: snap.client.company, issuerName: snap.issuer.name, issuerEmail: snap.issuer.email, expiresAt: v.expiresAt, link: null, signatures: view.signatures, verifyBase: await serverBase() }}
+        doc={{ data: displayData, number: view.proposalNumber, version: v.version, clientName: snap.client.name, clientCompany: snap.client.company, issuerName: snap.issuer.name, issuerEmail: snap.issuer.email, expiresAt: v.expiresAt, link: null, signatures: view.signatures, verifyBase: await serverBase() }}
       />
       {v.docHash && <p className="hint" style={{ overflowWrap: "anywhere" }}>{t.pdf_doc}: {v.docHash}</p>}
     </main>

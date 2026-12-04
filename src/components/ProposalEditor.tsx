@@ -22,6 +22,7 @@ import type { Profile } from "@/lib/service/library";
 import { calculateData, formatMoney } from "@/lib/money";
 import type { DocProps } from "@/lib/pdf/ProposalDocument";
 import type { ProposalView, EventView } from "@/lib/service/proposals";
+import type { VersionDiff } from "@/lib/diff";
 import type { CatalogRow } from "@/lib/service/library";
 import { defaultCurrency, type Locale, type ProposalData } from "@/lib/types";
 
@@ -43,11 +44,12 @@ type Props = {
   external?: ExternalSignature | null;
   charges?: ChargeView[];
   providerReady?: boolean;
+  versionDiff?: { fromVersion: number; toVersion: number; diff: VersionDiff } | null;
 };
 
 const strip = (d: ProposalView["latest"]["data"]): ProposalData => { const { snapshot: _s, ...rest } = d; void _s; return rest; };
 
-export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false, external = null, charges = [], providerReady = false }: Props) {
+export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false, external = null, charges = [], providerReady = false, versionDiff = null }: Props) {
   const t = tr(locale);
   const x = tx(locale);
   const acceptance = signatures.find((g) => g.role === "client");
@@ -62,6 +64,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const [blob, setBlob] = useState<Blob | null>(null);
   const [copied, setCopied] = useState(false);
   const [tplName, setTplName] = useState("");
+  const [replyText, setReplyText] = useState("");
   const [catalogPick, setCatalogPick] = useState("");
   const [clientList, setClientList] = useState(clients);
   const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
@@ -255,6 +258,23 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   <button className="btn" disabled={busy} onClick={() => act(async () => { const p = await api<{ id: string }>(`/api/proposals/${proposal.id}/duplicate`, "POST"); router.push(`/propostas/${p.id}`); })}>{t.duplicate}</button>
                 </div>
                 <ul className="timeline">{proposal.versions.map((x) => <li key={x.id}><span>{t.version} {x.version}</span><span className="row"><StatusPill status={x.status} locale={locale} /></span></li>)}</ul>
+                {versionDiff && (
+                  <div className="stack" style={{ gap: 6, paddingTop: 8, borderTop: "1px solid var(--border)", fontSize: 13 }}>
+                    <b>{tu(locale).diffTitle(versionDiff.fromVersion, versionDiff.toVersion)}</b>
+                    <span className="num">
+                      {formatMoney(versionDiff.diff.fromTotalCents, locale, data.currency)} → <b>{formatMoney(versionDiff.diff.toTotalCents, locale, data.currency)}</b>
+                      {versionDiff.diff.deltaCents !== 0 && ` (${versionDiff.diff.deltaCents > 0 ? "+" : "−"}${formatMoney(Math.abs(versionDiff.diff.deltaCents), locale, data.currency)})`}
+                    </span>
+                    {versionDiff.diff.addedItems.length > 0 && <span style={{ color: "var(--success)" }}>{tu(locale).diffAdded}: {versionDiff.diff.addedItems.join(", ")}</span>}
+                    {versionDiff.diff.removedItems.length > 0 && <span style={{ color: "var(--destructive)" }}>{tu(locale).diffRemoved}: {versionDiff.diff.removedItems.join(", ")}</span>}
+                    {versionDiff.diff.changedItems.length > 0 && (
+                      <span>{tu(locale).diffChanged}: {versionDiff.diff.changedItems.map((c) => `${c.name} (${formatMoney(c.fromCents, locale, data.currency)} → ${formatMoney(c.toCents, locale, data.currency)})`).join("; ")}</span>
+                    )}
+                    {versionDiff.diff.deltaCents === 0 && versionDiff.diff.addedItems.length === 0 && versionDiff.diff.removedItems.length === 0 && versionDiff.diff.changedItems.length === 0 && (
+                      <span className="hint">{tu(locale).diffNoChanges}</span>
+                    )}
+                  </div>
+                )}
               </section>
             </>
           )}
@@ -449,10 +469,34 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
             </ul>
           </section>}
 
-          {!template && comments.length > 0 && (
+          {!template && (comments.length > 0 || !draft) && (
             <section className="card stack" aria-labelledby="cm">
               <h2 id="cm">{t.comments}</h2>
-              <ul className="timeline">{comments.map((c, i) => <li key={i}><span><b>{c.author}</b>: {c.body}</span><span className="hint num">{dateFmt(locale, c.at, true)}</span></li>)}</ul>
+              {comments.length === 0 ? (
+                <p className="hint" style={{ margin: 0 }}>{t.noComments}</p>
+              ) : (
+                <ul className="timeline">{comments.map((c, i) => <li key={i}><span><b>{c.author}</b>: {c.body}</span><span className="hint num">{dateFmt(locale, c.at, true)}</span></li>)}</ul>
+              )}
+              <form
+                className="row"
+                style={{ gap: 8 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!replyText.trim()) return;
+                  void act(() => api(`/api/proposals/${proposal.id}/comment`, "POST", { body: replyText }), () => setReplyText(""));
+                }}
+              >
+                <input
+                  aria-label={tu(locale).replySend}
+                  className="in"
+                  style={{ flex: 1, minWidth: 180 }}
+                  placeholder={tu(locale).replyPlaceholder}
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  maxLength={2000}
+                />
+                <button type="submit" className="btn btn-sm" disabled={busy || !replyText.trim()}>{tu(locale).replySend}</button>
+              </form>
             </section>
           )}
 

@@ -2,7 +2,8 @@ import type { Db } from "@/lib/db";
 import { tx } from "@/lib/db";
 import { addDays, nowIso } from "@/lib/clock";
 import { canonical, newId, newToken, sha256 } from "@/lib/crypto";
-import { calculateData } from "@/lib/money";
+import { applySelectedOptionals, calculateData } from "@/lib/money";
+import { diffVersions, type VersionDiff } from "@/lib/diff";
 import { assertTransition, canTransition, isOpen, TransitionError, type Status } from "@/lib/status";
 import { draftDataSchema, emptyData, proposalDataSchema, type ProposalData, type Snapshot, type StoredData, type VersionRow, type Locale } from "@/lib/types";
 import { AppError, badRequest, conflict, notFound } from "./errors";
@@ -14,7 +15,7 @@ import { notifyOwner } from "./notifications";
 import { ensureChargesForAcceptedVersion } from "./charges";
 
 export type VersionView = {
-  id: string; version: number; status: Status; data: StoredData; totalCents: number; token: string | null; docHash: string | null;
+  id: string; version: number; status: Status; data: StoredData; totalCents: number; selectedOptionals: number[]; token: string | null; docHash: string | null;
   declineReason: string | null; createdAt: string; updatedAt: string; sentAt: string | null; expiresAt: string | null;
   viewedAt: string | null; respondedAt: string | null;
 };
@@ -25,8 +26,12 @@ export type ProposalView = {
 };
 export type EventView = { id: number; type: string; version: number | null; meta: Record<string, unknown>; at: string };
 
+const parseSel = (raw?: string): number[] => {
+  try { const a = JSON.parse(raw || "[]"); return Array.isArray(a) ? a.filter((x) => Number.isInteger(x) && x >= 0) : []; } catch { return []; }
+};
+
 const toVersion = (r: VersionRow): VersionView => ({
-  id: r.id, version: r.version, status: r.status, data: JSON.parse(r.data) as StoredData, totalCents: r.total_cents, token: r.token,
+  id: r.id, version: r.version, status: r.status, data: JSON.parse(r.data) as StoredData, totalCents: r.total_cents, selectedOptionals: parseSel(r.selected_optionals), token: r.token,
   docHash: r.doc_hash, declineReason: r.decline_reason, createdAt: r.created_at, updatedAt: r.updated_at, sentAt: r.sent_at,
   expiresAt: r.expires_at, viewedAt: r.viewed_at, respondedAt: r.responded_at,
 });
@@ -282,6 +287,37 @@ export function listComments(db: Db, ws: string, id: string): { version: number;
     .all(id) as { version: number; author: string; body: string; at: string }[];
 }
 
+/** Emissor responde comentários direto na proposta (aparece também no link público). */
+export function replyComment(db: Db, ws: string, proposalId: string, input: { body: string }): { version: number; author: string; body: string; at: string } {
+  return tx(db, () => {
+    ownedProposal(db, ws, proposalId);
+    const body = input.body.trim();
+    if (body.length < 1 || body.length > 2000) throw badRequest("comment_invalid");
+    const v = latestRow(db, proposalId);
+    const w = db.prepare("SELECT name FROM workspaces WHERE id=?").get(ws) as { name: string } | undefined;
+    const author = w?.name?.trim() || "Emissor";
+    const at = nowIso();
+    db.prepare("INSERT INTO comments (version_id, author, body, created_at) VALUES (?,?,?,?)").run(v.id, author, body, at);
+    logEvent(db, proposalId, v.id, "replied", { author });
+    return { version: v.version, author, body, at };
+  });
+}
+
+/** Compara a última versão da proposta com a versão imediatamente anterior. */
+export function latestVersionDiff(db: Db, ws: string, proposalId: string): { fromVersion: number; toVersion: number; diff: VersionDiff } | null {
+  ownedProposal(db, ws, proposalId);
+  const rows = db
+    .prepare("SELECT version, data FROM versions WHERE proposal_id=? ORDER BY version DESC LIMIT 2")
+    .all(proposalId) as { version: number; data: string }[];
+  if (rows.length < 2) return null;
+  const [toRow, fromRow] = rows;
+  return {
+    fromVersion: fromRow.version,
+    toVersion: toRow.version,
+    diff: diffVersions(JSON.parse(fromRow.data) as StoredData, JSON.parse(toRow.data) as StoredData),
+  };
+}
+
 // ---- Lado do cliente (link público) ----
 
 type SignatureViewT = ReturnType<typeof listSignatures>[number];
@@ -342,7 +378,7 @@ export async function requestSignatureCode(db: Db, token: string, input: { name:
 }
 
 /** Assina como cliente: confere o código enviado ao e-mail da proposta, grava a assinatura com selo e aceita. */
-export function acceptPublic(db: Db, token: string, input: { challengeId: string; code: string; consent: boolean; ip: string; userAgent: string }): RespondResult {
+export function acceptPublic(db: Db, token: string, input: { challengeId: string; code: string; consent: boolean; selectedOptionals?: number[]; ip: string; userAgent: string }): RespondResult {
   return tx(db, () => {
     const row = byToken(db, token);
     if (!row) throw notFound();
@@ -358,11 +394,13 @@ export function acceptPublic(db: Db, token: string, input: { challengeId: string
     const who = consumeChallenge(db, cur.id, input.challengeId, input.code);
     const at = nowIso();
     const hash = cur.doc_hash as string;
-    db.prepare("UPDATE versions SET status='aceita', responded_at=?, updated_at=? WHERE id=?").run(at, at, cur.id);
+    const d = JSON.parse(cur.data) as StoredData;
+    const validOpt = [...new Set((input.selectedOptionals ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < d.items.length && d.items[i].optional))].sort((a, b) => a - b);
+    const finalTotal = validOpt.length ? calculateData(applySelectedOptionals(d, validOpt)).totalCents : cur.total_cents;
+    db.prepare("UPDATE versions SET status='aceita', selected_optionals=?, total_cents=?, responded_at=?, updated_at=? WHERE id=?").run(JSON.stringify(validOpt), finalTotal, at, at, cur.id);
     const sig = recordSignature(db, { versionId: cur.id, role: "client", name: who.name, document: who.document, email: who.email, method: METHOD_CLIENT, ip: input.ip, userAgent: input.userAgent, docHash: hash, proposalNumber: cur.pnumber, version: cur.version });
     ensureChargesForAcceptedVersion(db, cur.id);
-    logEvent(db, cur.pid, cur.id, "accepted", { name: who.name, code: sig.code });
-    const d = JSON.parse(cur.data) as StoredData;
+    logEvent(db, cur.pid, cur.id, "accepted", { name: who.name, code: sig.code, selectedOptionals: validOpt });
     notifyOwner(db, cur.ws, {
       proposalId: cur.pid,
       type: "accepted",
