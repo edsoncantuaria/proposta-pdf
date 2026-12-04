@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, Search, Users } from "lucide-react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Pager } from "./Pager";
 import { CsvImport } from "./CsvImport";
 import { api, ApiError } from "@/lib/client";
@@ -18,6 +19,7 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
   const router = useRouter();
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [askDel, setAskDel] = useState(false);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -27,8 +29,10 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
     catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); setBusy(false); }
   }
   async function remove() {
-    if (!c || !confirm(t.confirmDelete)) return;
-    await api(`/api/clients/${c.id}`, "DELETE"); router.refresh(); onDone();
+    if (!c) return;
+    setBusy(true);
+    try { await api(`/api/clients/${c.id}`, "DELETE"); router.refresh(); onDone(); }
+    finally { setBusy(false); setAskDel(false); }
   }
   const id = c?.id ?? "new";
   return (
@@ -45,8 +49,9 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
       <div className="row">
         <button className="btn btn-primary" disabled={busy}>{t.save}</button>
         <button type="button" className="btn btn-ghost" onClick={onDone}>{t.cancel}</button>
-        {c && <button type="button" className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={remove}>{t.delete}</button>}
+        {c && <button type="button" className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={() => setAskDel(true)}>{t.delete}</button>}
       </div>
+      <ConfirmDialog open={askDel} title={tu(locale).confirmTitle} message={t.confirmDelete} confirmLabel={t.delete} cancelLabel={t.cancel} danger busy={busy} onConfirm={remove} onCancel={() => setAskDel(false)} />
     </form>
   );
 }
@@ -79,9 +84,9 @@ export function ClientsManager({ clients, total, page, q, locale }: { clients: C
                 <thead><tr><th scope="col">{u.colName}</th><th scope="col">{u.colCompany}</th><th scope="col">{u.colEmail}</th><th scope="col" className="n">{u.colProposals}</th><th scope="col"><span className="sr">{t.save}</span></th></tr></thead>
                 <tbody>
                   {clients.map((c) => (
-                    <tr key={c.id}>
+                    <tr key={c.id} className="click-row" onClick={() => { setEditing(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                       <td><b>{c.name}</b></td><td>{c.company || "—"}</td><td>{c.email || "—"}</td><td className="n">{c.proposals}</td>
-                      <td className="n"><button className="btn btn-sm" onClick={() => { setEditing(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${t.edit} ${c.name}`}>{t.edit}</button></td>
+                      <td className="n" onClick={(e) => e.stopPropagation()}><button className="btn btn-sm" onClick={() => { setEditing(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${t.edit} ${c.name}`}>{t.edit}</button></td>
                     </tr>
                   ))}
                 </tbody>

@@ -18,6 +18,7 @@ import type { ExternalSignature } from "@/lib/service/external";
 import type { ChargeView } from "@/lib/service/charges";
 import { ExternalSign } from "./ExternalSign";
 import { ChargesPanel } from "./ChargesPanel";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { Profile } from "@/lib/service/library";
 import { calculateData, formatMoney } from "@/lib/money";
 import type { DocProps } from "@/lib/pdf/ProposalDocument";
@@ -65,6 +66,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
   const [copied, setCopied] = useState(false);
   const [tplName, setTplName] = useState("");
   const [replyText, setReplyText] = useState("");
+  const [askDelete, setAskDelete] = useState(false);
   const [catalogPick, setCatalogPick] = useState("");
   const [clientList, setClientList] = useState(clients);
   const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
@@ -506,7 +508,18 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
               <input aria-label={t.templateName} className="in" style={{ flex: 1, minWidth: 180 }} placeholder={t.templateName} value={tplName} onChange={(e) => setTplName(e.target.value)} />
               <button className="btn" disabled={busy || !tplName.trim()} onClick={() => act(() => api(`/api/proposals/${proposal.id}/template`, "POST", { name: tplName }), () => setTplName(""))}>{t.saveAsTemplate}</button>
             </div>
-            {draft && proposal.versions.length === 1 && <div className="row"><button className="btn btn-danger btn-sm" onClick={() => { if (confirm(t.confirmDelete)) act(async () => { await api(`/api/proposals/${proposal.id}`, "DELETE"); router.push("/propostas"); }); }}>{t.delete}</button></div>}
+            {draft && proposal.versions.length === 1 && <div className="row"><button className="btn btn-danger btn-sm" onClick={() => setAskDelete(true)}>{t.delete}</button></div>}
+            <ConfirmDialog
+              open={askDelete}
+              title={tu(locale).confirmTitle}
+              message={t.confirmDelete}
+              confirmLabel={t.delete}
+              cancelLabel={t.cancel}
+              danger
+              busy={busy}
+              onConfirm={async () => { setAskDelete(false); await act(async () => { await api(`/api/proposals/${proposal.id}`, "DELETE"); router.push("/propostas"); }); }}
+              onCancel={() => setAskDelete(false)}
+            />
           </section>}
         </div>
 

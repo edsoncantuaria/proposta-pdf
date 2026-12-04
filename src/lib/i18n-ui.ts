@@ -107,6 +107,9 @@ const pt = {
   quickThemeLight: "Tema claro",
   quickThemeDark: "Tema escuro",
   quickShortcutsHint: "Ctrl+K buscar · Alt+N nova proposta · Esc fechar",
+  // ações rápidas e modal
+  rowActions: "Mais ações",
+  confirmTitle: "Confirmar exclusão",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -204,6 +207,8 @@ const en: Ui = {
   quickThemeLight: "Light theme",
   quickThemeDark: "Dark theme",
   quickShortcutsHint: "Ctrl+K search · Alt+N new proposal · Esc close",
+  rowActions: "More actions",
+  confirmTitle: "Confirm deletion",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];

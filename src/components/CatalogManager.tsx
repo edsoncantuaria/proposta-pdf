@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Package, Plus, Search } from "lucide-react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Pager } from "./Pager";
 import { CsvImport } from "./CsvImport";
 import { MoneyInput } from "./Inputs";
@@ -20,6 +21,7 @@ function ItemForm({ row, locale, onDone }: { row?: Row; locale: Locale; onDone: 
   const [cents, setCents] = useState(row?.priceCents ?? 0);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [askDel, setAskDel] = useState(false);
   const id = row?.id ?? "new";
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,8 +31,10 @@ function ItemForm({ row, locale, onDone }: { row?: Row; locale: Locale; onDone: 
     catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); setBusy(false); }
   }
   async function remove() {
-    if (!row || !confirm(t.confirmDelete)) return;
-    await api(`/api/catalog/${row.id}`, "DELETE"); router.refresh(); onDone();
+    if (!row) return;
+    setBusy(true);
+    try { await api(`/api/catalog/${row.id}`, "DELETE"); router.refresh(); onDone(); }
+    finally { setBusy(false); setAskDel(false); }
   }
   return (
     <form className="card stack" onSubmit={submit}>
@@ -44,8 +48,9 @@ function ItemForm({ row, locale, onDone }: { row?: Row; locale: Locale; onDone: 
       <div className="row">
         <button className="btn btn-primary" disabled={busy}>{t.save}</button>
         <button type="button" className="btn btn-ghost" onClick={onDone}>{t.cancel}</button>
-        {row && <button type="button" className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={remove}>{t.delete}</button>}
+        {row && <button type="button" className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={() => setAskDel(true)}>{t.delete}</button>}
       </div>
+      <ConfirmDialog open={askDel} title={tu(locale).confirmTitle} message={t.confirmDelete} confirmLabel={t.delete} cancelLabel={t.cancel} danger busy={busy} onConfirm={remove} onCancel={() => setAskDel(false)} />
     </form>
   );
 }
@@ -78,9 +83,9 @@ export function CatalogManager({ items, total, page, q, locale }: { items: Row[]
                 <thead><tr><th scope="col">{u.colItem}</th><th scope="col">{u.colDescription}</th><th scope="col">{u.colUnit}</th><th scope="col" className="n">{u.colPrice}</th><th scope="col"><span className="sr">{t.edit}</span></th></tr></thead>
                 <tbody>
                   {items.map((r) => (
-                    <tr key={r.id}>
+                    <tr key={r.id} className="click-row" onClick={() => { setEditing(r.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                       <td><b>{r.name}</b></td><td className="muted">{r.description || "—"}</td><td>{r.unit || "—"}</td><td className="n"><b>{formatMoney(r.priceCents, locale, defaultCurrency(locale))}</b></td>
-                      <td className="n"><button className="btn btn-sm" onClick={() => { setEditing(r.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${t.edit} ${r.name}`}>{t.edit}</button></td>
+                      <td className="n" onClick={(e) => e.stopPropagation()}><button className="btn btn-sm" onClick={() => { setEditing(r.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${t.edit} ${r.name}`}>{t.edit}</button></td>
                     </tr>
                   ))}
                 </tbody>

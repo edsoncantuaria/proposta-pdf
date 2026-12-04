@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookMarked, Plus, Search } from "lucide-react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Pager } from "./Pager";
 import { api, ApiError } from "@/lib/client";
 import { formatMoney } from "@/lib/money";
@@ -21,11 +22,18 @@ export function TemplatesList({ templates, total, page, q, locale }: { templates
   const [from, setFrom] = useState<"blank" | "starter">("starter");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  async function remove(id: string) {
-    if (!confirm(t.confirmDelete)) return;
-    await api(`/api/templates/${id}`, "DELETE");
-    router.refresh();
+  async function confirmRemove() {
+    if (!deletingId) return;
+    setBusy(true);
+    try {
+      await api(`/api/templates/${deletingId}`, "DELETE");
+      setDeletingId(null);
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
   }
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -74,7 +82,7 @@ export function TemplatesList({ templates, total, page, q, locale }: { templates
                   <div className="row">
                     <Link className="btn btn-sm btn-primary" href={`/propostas/nova?modelo=${x.id}`}>{t.useTemplate}</Link>
                     <Link className="btn btn-sm" href={`/modelos/${x.id}`}>{u.templateEdits}</Link>
-                    <button className="btn btn-sm btn-danger" style={{ marginLeft: "auto" }} onClick={() => remove(x.id)}>{t.delete}</button>
+                    <button className="btn btn-sm btn-danger" style={{ marginLeft: "auto" }} onClick={() => setDeletingId(x.id)}>{t.delete}</button>
                   </div>
                 </div>
               ))}
@@ -83,6 +91,7 @@ export function TemplatesList({ templates, total, page, q, locale }: { templates
           <Pager base="/modelos" params={{ q }} page={page} total={total} labels={{ prev: u.prev, next: u.next, of: u.of }} />
         </>
       )}
+      <ConfirmDialog open={!!deletingId} title={u.confirmTitle} message={t.confirmDelete} confirmLabel={t.delete} cancelLabel={t.cancel} danger busy={busy} onConfirm={confirmRemove} onCancel={() => setDeletingId(null)} />
     </div>
   );
 }

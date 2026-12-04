@@ -237,3 +237,13 @@ a.tab { display: inline-flex; align-items: center; text-decoration: none; color:
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0; }
 .kv dt { color: var(--muted-foreground); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
+.tbl tbody tr.click-row { cursor: pointer; transition: background 140ms ease; }
+.tbl tbody tr.click-row:hover { background: var(--muted); }
+.menu-wrap { position: relative; display: inline-flex; justify-content: flex-end; }
+.menu-pop { position: absolute; right: 0; top: calc(100% + 6px); min-width: 170px; z-index: 50; padding: 6px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-float); display: grid; gap: 2px; }
+.menu-pop.up { top: auto; bottom: calc(100% + 6px); }
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--foreground); font-size: 14px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--muted); outline: none; }
+.menu-item.danger { color: var(--destructive); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; padding: 16px; }
+.modal-box { width: 100%; max-width: 420px; gap: 12px; box-shadow: var(--shadow-float); }
