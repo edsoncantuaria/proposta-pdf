@@ -20,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> Versão 0.3.0, instância única, uso próprio e demonstração. A proposta usa assinatura eletrônica avançada (Lei 14.063/2020) com anexo opcional de PDF assinado no gov.br/ICP-Brasil, e cobrança por boleto ligada às parcelas (manual ou via Asaas). Defina `BRIO_SMTP_URL` para os e-mails chegarem às pessoas; sem isso vão para um arquivo de log. Veja [docs/runbook.md](docs/runbook.md).
+> Versão 0.3.0, instância única (um dono por espaço), pronta para uso em produção no seu servidor. A proposta usa assinatura eletrônica avançada (Lei 14.063/2020) com anexo opcional de PDF assinado no gov.br/ICP-Brasil, e cobrança por boleto ligada às parcelas (manual ou via Asaas). Defina `BRIO_SMTP_URL` para os e-mails chegarem às pessoas; sem isso vão para um arquivo de log. Veja [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Editor do Brio: formulário de itens à esquerda e a prévia do PDF A4 à direita" width="760">
@@ -75,7 +75,7 @@ Ou com Docker: `docker build -t brio .` e `docker run -p 3000:3000 -v brio-data:
 ```sh
 npm run check      # glossário, tokens, lint, tipos, testes unitários e de integração
 npm run build
-npx playwright test  # 8 jornadas, axe, regressão visual em 1440 e 390 (precisa do Google Chrome)
+npx playwright test  # 18 testes ponta a ponta, axe, regressão visual em 1440 e 390 (precisa do Google Chrome)
 ```
 
 Os mesmos comandos rodam em `.github/workflows/ci.yml`. As imagens de referência da regressão visual (`tests/e2e/__screenshots__`) foram geradas em uma máquina Linux; outro sistema pode renderizar as fontes de outro jeito e exigir `--update-snapshots`.

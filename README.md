@@ -24,7 +24,7 @@
 </div>
 
 > [!IMPORTANT]
-> Version 0.3.0, single instance, personal use and demo. Proposals use advanced electronic signature (Brazilian Law 14.063/2020) with optional gov.br/ICP-Brasil PDF attachment, and installment boleto billing (manual or via Asaas). Set `BRIO_SMTP_URL` so emails reach people; without it they go to a log file. See [docs/runbook.md](docs/runbook.md).
+> Version 0.3.0, single instance (one owner per workspace), ready to use in production on your own server. Proposals use advanced electronic signature (Brazilian Law 14.063/2020) with optional gov.br/ICP-Brasil PDF attachment, and installment boleto billing (manual or via Asaas). Set `BRIO_SMTP_URL` so emails reach people; without it they go to a log file. See [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Brio editor: item form on the left and the A4 PDF preview on the right" width="760">
@@ -60,7 +60,7 @@ npm ci
 npm run dev        # http://localhost:3000
 ```
 
-Create an account on the landing page, pick the "Projeto de site" template, choose a client and press "Enviar proposta". For a populated demo, in a second terminal: `npm run seed` (account `demo@brio.test`, password in `scripts/seed.mjs`).
+Create an account on the landing page, pick the "Projeto de site" template, choose a client and press "Enviar proposta". For a populated demo, in a second terminal: `npm run seed` (optional sample data, account `demo@brio.test`, password in `scripts/seed.mjs`).
 
 ## Install
 
@@ -79,7 +79,7 @@ Or with Docker: `docker build -t brio .` and `docker run -p 3000:3000 -v brio-da
 ```sh
 npm run check      # glossary, design tokens, lint, types, unit and integration tests
 npm run build
-npx playwright test  # 8 journeys, axe, visual regression at 1440 and 390 (needs Google Chrome)
+npx playwright test  # 18 end-to-end tests, axe, visual regression at 1440 and 390 (needs Google Chrome)
 ```
 
 The same commands run in `.github/workflows/ci.yml`. The visual baselines in `tests/e2e/__screenshots__` were generated on one Linux machine; another OS may render fonts differently and need `--update-snapshots`.
