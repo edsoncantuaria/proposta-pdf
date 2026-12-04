@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, BookMarked, CalendarCheck, FileText, LayoutGrid, MoreHorizontal, Package, Settings, Users } from "lucide-react";
 import { Mark } from "./Logo";
+import { NotificationsBell } from "./NotificationsBell";
 import { tr } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
@@ -13,7 +14,7 @@ function Item({ href, k, label, current }: { href: string; k: keyof typeof icons
   return <Link className="nav" href={href} aria-current={current}><I aria-hidden="true" />{label}</Link>;
 }
 
-export function AppNav({ locale, workspace, logo }: { locale: Locale; workspace: string; logo?: string }) {
+export function AppNav({ locale, workspace, logo, unread = 0 }: { locale: Locale; workspace: string; logo?: string; unread?: number }) {
   const t = tr(locale);
   const path = usePathname();
   const cur = (href: string) => (path === href || path.startsWith(href + "/") ? "page" : undefined);
@@ -37,6 +38,7 @@ export function AppNav({ locale, workspace, logo }: { locale: Locale; workspace:
         <Item href="/modelos" k="modelos" label={t.navTemplates} current={cur("/modelos")} />
         <Item href="/resultados" k="resultados" label={t.navResults} current={cur("/resultados")} />
         <div className="spacer" />
+        <NotificationsBell locale={locale} initialUnread={unread} />
         <Item href="/conta" k="conta" label={t.navAccount} current={cur("/conta")} />
       </aside>
       <nav className="dock" aria-label="Principal">

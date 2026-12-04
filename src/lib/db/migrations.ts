@@ -199,4 +199,21 @@ CREATE TABLE external_signatures (
 );
 `,
   },
+  {
+    id: 6,
+    name: "notificacoes",
+    sql: `
+CREATE TABLE notifications (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  proposal_id TEXT REFERENCES proposals(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  read_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX notifications_ws ON notifications(workspace_id, read_at, created_at);
+`,
+  },
 ];

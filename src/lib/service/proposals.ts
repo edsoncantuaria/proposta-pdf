@@ -10,6 +10,7 @@ import { isTaxId } from "@/lib/br";
 import { verifyPassword } from "./auth";
 import { requireOtp } from "./totp";
 import { consumeChallenge, listSignatures, recordSignature, requestClientCode, METHOD_CLIENT, METHOD_ISSUER, METHOD_ISSUER_TOTP } from "./signatures";
+import { notifyOwner } from "./notifications";
 
 export type VersionView = {
   id: string; version: number; status: Status; data: StoredData; totalCents: number; token: string | null; docHash: string | null;
@@ -301,6 +302,14 @@ export function openPublic(db: Db, token: string, opts: { countView: boolean; ip
     const at = nowIso();
     db.prepare("UPDATE versions SET status='vista', viewed_at=?, updated_at=? WHERE id=? AND status='enviada'").run(at, at, cur.id);
     logEvent(db, cur.pid, cur.id, "viewed");
+    const d = JSON.parse(cur.data) as StoredData;
+    const who = d.snapshot?.client.name || "Cliente";
+    notifyOwner(db, cur.ws, {
+      proposalId: cur.pid,
+      type: "viewed",
+      title: `Proposta #${cur.pnumber} vista por ${who}`,
+      body: `${d.title} (v${cur.version}) foi aberta pelo link do cliente.`,
+    });
     cur = byToken(db, token)!;
   } else if (opts.countView && cur.status === "vista") {
     logEvent(db, cur.pid, cur.id, "opened");
@@ -351,6 +360,13 @@ export function acceptPublic(db: Db, token: string, input: { challengeId: string
     db.prepare("UPDATE versions SET status='aceita', responded_at=?, updated_at=? WHERE id=?").run(at, at, cur.id);
     const sig = recordSignature(db, { versionId: cur.id, role: "client", name: who.name, document: who.document, email: who.email, method: METHOD_CLIENT, ip: input.ip, userAgent: input.userAgent, docHash: hash, proposalNumber: cur.pnumber, version: cur.version });
     logEvent(db, cur.pid, cur.id, "accepted", { name: who.name, code: sig.code });
+    const d = JSON.parse(cur.data) as StoredData;
+    notifyOwner(db, cur.ws, {
+      proposalId: cur.pid,
+      type: "accepted",
+      title: `Proposta #${cur.pnumber} aceita por ${who.name}`,
+      body: `${d.title} (v${cur.version}) foi assinada. Código de verificação: ${sig.code}.`,
+    });
     return { status: "aceita" as Status, acceptedAt: sig.signed_at, docHash: hash };
   });
 }
@@ -368,6 +384,14 @@ export function declinePublic(db: Db, token: string, input: { reason?: string })
     const reason = (input.reason ?? "").trim().slice(0, 500);
     db.prepare("UPDATE versions SET status='recusada', decline_reason=?, responded_at=?, updated_at=? WHERE id=?").run(reason || null, at, at, cur.id);
     logEvent(db, cur.pid, cur.id, "declined", { reason });
+    const d = JSON.parse(cur.data) as StoredData;
+    const who = d.snapshot?.client.name || "Cliente";
+    notifyOwner(db, cur.ws, {
+      proposalId: cur.pid,
+      type: "declined",
+      title: `Proposta #${cur.pnumber} recusada por ${who}`,
+      body: reason ? `Motivo informado: ${reason}` : `${d.title} (v${cur.version}) foi recusada.`,
+    });
     return { status: "recusada" as Status };
   });
 }
@@ -386,6 +410,12 @@ export function commentPublic(db: Db, token: string, input: { author: string; bo
     if (n >= 20) throw new AppError(429, "too_many_comments");
     db.prepare("INSERT INTO comments (version_id, author, body, created_at) VALUES (?,?,?,?)").run(cur.id, author, body, nowIso());
     logEvent(db, cur.pid, cur.id, "commented", { author });
+    notifyOwner(db, cur.ws, {
+      proposalId: cur.pid,
+      type: "commented",
+      title: `Comentário na proposta #${cur.pnumber}`,
+      body: `${author}: ${body.slice(0, 180)}`,
+    });
   });
 }
 

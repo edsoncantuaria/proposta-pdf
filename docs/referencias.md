@@ -1,100 +1,102 @@
-# Referências (Etapa A, 2026-12-03)
+# Referências e lacunas de produto (atualizado para v0.3.0, 2026-12-03)
 
 Regra do padrão: inspiração é estrutura e princípio. Nenhum layout, texto ou identidade foi copiado.
 
 ## Limites da pesquisa (leia antes)
 
-- **Mobbin, Refero, Page Flows e Land-book** respondem com a página pública, mas o conteúdo de telas e fluxos fica atrás de login (Land-book devolveu 403 por `curl`). **Não vi telas desses acervos.** Não conto como referência visual verificada.
-- A base real desta pesquisa são **páginas oficiais dos fornecedores** (lidas por `curl` e por busca) e **comparativos de terceiros**. Texto de fornecedor é marketing: serve como lista de funcionalidades esperadas, não como prova de qualidade.
-- **PandaDoc**: o site oficial devolveu uma tela de verificação de navegador (checkpoint). As afirmações abaixo vêm do resumo da busca (páginas do próprio PandaDoc e Capterra/G2), não da leitura da página.
-- Notion e Pitch (citados no pedido) **não foram pesquisados**. Ficam fora desta lista em vez de entrar com afirmação inventada.
-- Preços variam entre fontes; **não** cito valores.
+- **Mobbin, Refero, Page Flows e Land-book** respondem com a página pública, mas o conteúdo de telas e fluxos fica atrás de login (Land-book devolveu 403 por `curl`). **Não vi telas completas desses acervos.** Não entram como evidência visual verificada.
+- A base real desta pesquisa são **páginas oficiais dos fornecedores** e **comparativos públicos** (G2, Capterra e reviews técnicos) de 9 produtos: **PandaDoc, Proposify, Qwilr, Bonsai, HoneyBook, Better Proposals, DocuSign, Notion e Pitch**. Texto de fornecedor é marketing: serve como mapa de recursos esperados pelo mercado, não como prova de qualidade.
+- **PandaDoc**: o site oficial aplica checkpoint de navegador; os dados vêm das páginas indexadas do próprio PandaDoc e de comparativos (G2/Capterra).
+- Preços mudam com frequência; **não** cito valores.
 
-## Produtos de proposta (6)
+## Matriz: recurso × produto × Brio (estado atual, pós-v0.2.0)
 
-| Produto | O que o fornecedor/terceiros dizem | Aproveito (estrutura) | NÃO copio |
+Legenda: **Sim** = nativo; **Parcial** = existe parte do fluxo; **Não** = ausente; **Fora** = fora de escopo deliberado.
+
+| Recurso | PandaDoc | Proposify | Qwilr | Bonsai | HoneyBook | Better Proposals | DocuSign | Notion | Pitch | **Brio hoje** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Proposta como link web + PDF | Sim | Sim | Sim (web) | Sim | Sim (Smart File) | Sim | Não (só PDF) | Sim (web) | Sim (deck) | **Sim** (PDF fiel + link público) |
+| Versões imutáveis após envio | Parcial | Parcial | Não (edita ao vivo) | Não | Parcial | Parcial | Sim (envelope) | Não | Não | **Sim** (v+1 trava anterior) |
+| Catálogo + modelos reutilizáveis | Sim | Sim | Sim | Sim | Sim | Sim | Parcial | Sim | Sim | **Sim** (editáveis + CSV) |
+| Itens opcionais interativos (cliente marca e recalcula) | Sim | Sim | Sim | Não | Sim | Sim | Não | Parcial (toggles) | Não | **Parcial** (exibe opcionais, mas cliente não marca nem recalcula) |
+| Assinatura eletrônica + trilha de auditoria | Sim | Sim | Sim | Sim | Sim | Sim | Sim | Não | Não | **Sim** (Lei 14.063/2020, Ed25519, `/verificar`, TOTP, anexo ICP-Brasil) |
+| Envio da proposta / lembrete por e-mail pelo app | Sim | Sim | Sim | Sim | Sim | Sim | Sim | Não | Parcial | **Não** (SMTP existe só para código de assinatura e reset de senha) |
+| Notificação quando cliente abre, comenta ou assina | Sim | Sim | Sim | Sim | Sim | Sim | Sim | Parcial | Sim | **Não** (registra evento no banco, mas não avisa o emissor por e-mail nem no app) |
+| Comentários e negociação (cliente ↔ emissor) | Sim | Parcial (interno) | Chat externo | Não | Sim (portal) | Chat externo | Não | Sim (inline) | Sim | **Parcial** (cliente comenta, mas emissor não responde nem resolve na proposta) |
+| Follow-up / lembrete acionável | Sim (auto) | Manual | Parcial | Parcial | Sim (auto) | Sim (Nudge) | Sim (auto) | Não | Não | **Parcial** (lista "Pede atenção" + texto WhatsApp; sem envio por e-mail nem registro de lembrete) |
+| Pagamento / cobrança por boleto ligada às parcelas | Sim (gateway) | Sim (Stripe) | Sim (Stripe) | Sim | Sim | Sim (Stripe) | Parcial | Não | Não | **Não** (só campo de texto livre; sem boletos por parcela nem conferência) |
+| Comparação visual entre versões (v1 vs v2) | Parcial | Não | Não | Não | Não | Não | Não | Sim (histórico) | Não | **Não** (lista versões, mas não mostra o que mudou de preço/itens/prazo) |
+| Busca global e atalhos de teclado (`Ctrl+K`) | Parcial | Não | Não | Não | Não | Não | Não | Sim | Sim | **Não** (só busca local dentro de cada listagem) |
+| Painel do dia ("Hoje") com atividade e onboarding | Sim | Sim | Sim | Sim | Sim | Sim | Sim | Sim | Sim | **Parcial** (muito espaço vazio no desktop; sem feed de atividade nem checklist de primeiros passos) |
+| Relatório / funil de conversão | Sim | Sim | Sim | Sim | Sim | Sim | Parcial | Não | Sim | **Sim** (ganho/aberto/perdido, funil, por mês/cliente, CSV) |
+| Tema escuro completo + troca rápida | Não | Não | Não | Não | Não | Não | Não | Sim | Sim | **Parcial** (existe CSS dark, mas sem alternador rápido na navegação) |
+| Exportar/importar dados, backup e apagar conta | Parcial | Parcial | Não | Parcial | Parcial | Não | Parcial | Sim | Não | **Sim** (JSON, CSV, backup SQLite, apagar conta) |
+| Rascunho assistido por IA (opcional) | Sim | Não | Sim | Não | Sim | Não | Não | Sim | Sim | **Sim** (opcional via OpenRouter) |
+| Desempenho mobile (Editor Lighthouse >= 95) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | **Não** (Editor = 80; TBT 670 ms por montar PDF na thread principal ao abrir) |
+
+## Lacunas reais para quem usa o Brio toda semana
+
+Avaliadas pelo critério **impacto no uso semanal × esforço**, ignorando recursos de ERP ou equipe grande (fora de escopo do modo solo):
+
+1. **O emissor fica no escuro sobre o que o cliente faz (Notificações + Envio por e-mail):** hoje o Brio grava "vista", "comentou" e "assinou" no SQLite, mas **não avisa o Edson** nem permite enviar o link/lembrete por e-mail diretamente do app. No PandaDoc, Qwilr, Better Proposals, Proposify e Pitch, o alerta imediato de abertura/aceite é o gatilho que faz o freelancer responder na hora certa e fechar o projeto.
+2. **Editor trava ao abrir (Lighthouse 80, TBT 670 ms):** montar `@react-pdf/renderer` + `pdfjs-dist` automaticamente 450 ms após abrir o editor bloqueia a thread principal em mobile e atrasa a digitação. Mover a montagem/prévia para sob demanda (com prévia leve instantânea ou carregamento acionado/ocioso em worker) é obrigatório para uso confortável e para bater Lighthouse >= 95 em todas as telas.
+3. **Tela "Hoje" vazia no desktop e sem guia de primeiro uso:** no desktop sobram áreas vazias; faltam o feed de atividade recente (quem abriu, comentou, assinou), o resumo de status do funil clicável, atalhos rápidos e um checklist de primeiros passos (dados do emissor, 1º cliente, 1ª proposta enviada) que some ao concluir.
+4. **Opcionais da proposta são estáticos:** o modelo de dados já suporta `optional: true`, mas o cliente não pode marcar os adicionais que quer incluir vendo o total e as parcelas recalcularem na hora (padrão Qwilr, PandaDoc, HoneyBook e Better Proposals).
+5. **Cobrança por boleto com conferência de pagamento (decisão do Edson):** depois da proposta aceita, cada parcela precisa virar uma cobrança real (status aberto, pago, vencido, cancelado) com dois modos: **manual** (colar linha digitável de 47/48 dígitos com validação dos dígitos verificadores, extração de valor, vencimento e banco, anexo do PDF e baixa manual — deixando claro que não existe API pública para saber se um boleto de terceiros foi pago) e **automático** (interface `BoletoProvider`, driver inicial Asaas com sandbox, webhook autenticado/idempotente e botão "Conferir agora"; Efí e Inter documentados como próximos drivers). Pix e cartão seguem fora de escopo.
+6. **Negociação e versões incompletas:** o cliente comenta na proposta, mas o emissor não consegue responder no próprio Brio nem ver rapidamente o que mudou entre a v1 e a v2 (diff de valor, itens e prazo).
+7. **Navegação lenta para uso recorrente:** sem busca global (`Ctrl+K` / `Cmd+K`), sem atalhos de teclado (`N` nova proposta, `?` ajuda) e sem troca rápida de tema claro/escuro na barra lateral.
+8. **Landing e acabamento visual abaixo do `agendaf.com.br`:** a revisão da v0.1.0 deu 8,3 em acabamento visual — o hero é plano e contido, a landing ainda não tem prints atualizados da v0.2/v0.3 nem composição desktop + celular com o mesmo impacto visual do AestheticFlow.
+9. **Prontidão de produção (Docker + `deploy/` + `docs/runbook.md` + `/health`):** falta a pasta `deploy/` conforme `padrao-deploy-edsondev.md` (`mem_limit: 192m`, `cpus: 0.25`, `pids_limit: 100`, `read_only` + `tmpfs`, `cap_drop: [ALL]`, `no-new-privileges`, `healthcheck /health`), o runbook de operação (local, SMTP, backup/restore) e a medição real da imagem Docker sob teto de 192 MB.
+10. **Higiene técnica e documentação defasada:** `docs/relatorio.md` e `docs/revisao.md` ainda descrevem a v0.1.0 (54 testes); `docs/decisoes.md` precisa registrar a decisão do Edson sobre TOTP e anexo ICP-Brasil/gov.br; há 8 warnings de ESLint e warning de `metadataBase`.
+
+## Plano priorizado — Top 10 para a v0.3.0
+
+| # | Melhoria | Impacto no uso real | Esforço |
 |---|---|---|---|
-| **PandaDoc** | Editor arrastar-e-soltar, tabela de preços com quantidade que recalcula, alerta de abertura/visualização, tempo por seção, trilha de auditoria; assinatura incluída | Total que recalcula na hora; evento "abriu" como notificação; trilha de auditoria do aceite | Editor de blocos livre (escopo enorme), assinatura multiparte, 30 integrações |
-| **Qwilr** | Proposta como **página web**; cliente escolhe pacote/opcional no próprio documento; aceite e pagamento no mesmo fluxo; analytics por seção | Proposta como página, não anexo; opcionais que o cliente liga e desliga com o total recalculando (fica como v0.2, ver `produto.md`) | Cobrança Stripe embutida, CRM sync, MCP |
-| **Bonsai** | Pacote para freelancer: proposta, contrato, fatura, portal do cliente; proposta editável depois de enviada | Fio proposta → aceite como fecho; **cuidado**: editável depois de enviada é o problema que a gente resolve com versão travada | Escopo de ERP (fatura, tempo, impostos, contabilidade) |
-| **Better Proposals** | Verbos do produto: Criar, Enviar, Acompanhar, Assinar; "follow up" como etapa própria; biblioteca grande de modelos | **Follow-up como parte do produto**, não de outro app; modelos como ponto de partida do primeiro uso | Biblioteca de 260 modelos (a gente entrega poucos e bons) |
-| **Proposify** | Filtro por data, responsável, etapa e status; abre/quantas vezes/quais seções; métrica de "quantas vezes foi vista" | Lista filtrável por status com contagem; lembrar que "vista" não é "aceita" | Estatística de fornecedor tomada como verdade (o número que eles publicam não é verificado por terceiro) |
-| **HoneyBook** | Proposta que junta oferta, contrato e pagamento; pacotes e extras; portal do cliente | Pacotes/extras como linhas opcionais; um link único que o cliente entende | Contrato + pagamento + automações de agenda (fora de escopo) |
+| **1** | **Notificações reais + envio de proposta e lembrete por e-mail** (aviso por e-mail e sino/feed no app quando cliente abre, comenta, assina ou recusa; botão "Enviar por e-mail" na proposta e no lembrete de "Hoje", usando driver SMTP/log já existente) | Altíssimo — fecha o ciclo de acompanhamento sem depender de conferir o app no escuro | Médio |
+| **2** | **Cobrança por boleto com conferência de pagamento** (parcelas da proposta aceita viram cobranças com status aberto/pago/vencido/cancelado; modo manual com linha digitável 47/48 dígitos + extração de valor/vencimento/banco + PDF + baixa manual; modo automático via `BoletoProvider` + driver Asaas com webhook e "Conferir agora"; sem Pix e sem linguagem de sinal) | Altíssimo — fecha o ciclo financeiro das parcelas com honestidade e rastreio real | Alto |
+| **3** | **Desempenho do Editor (Lighthouse >= 95)** (carregar `@react-pdf/renderer` e `pdfjs-dist` sob demanda / após interação ou em worker dedicado, com prévia estruturada instantânea + botão "Prévia PDF fiel" sem travar a thread principal) | Altíssimo — elimina o TBT de 670 ms e destrava a edição fluida no celular e desktop | Médio |
+| **4** | **Tela "Hoje" completa + onboarding guiado** (layout em 2 colunas no desktop sem espaço vazio: KPIs por moeda, resumo do funil clicável, lista "Pede atenção" com envio/cópia de lembrete e alertas de boletos "vence amanhã"/"pago ontem", feed de atividade recente e checklist de 4 passos para conta nova) | Alto — transforma "Hoje" na central diária real de quem usa toda semana | Médio |
+| **5** | **Itens opcionais interativos no link público** (cliente marca/desmarca opcionais no `/p/[token]`, total e parcelas recalculam ao vivo, e a seleção fica gravada no aceite e no PDF assinado) | Alto — aumenta ticket médio e elimina idas e vindas para ajustar adicionais | Médio |
+| **6** | **Resposta a comentários + comparação entre versões (diff v1 → v2)** (emissor responde comentários direto na proposta, visíveis no link público; aba/bloco de comparação de versões mostrando variação de valor, itens adicionados/removidos e prazo) | Médio-Alto — fecha a negociação dentro da proposta sem perder histórico | Baixo-Médio |
+| **7** | **Busca global (`Ctrl+K`) + atalhos de teclado + troca rápida de tema** (paleta de comandos buscando propostas, clientes, catálogo e ações; alternador claro/escuro acessível na barra lateral/menu) | Médio-Alto — velocidade real no uso semanal (padrão Notion/Pitch) | Baixo-Médio |
+| **8** | **Acabamento visual (Landing + telas-chave no nível do `agendaf.com.br`)** (hero com composição forte desktop + celular com prints reais atualizados, seções da jornada refinadas, barra de navegação/progresso no link público, zero warnings de lint/metadata) | Alto — eleva acabamento visual de 8,3 para >= 9,0 | Médio |
+| **9** | **Prontidão operacional (`deploy/`, `/health`, `docs/runbook.md`, Docker + medição <= 192 MB)** (Docker Compose com limites do `padrao-deploy-edsondev.md`, `cloudflared.ingress.example.yml`, rota `/health`, runbook completo de local/SMTP/backup/restore e teste real do container <= 192 MB) | Alto — deixa pronto para o Edson subir e usar em produção com segurança | Baixo-Médio |
+| **10** | **Qualidade, revisão honesta e release `v0.3.0`** (testes unitários, integração e e2e para tudo novo, axe sem violações, regressão visual 1440/390, Lighthouse >= 95 em todas as telas, `docs/decisoes.md` atualizado com TOTP/ICP-Brasil, `docs/relatorio.md` e `docs/revisao.md` reescritos, `CHANGELOG.md` e tag `v0.3.0`) | Obrigatório — garante confiabilidade e prova medida | Médio |
 
-### Padrões que viram requisito
-1. **Status em ciclo visível** (rascunho, enviada, vista, aceita, recusada, expirada) e fila "pede atenção hoje". É o motivo de voltar ao produto.
-2. **A página do cliente é o produto** (Qwilr, HoneyBook): link, sem login, funciona no celular.
-3. **Follow-up dentro do produto** (Better Proposals): lembrete com sugestão de mensagem pronta.
-4. **Versão enviada não muda** (corrige o ponto fraco de Bonsai): editar abre v2.
-5. **Número honesto**: métricas só com n visível ("5 de 8"). O pedido proíbe inventar métrica; copiar "média de 2,5 visualizações até fechar" de blog de fornecedor seria isso.
+---
 
-### Anti-padrões vistos nas páginas oficiais (evitar)
-- Home com 30 itens de menu e seção "para cada papel de empresa". Nossa pessoa é uma só.
-- Prova social por logotipos e casos de cliente: não temos clientes; **sem depoimento, sem avaliação, sem número inventado**.
-- Funcionalidade vendida como "IA" sem função clara.
+## Histórico técnico (decisões já validadas na v0.1.0–v0.2.0)
 
-## Next.js
+- **Next.js 16.5.0** (App Router, Turbopack, `node:sqlite` com WAL, servidor standalone).
+- **`@react-pdf/renderer` 4.9.2** no navegador (prévia e download pelo mesmo componente; evita rajada de memória no servidor de 192 MB).
+- **Fontes:** Hanken Grotesk estática (WOFF2/WOFF embutida, algarismos tabulares por padrão).
+- **Rascunhos Stitch:** projeto `projects/4759343047216227276` (usado como rascunho; cores de selos e botões corrigidas pelos tokens do repositório em `design/tokens.json`).
 
-- Versão estável em 2026-12-03: **16.5.0** (`npm view next dist-tags`: `latest` = 16.5.0; `canary` 16.6.0). Requer Node >= 20.9.0 (`npm view next@16.5.0 engines`). Máquina: Node 24.22.3.
-- Do guia oficial de upgrade e do post de lançamento do 16 (nextjs.org/blog/next-16, `/docs/app/guides/upgrading/version-16`): Turbopack é o bundler padrão em `dev` e `build`; `middleware.ts` virou `proxy.ts` (roda em Node); `params`/`searchParams` são assíncronos. A busca **não** confirmou nada sobre "App Router estável" em palavras: o App Router é o roteador padrão, e eu só afirmo isso.
-- O CV cita Next 15. O padrão é a versão estável atual: **16.5.0**, documentado aqui e em `docs/decisoes.md`.
+### Pesquisa de provedores de boleto e padrão FEBRABAN (2026-12-03)
 
-## Bibliotecas de PDF: candidatas e medição
+- **FEBRABAN (linha digitável e fator de vencimento):** boletos bancários têm 47 dígitos (3 campos com DV módulo 10 + DV geral módulo 11 na 33ª posição + fator de vencimento 4 dígitos + valor 10 dígitos); boletos de arrecadação/convênio têm 48 dígitos (4 blocos de 11 dígitos + 1 DV cada, módulo 10 ou 11 conforme o 3º dígito). Em **22/02/2025** o fator de vencimento reiniciou para `1000` (após atingir `9999` em 21/02/2025), somando `+1` por dia desde então (`fator = 1000 + dias desde 2025-02-22`).
+- **Asaas (driver real inicial):**
+  - Sandbox oficial: `https://sandbox.asaas.com/api/v3` (produção `https://api.asaas.com/v3`), chave de API dedicada por ambiente no header `access_token`.
+  - Emissão: `POST /v3/payments` com `billingType: "BOLETO"`, retornando `id`, `bankSlipUrl`, `identificationField` (linha digitável), `status`, `dueDate`, `value`. Consulta: `GET /v3/payments/{id}` e `GET /v3/payments/{id}/identificationField`.
+  - Webhooks: eventos `PAYMENT_CONFIRMED` (pago no banco em compensação), `PAYMENT_RECEIVED` (liquidado), `PAYMENT_OVERDUE` (vencido), `PAYMENT_DELETED`/`PAYMENT_REFUNDED`. Autenticação via header `asaas-access-token` com token configurado no webhook (`authToken`). Entrega *at-least-once*: exige idempotência por `event.id` e resposta rápida `200 OK`.
+  - Taxas: sem mensalidade na conta PJ básica; tarifa fixa de boleto cobrada apenas na liquidação (boleto não pago não gera taxa; consultar tabela atualizada na conta Asaas).
+  - Fontes: `docs.asaas.com` (Sandbox, Payments/Boleto, Webhooks).
+- **Próximos drivers documentados (mesma interface `BoletoProvider`):**
+  - **Efí Bank (antiga Gerencianet):** API de Cobranças (`dev.efipay.com.br/docs/api-cobrancas/notificacoes`), autenticação OAuth2 + mTLS obrigatório para webhooks.
+  - **Banco Inter:** API Cobrança V3 (`developers.inter.co`), OAuth2 (`boleto-cobranca.write`) + mTLS, cadastro de webhook via `PUT /cobranca/v3/cobrancas/webhook`, até 4 retentativas em caso de falha.
+- **Limitação factual do modo manual:** não existe API pública no sistema bancário brasileiro para consultar se um boleto emitido em banco terceiro foi pago; apenas a instituição emissora (com credenciais do beneficiário) tem acesso à baixa. O Brio declara isso explicitamente na tela do modo manual.
 
-Spike descartável feito nesta máquina (fora do repo): 70 linhas de tabela com acentos, 3 páginas A4, fonte própria, rodapé com número de página.
+### Rascunho Stitch — tela de cobrança por boleto
+- Gerado no projeto Stitch `projects/4759343047216227276` (`docs/rascunhos/stitch/cobranca-boleto.png`), usado como referência de hierarquia (resumo de recebimento no topo, aviso de modo manual/automático, lista de parcelas com ações rápidas) e implementado no código estritamente com os tokens de `design/tokens.json`.
 
-| | `@react-pdf/renderer` 4.9.2 | Chromium via Playwright `page.pdf` | Typst |
-|---|---|---|---|
-| Tempo, 1ª geração | **235 ms** (medido) | **397 ms** (medido; inclui abrir o navegador) | não medido |
-| 2ª geração | 84 ms (medido) | 20 ms (medido, navegador já aberto) | não medido |
-| Memória | **146 MB** RSS do processo Node inteiro (medido) | **205 MB** só no processo Node; o Chrome filho vem em cima (não somei) | não medido |
-| Páginas | 3 (medido, `pdfinfo`) | 3 (medido) | não medido |
-| Fonte embutida e subset | sim: CID TrueType subset (medido, `pdffonts`) | sim; **no meu teste a fonte não carregou** (caiu para Liberation Serif; erro do meu spike com `file://` em `setContent`, não limite da lib) | em tese sim; não testado |
-| Quebra de página | `wrap`, `wrap={false}`, `fixed`, `minPresenceAhead`, `widows` (docs oficiais) | CSS `break-inside`, `thead` repetido (funcionou no spike) | nativo |
-| Fonte variável | **não** funciona (docs oficiais: só TTF/WOFF estáticos, um arquivo por peso) | funciona | em tese sim |
-| Hifenização | desligável por callback; sem sílabas pt por padrão | CSS `hyphens` | nativo |
-| Roda no navegador do usuário | **sim** (mesmo código gera o PDF no cliente) | não | via WebAssembly (`typst.ts`); a doc deles diz que o WASM é bom no navegador e que, no Node, o ideal é o módulo nativo |
-
-Typst **não está instalado** nesta máquina (`which typst` vazio) e não instalei binário global (regra de não mexer na máquina). Fica descartado por não ter sido medido, não por ser ruim.
-
-### Decisão proposta (para você aprovar)
-**`@react-pdf/renderer`**, com um motivo que mudou em relação à tentativa antiga: o **mesmo componente** renderiza o PDF no **navegador** (preview ao vivo e botão "Baixar PDF") e no **servidor** (rota de teste e reserva). Preview e PDF passam a ser o mesmo motor, então "preview fiel" deixa de depender de estimativa de altura. A VPS de demo tem teto de 192 MB por container; gerar PDF no cliente tira a rajada de memória do servidor (o ponto fraco registrado na tentativa antiga: 179 de 192 MB).
-
-Riscos que ainda não medi (viram critério da Etapa C):
-- Peso do bundle do react-pdf na rota do editor (carrega só ali, a landing não paga).
-- Tempo de render a cada digitação no celular de entrada; mitigação: debounce e render em Web Worker.
-- Mostrar o PDF no navegador: Chrome do Android não mostra PDF embutido; precisa de `pdfjs-dist` (6.5.438 no npm) para rasterizar as páginas no preview.
-- Hifenização em português: sem sílabas, parágrafo longo pode ficar com linha curta. Teste visual na revisão.
-
-Fontes: [react-pdf: fonts](https://react-pdf.org/fonts), [advanced](https://react-pdf.org/advanced), [rendering process](https://react-pdf.org/rendering-process); Playwright `page.pdf` (resumos de terceiros; **não li a página oficial**, confirmar antes de depender de `preferCSSPageSize`); [typst.ts](https://myriad-dreamin.github.io/typst.ts/cookery/guide/all-in-one-node.html).
-
-## Fontes dos produtos
-- PandaDoc: [proposal-software](https://www.pandadoc.com/proposal-software/) (bloqueada para leitura), [G2](https://www.g2.com/products/pandadoc/features), [Capterra](https://www.capterra.com/p/131735/PandaDoc)
-- Qwilr: [qwilr.com/welcome/proposals](https://qwilr.com/welcome/proposals) (lida), [G2](https://www.g2.com/products/qwilr/features)
-- Bonsai: [hellobonsai.com/software/freelancing](https://www.hellobonsai.com/software/freelancing) (lida), [Capterra](https://capterra.com/p/238825/Bonsai/)
-- Better Proposals: [betterproposals.io](https://betterproposals.io/) (lida), [G2](https://www.g2.com/products/better-proposals/features)
-- Proposify: [proposify.com/proposal-software](https://www.proposify.com/proposal-software) (lida), [blog de rastreio](https://www.proposify.com/blog/proposal-tracking)
-- HoneyBook: [honeybook.com/proposals](https://honeybook.com/proposals), [TechRepublic](https://www.techrepublic.com/es/article/honeybook-review/) (resumo de busca)
-- Next.js: [blog 16](https://nextjs.org/blog/next-16), [guia de upgrade](https://nextjs.org/docs/app/guides/upgrading/version-16)
-
-## Hospedagem e persistência (proposta, a confirmar na Etapa C)
-
-- **Hospedagem:** container Docker na VPS `edsondev` por Cloudflare Tunnel (`brio.edsondev.com.br`), conforme `padrao-deploy-edsondev.md`. **Vercel/Worker descartados:** o produto grava SQLite em arquivo, que não persiste em função serverless; usar D1 exigiria outro adaptador e `open-next`, que não está documentado no repertório.
-- **Limites da VPS (do padrão):** 1 vCPU e 1,6 GB no total; por container, `mem_limit` 128 a 192 MB. Por isso o PDF sai no navegador (ver acima) e o servidor só serve JSON e HTML.
-- **Banco:** SQLite, uma instância (um escritor). O scheduler de expiração roda dentro do app, e a expiração também é conferida na leitura, para não depender dele. **Instância única é limite declarado.**
-- **Driver SQLite:** candidatos `node:sqlite` (embutido no Node, sem dependência; `require('node:sqlite')` funcionou aqui no Node 24.22) e `better-sqlite3` 13.2.0 (nativo, exige Node >= 22). Decido na Etapa C com um spike em container Alpine limitado a 192 MB; **hoje não afirmo qual**.
-
-## Rascunhos do Stitch e o que mudou
-
-Projeto Stitch `projects/4759343047216227276`. Arquivos em `docs/rascunhos/stitch/` (prints em PNG) e `docs/rascunhos/` (HTML estático do editor).
-
-| Tela | Origem | O que o rascunho acertou | O que muda no produto |
-|---|---|---|---|
-| Lista de propostas (`propostas.png`) | Stitch | Linhas de lista (não grade), "Pede atenção hoje" em destaque | Três KPIs idênticos viram **um** número principal ("Esperando resposta") com os outros dois em texto; selos "Vista"/"Enviada" saem do amarelo; datas em 2026; barra lateral de altura total; botão em `#F2C230` |
-| Editor com preview (`editor-1440.png`) | **HTML estático** (Stitch falhou 3 vezes) | Duas colunas, total sempre visível, preview ao lado | O preview real é o PDF renderizado, não HTML; falta barra de versões e estados de erro/carregando |
-| PDF PT e EN (`pdf-pt.png`, `pdf-en.png`) | Stitch | Capa em tinta com título grande e três fatos; miolo em papel, valores à direita | Logo errada ("f.") vira a C2; "PROPOSTA COMERCIAL" em caixa alta espaçada sai; página 2 usa `#FBF9F2`, não branco; preencher o vazio da tabela; quebra de página real em listas longas |
-| Link público no celular (`publica-mobile.png`) | Stitch | Total ao vivo, folha inferior fixa com nome, aceite e "Comentar", aviso de aceite simples | Rótulos em caixa alta espaçada saem; a marca vira a C2; falta estado "versão nova disponível", "vencida" e "já aceita" |
-| Catálogo (`catalogo.png`) | Stitch | Lista em duas linhas, painel lateral de edição, estado vazio de categoria | Barra lateral marcou "Propostas" em vez de "Catálogo"; botões saíram mostarda escura; categoria de "Cardápio digital com QR" ficou incoerente |
-| Landing, topo (`landing-hero.png`) | Stitch | H1 e hierarquia do hero funcionam | **Foto de notebook com print falso em inglês: descartada**; rodapé genérico ("Termos", "Suporte") sai; o print real entra na Etapa C |
-
-Telas **sem** rascunho nesta parada: "Hoje", clientes, modelos, resultados, conta e dados, e o restante da landing (capítulos 2 a 5, "Para quem recebe", galeria, FAQ, CTA). Entram como tela real na Etapa C, com os estados vazio, carregando e erro.
+### Fontes dos produtos pesquisados
+- PandaDoc: `pandadoc.com/proposal-software/`, G2, Capterra
+- Qwilr: `qwilr.com/welcome/proposals`, G2
+- Bonsai: `hellobonsai.com/software/freelancing`, Capterra
+- Better Proposals: `betterproposals.io`, G2
+- Proposify: `proposify.com/proposal-software`, `proposify.com/blog/proposal-tracking`
+- HoneyBook: `honeybook.com/proposals`, `honeybook.com` Smart Files
+- DocuSign: `docusign.com/products/electronic-signature`
+- Notion: `notion.com` Templates / Proposals & Pitches / Command Palette
+- Pitch: `pitch.com` Sharing & Analytics Rooms

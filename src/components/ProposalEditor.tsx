@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Download, Plus, Send, Trash2 } from "lucide-react";
+import { Copy, Download, Mail, Plus, Send, Trash2 } from "lucide-react";
 import { MoneyInput, PctInput, QtyInput } from "./Inputs";
 import { buildPdf, PdfPreview } from "./PdfPreview";
 import { Acc } from "./Acc";
@@ -221,7 +221,18 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 <section className="card stack" aria-labelledby="lk">
                   <h2 id="lk">{t.link}</h2>
                   <div className="linkbox"><code data-testid="public-link">{link}</code><button className="btn btn-sm" onClick={copyLink}><Copy aria-hidden="true" />{copied ? t.linkCopied : t.copyLink}</button></div>
-                  <div className="row"><button className="btn btn-sm btn-danger" disabled={busy} onClick={() => act(() => api(`/api/proposals/${proposal.id}/revoke`, "POST"))}>{t.revokeLink}</button></div>
+                  <div className="row">
+                    {(v.status === "enviada" || v.status === "vista") && (
+                      <button
+                        className="btn btn-sm btn-primary"
+                        disabled={busy}
+                        onClick={() => act(async () => { const res = await api<{ to: string }>(`/api/proposals/${proposal.id}/email`, "POST", { kind: "proposal" }); setMsg(tu(locale).emailSentTo(res.to)); })}
+                      >
+                        <Mail aria-hidden="true" />{tu(locale).sendByEmail}
+                      </button>
+                    )}
+                    <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => act(() => api(`/api/proposals/${proposal.id}/revoke`, "POST"))}>{t.revokeLink}</button>
+                  </div>
                 </section>
               )}
               {(v.status === "vista" || v.status === "enviada") && (

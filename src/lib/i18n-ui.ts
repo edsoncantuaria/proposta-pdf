@@ -35,6 +35,9 @@ const pt = {
   otpLabel: "Código do autenticador", otpHelp: "6 dígitos do aplicativo, ou um código de recuperação.",
   // conta
   secProfile: "Dados da conta", secIssuer: "Dados da contratada", secLogo: "Logo", secLang: "Idioma e aparência", secData: "Dados e backup", secDanger: "Zona de risco", secPass: "Senha",
+  // notificações e envio por e-mail
+  notifTitle: "Notificações", notifEmpty: "Nenhuma novidade por enquanto.", notifMarkAll: "Marcar todas como lidas", notifUnread: (n: number) => `${n} não lida(s)`,
+  sendByEmail: "Enviar por e-mail", emailSentTo: (to: string) => `E-mail enviado para ${to}.`, emailSending: "Enviando e-mail…",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -65,6 +68,8 @@ const en: Ui = {
   totpDisable: "Turn off authenticator", totpDisableHelp: "Confirm with your password and a code from the app (or a recovery code).", totpPassword: "Your password", totpRecoveryLeft: (n: number) => `${n} recovery code(s) left`,
   otpLabel: "Authenticator code", otpHelp: "6 digits from the app, or a recovery code.",
   secProfile: "Account details", secIssuer: "Contractor details", secLogo: "Logo", secLang: "Language and appearance", secData: "Data and backup", secDanger: "Danger zone", secPass: "Password",
+  notifTitle: "Notifications", notifEmpty: "No updates yet.", notifMarkAll: "Mark all as read", notifUnread: (n: number) => `${n} unread`,
+  sendByEmail: "Send by email", emailSentTo: (to: string) => `Email sent to ${to}.`, emailSending: "Sending email…",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];
