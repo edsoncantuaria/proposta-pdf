@@ -26,6 +26,15 @@ test("15. v0.3: cobrança por boleto manual, notificações, resposta a comentá
   await signAsClient(cli, "Marina Silva");
   await expect(cli.getByText(/Aceita por Marina Silva/)).toBeVisible();
 
+  // Proposta aceita: cliente e emissor baixam o contrato gerado dela (PDF de verdade)
+  for (const who of [cli, page]) {
+    if (who === page) await page.reload();
+    const [dl] = await Promise.all([who.waitForEvent("download"), who.getByRole("button", { name: "Baixar contrato (PDF)" }).click()]);
+    expect(dl.suggestedFilename()).toMatch(/^contrato-.*\.pdf$/);
+    const path = await dl.path();
+    expect((await import("node:fs")).readFileSync(path).subarray(0, 5).toString()).toBe("%PDF-");
+  }
+
   // Emissor recarrega proposta: vê cobranças por boleto e aviso honesto do modo manual
   await page.reload();
   await expect(page.getByRole("heading", { name: "Cobranças por boleto" })).toBeVisible();

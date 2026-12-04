@@ -1,8 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download } from "lucide-react";
-import { buildPdf } from "./PdfPreview";
+import { Download, FileSignature } from "lucide-react";
+import { buildContractPdf, buildPdf } from "./PdfPreview";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
 import { tx } from "@/lib/i18n-extra";
@@ -61,9 +61,21 @@ export function PublicActions({ token, locale, canRespond, doc }: { token: strin
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
+  async function downloadContract() {
+    const b = await buildContractPdf({ ...doc, data: effectiveData });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = `${locale === "en" ? "agreement" : "contrato"}-${doc.data.title.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
   return (
     <div className="stack">
-      <div className="row"><button className="btn" onClick={download}><Download aria-hidden="true" />{t.downloadPdf}</button></div>
+      <div className="row">
+        <button className="btn" onClick={download}><Download aria-hidden="true" />{t.downloadPdf}</button>
+        {doc.signatures?.some((g) => g.role === "client") && <button className="btn" onClick={downloadContract}><FileSignature aria-hidden="true" />{x.downloadContract}</button>}
+      </div>
       <div aria-live="polite">{err && <p className="err" role="alert">{err}</p>}{msg && <p className="ok-msg">{msg}</p>}</div>
 
       {canRespond && optionals.length > 0 && (

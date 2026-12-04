@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Download, Mail, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
+import { Copy, Download, FileSignature, Mail, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
 import { MoneyInput, PctInput, QtyInput } from "./Inputs";
-import { buildPdf, PdfPreview } from "./PdfPreview";
+import { buildContractPdf, buildPdf, PdfPreview } from "./PdfPreview";
 import { Acc } from "./Acc";
 import { StatusPill } from "./StatusPill";
 import { api, ApiError } from "@/lib/client";
@@ -160,6 +160,15 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
+  async function downloadContract() {
+    const b = await buildContractPdf(doc);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = `${(locale === "en" ? "agreement" : "contrato")}-${(data.title || "proposta").replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${v.version}.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
   async function copyLink() {
     await navigator.clipboard?.writeText(link).catch(() => {});
     setCopied(true); setTimeout(() => setCopied(false), 2000);
@@ -190,6 +199,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
         </div>
         <div className="row">
           <button className="btn" onClick={download}><Download aria-hidden="true" />{t.downloadPdf}</button>
+          {signatures.some((g) => g.role === "client") && <button className="btn" onClick={downloadContract}><FileSignature aria-hidden="true" />{tx(locale).downloadContract}</button>}
           {draft && !template && <button className="btn btn-primary" onClick={askSend} disabled={busy || save === "saving"}><Send aria-hidden="true" />{t.send}</button>}
         </div>
       </div>

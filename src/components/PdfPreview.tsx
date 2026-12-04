@@ -14,6 +14,13 @@ export async function buildPdf(doc: DocProps): Promise<Blob> {
   return pdf(<mod.ProposalDocument {...doc} />).toBlob();
 }
 
+/** Contrato de prestação de serviços gerado da proposta aceita (mesmo renderizador e fontes). */
+export async function buildContractPdf(doc: DocProps): Promise<Blob> {
+  const [{ pdf }, proposal, contract] = await Promise.all([import("@react-pdf/renderer"), import("@/lib/pdf/ProposalDocument"), import("@/lib/pdf/ContractDocument")]);
+  proposal.registerFonts("/fonts");
+  return pdf(<contract.ContractDocument {...doc} />).toBlob();
+}
+
 export function PdfPreview({ doc, locale, onBlob }: { doc: DocProps; locale: Locale; onBlob?: (b: Blob, pages: number) => void }) {
   const t = tr(locale);
   const u = tu(locale);

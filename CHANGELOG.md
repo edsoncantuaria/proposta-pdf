@@ -6,6 +6,10 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ## [Unreleased]
 
+### Added
+- Service agreement PDF ("Baixar contrato"): once the client accepts a proposal, both sides can download a services agreement built from what was accepted (parties, scope, out-of-scope, client duties, phases, price and payment, extra clauses, e-signature record with hash and verification code). It reorganizes the accepted terms; it invents no clauses and says it does not replace legal advice. PT-BR and EN.
+- "Buscar CNPJ" in the client form: fills legal name and trade name and shows the registration status from the public Receita Federal data (BrasilAPI, 24 h cache; `BRIO_CNPJ_API_URL` overrides the provider; manual entry keeps working if it is down).
+
 ## [0.3.1] - 2026-12-04
 
 UI/UX polish from a visual audit at 1440 and 390 px. No schema, API or behavior change.
