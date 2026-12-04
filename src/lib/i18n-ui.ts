@@ -100,6 +100,13 @@ const pt = {
   diffRemoved: "Removidos",
   diffChanged: "Valor alterado",
   diffNoChanges: "Sem alterações de preço ou itens.",
+  // busca global e tema
+  quickSearch: "Buscar…",
+  quickPlaceholder: "Buscar propostas, clientes, catálogo ou ir para…",
+  quickEmpty: "Nenhum resultado encontrado.",
+  quickThemeLight: "Tema claro",
+  quickThemeDark: "Tema escuro",
+  quickShortcutsHint: "Ctrl+K buscar · Alt+N nova proposta · Esc fechar",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -191,6 +198,12 @@ const en: Ui = {
   diffRemoved: "Removed",
   diffChanged: "Price changed",
   diffNoChanges: "No price or item changes.",
+  quickSearch: "Search…",
+  quickPlaceholder: "Search proposals, clients, catalog or jump to…",
+  quickEmpty: "No matches found.",
+  quickThemeLight: "Light theme",
+  quickThemeDark: "Dark theme",
+  quickShortcutsHint: "Ctrl+K search · Alt+N new proposal · Esc close",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];

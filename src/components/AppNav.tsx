@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { BarChart3, BookMarked, CalendarCheck, FileText, LayoutGrid, MoreHorizontal, Package, Settings, Users } from "lucide-react";
 import { Mark } from "./Logo";
 import { NotificationsBell } from "./NotificationsBell";
+import { QuickBar } from "./QuickBar";
 import { tr } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export function AppNav({ locale, workspace, logo, unread = 0 }: { locale: Locale
           </div>
         )}
         <div className="grp">{t.groupDay}</div>
+        <QuickBar locale={locale} />
         <Item href="/hoje" k="hoje" label={t.navToday} current={cur("/hoje")} />
         <Item href="/propostas" k="propostas" label={t.navProposals} current={cur("/propostas")} />
         <Item href="/clientes" k="clientes" label={t.navClients} current={cur("/clientes")} />
