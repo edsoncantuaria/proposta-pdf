@@ -4,6 +4,7 @@ import { getLocale } from "@/lib/locale";
 import { landing } from "@/lib/landing";
 import { tr } from "@/lib/i18n";
 import { Mark } from "@/components/Logo";
+import { Flag } from "@/components/Flag";
 
 /** Variantes em WebP geradas a partir de public/landing/<nome>.jpg (ver scripts/capture.mjs). */
 const WIDTHS: Record<string, [number, number]> = { editor: [640, 1028], hoje: [640, 1000], propostas: [640, 1000], link: [390, 780] };
@@ -24,15 +25,39 @@ export default async function Landing() {
   const c = landing[locale];
   const t = tr(locale);
   const logged = !!(await getSession());
-  const other = locale === "en" ? "pt-BR" : "en";
   return (
     <>
       <div className="land">
         <header className="lnav">
           <Link href="/" className="brand" style={{ margin: 0 }}><Mark />{t.appName.toLowerCase()}</Link>
           <nav aria-label="Seções"><a href="#como">{t.landingNavHow}</a><a href="#para">{t.landingNavFor}</a><a href="#perguntas">{t.landingNavFaq}</a></nav>
-          <span className="row">
-            <a href={`/api/lang?to=${other}`} className="btn btn-sm btn-ghost" hrefLang={other} lang={other}>{other === "en" ? "English" : "Português"}</a>
+          <span className="row" style={{ gap: 6 }}>
+            <span className="row" role="group" aria-label={t.interfaceLanguage} style={{ gap: 4 }}>
+              <a
+                href="/api/lang?to=pt-BR"
+                className="btn btn-sm btn-ghost"
+                hrefLang="pt-BR"
+                lang="pt-BR"
+                aria-label="Português (Brasil)"
+                title="Português (Brasil)"
+                aria-current={locale === "pt-BR" ? "true" : undefined}
+                style={{ padding: "0 8px", border: locale === "pt-BR" ? "1px solid var(--border)" : "1px solid transparent", background: locale === "pt-BR" ? "var(--card)" : "transparent" }}
+              >
+                <Flag locale="pt-BR" />
+              </a>
+              <a
+                href="/api/lang?to=en"
+                className="btn btn-sm btn-ghost"
+                hrefLang="en"
+                lang="en"
+                aria-label="English (US)"
+                title="English (US)"
+                aria-current={locale === "en" ? "true" : undefined}
+                style={{ padding: "0 8px", border: locale === "en" ? "1px solid var(--border)" : "1px solid transparent", background: locale === "en" ? "var(--card)" : "transparent" }}
+              >
+                <Flag locale="en" />
+              </a>
+            </span>
             {logged ? <Link className="btn btn-primary btn-sm" style={{ borderRadius: "var(--r-pill)" }} href="/hoje">{c.open}</Link> : <><Link className="btn btn-ghost btn-sm" href="/entrar">{t.signIn}</Link><Link className="btn btn-primary btn-sm" style={{ borderRadius: "var(--r-pill)" }} href="/criar-conta">{c.cta}</Link></>}
           </span>
         </header>
