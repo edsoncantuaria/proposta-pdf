@@ -76,6 +76,19 @@ const pt = {
   pdfPreviewFast: "Prévia rápida",
   pdfPreviewLoad: "Carregar PDF real (A4)",
   pdfPreviewHint: "O arquivo PDF completo só é montado quando você pedir ou baixar, mantendo o editor rápido.",
+  // Hoje (onboarding, atividade, atalhos)
+  onboardTitle: "Primeiros passos",
+  onboardProgress: (done: number, total: number) => `${done} de ${total} concluídos`,
+  onboardIssuer: "Preencher seus dados de contratada (razão social e CPF/CNPJ)",
+  onboardClient: "Cadastrar o primeiro cliente",
+  onboardDraft: "Criar a primeira proposta",
+  onboardSend: "Enviar e acompanhar uma proposta",
+  todayRecent: "Atividade recente",
+  todayNoRecent: "Quando um cliente abrir, comentar, aceitar ou pagar uma parcela, aparece aqui.",
+  todayShortcuts: "Atalhos rápidos",
+  todayCharges: "Cobranças do dia",
+  todayNoCharges: "Nenhuma parcela vencendo ou paga nos últimos dias.",
+  todayByStatus: "Resumo por status",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -145,6 +158,18 @@ const en: Ui = {
   pdfPreviewFast: "Quick preview",
   pdfPreviewLoad: "Load real PDF (A4)",
   pdfPreviewHint: "The full PDF file is built only when requested or downloaded, keeping the editor fast.",
+  onboardTitle: "Getting started",
+  onboardProgress: (done: number, total: number) => `${done} of ${total} done`,
+  onboardIssuer: "Fill in your contractor details (legal name and tax ID)",
+  onboardClient: "Add your first client",
+  onboardDraft: "Create your first proposal",
+  onboardSend: "Send and track a proposal",
+  todayRecent: "Recent activity",
+  todayNoRecent: "When a client opens, comments, accepts or pays an installment, it shows up here.",
+  todayShortcuts: "Quick shortcuts",
+  todayCharges: "Today's billing",
+  todayNoCharges: "No installments due or paid in the last day.",
+  todayByStatus: "Status summary",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];
