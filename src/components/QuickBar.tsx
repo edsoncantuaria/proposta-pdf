@@ -117,11 +117,10 @@ export function QuickBar({ locale }: { locale: Locale }) {
           type="button"
           className="btn btn-sm"
           onClick={() => setOpen(true)}
-          aria-label={u.quickSearch}
           style={{ flex: 1, justifyContent: "space-between", fontWeight: 500, color: "var(--muted-foreground)" }}
         >
           <span className="row" style={{ gap: 6 }}><Search aria-hidden="true" style={{ width: 15, height: 15 }} />{u.quickSearch}</span>
-          <kbd style={{ fontSize: 11, opacity: 0.7 }}>Ctrl+K</kbd>
+          <kbd aria-hidden="true" style={{ fontSize: 11, color: "var(--muted-foreground)" }}>Ctrl+K</kbd>
         </button>
         <button
           type="button"

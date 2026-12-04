@@ -20,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> Versão 0.2.0, instância única, uso próprio e demonstração. A proposta é assinada eletronicamente (assinatura eletrônica avançada, Lei 14.063/2020), sem certificado ICP-Brasil. Defina `BRIO_SMTP_URL` para o código de assinatura e a recuperação de senha chegarem às pessoas; sem isso vão para um arquivo de log.
+> Versão 0.3.0, instância única, uso próprio e demonstração. A proposta usa assinatura eletrônica avançada (Lei 14.063/2020) com anexo opcional de PDF assinado no gov.br/ICP-Brasil, e cobrança por boleto ligada às parcelas (manual ou via Asaas). Defina `BRIO_SMTP_URL` para os e-mails chegarem às pessoas; sem isso vão para um arquivo de log. Veja [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Editor do Brio: formulário de itens à esquerda e a prévia do PDF A4 à direita" width="760">
@@ -40,8 +40,8 @@ Stack: Next.js 16 (App Router, TypeScript), SQLite via `node:sqlite`, `@react-pd
 - Autenticador (TOTP) opcional para enviar e assinar, com códigos de recuperação.
 - gov.br / ICP-Brasil opcional: assine o PDF fora do Brio e anexe; o Brio confere documento e integridade da assinatura e mostra o assinante (a cadeia do certificado quem confere é o validador do ITI).
 - Assinatura eletrônica: quem emite assina ao enviar (senha da conta); o cliente assina com nome, CPF/CNPJ e código de 6 dígitos por e-mail; registro com selo Ed25519 e página pública de verificação. Sem ICP-Brasil e sem carimbo de tempo de terceiro. Não é aconselhamento jurídico: peça a um advogado para revisar os modelos de cláusula.
-- Não é contrato, fatura, cobrança nem Pix.
-- Não dispara e-mail em massa: o produto não envia nada sozinho.
+- Cobrança por boleto ligada às parcelas: cada parcela da proposta aceita vira uma cobrança (`aberto`, `pago`, `vencido`, `cancelado`) no modo manual (linha digitável 47/48 dígitos validada, banco/vencimento extraídos, PDF anexo e baixa manual) ou automático via `BoletoProvider` (driver inicial Asaas com sandbox, webhook autenticado e "Conferir agora"). Pix, cartão e emissão de NF ficam fora de escopo.
+- Não dispara e-mail em massa: envios de proposta, lembretes e notificações são individuais via SMTP configurado (`BRIO_SMTP_URL`).
 - Não é multiusuário: um dono por espaço (o esquema já traz `workspace_id`).
 - Não escala horizontalmente: limite de taxa e job de vencimento ficam em memória.
 

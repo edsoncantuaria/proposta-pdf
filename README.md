@@ -24,7 +24,7 @@
 </div>
 
 > [!IMPORTANT]
-> Version 0.2.0, single instance, demo and personal use. Proposals are signed electronically (advanced e-signature, Brazilian Law 14.063/2020), not with an ICP-Brasil certificate. Set `BRIO_SMTP_URL` so signature codes and password resets reach people; without it they go to a log file.
+> Version 0.3.0, single instance, personal use and demo. Proposals use advanced electronic signature (Brazilian Law 14.063/2020) with optional gov.br/ICP-Brasil PDF attachment, and installment boleto billing (manual or via Asaas). Set `BRIO_SMTP_URL` so emails reach people; without it they go to a log file. See [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Brio editor: item form on the left and the A4 PDF preview on the right" width="760">
@@ -44,8 +44,8 @@ Stack: Next.js 16 (App Router, TypeScript), SQLite through `node:sqlite`, `@reac
 - Optional authenticator (TOTP) for sending and signing, with recovery codes.
 - Optional gov.br / ICP-Brasil: sign the PDF outside, attach it; Brio checks document and signature integrity and shows the signer (the ITI validator checks the certificate chain).
 - Electronic signature: issuer signs on sending (account password), client signs with name, CPF/CNPJ and an emailed 6-digit code; Ed25519-sealed record, public verification page. No ICP-Brasil, no trusted timestamp. Not legal advice: have a lawyer review the clause templates.
-- Not contracts, invoices, billing or payments.
-- Not bulk email: nothing is sent by the product itself.
+- Installment boleto billing: each accepted installment becomes a charge (`open`, `paid`, `overdue`, `canceled`) in manual mode (47/48-digit digitable line with check-digit validation, bank/due-date extraction, PDF attachment and manual settlement) or automatic mode via `BoletoProvider` (initial Asaas driver with sandbox, authenticated webhook and "Check now"). Pix, credit cards and tax invoicing are out of scope.
+- Not bulk email: proposal/reminder emails and event alerts are sent one-to-one via your configured SMTP (`BRIO_SMTP_URL`).
 - Not multi-user: one owner per workspace (the schema already carries `workspace_id`).
 - Not horizontally scalable: rate limiting and the expiry job live in memory.
 

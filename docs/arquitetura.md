@@ -50,7 +50,14 @@ Token de 128 bits (base64url, 22 caracteres) em `versions.token`. Sem login. A p
 
 - **Tabelas** (migração 2): `signing_keys` (par Ed25519 por instalação), `signatures` (uma por papel e versão), `signature_challenges` (código de 6 dígitos, guardado em hash, 10 minutos, tentativas limitadas).
 - **Hash do documento:** SHA-256 do JSON canônico `{número, versão, dados + snapshot de emissor e cliente}`. A versão enviada é imutável, então o hash não muda.
-- **Emissor:** ao enviar (ou prorrogar), reconfirma a senha; a assinatura grava nome/razão social, CPF/CNPJ, e-mail, IP, user-agent, hora.
+- **Emissor:** ao enviar (ou prorrogar), reconfirma a senha (e TOTP se ativo, migração 4); a assinatura grava nome/razão social, CPF/CNPJ, e-mail, IP, user-agent, hora.
 - **Cliente:** nome + CPF/CNPJ (dígito verificador) → código por e-mail ao endereço cadastrado na proposta → código + consentimento → assinatura e estado `aceita`. Idempotente.
 - **Selo:** Ed25519 sobre os campos da assinatura + hash. `/verificar/<código>` recalcula o hash a partir do banco e confere o selo; documento ou assinatura alterados aparecem como divergentes.
-- **Limites declarados:** não é ICP-Brasil; hora do servidor, sem carimbo de tempo de terceiro; quem opera o banco guarda a chave. Propostas importadas de JSON não carregam assinatura verificável (a evidência vem junto no export, mas o selo só vale na instalação de origem).
+- **Anexo gov.br / ICP-Brasil** (migração 5): `external_signatures` guarda o PDF assinado externamente, valida presença do código do documento e integridade CMS/PAdES; a cadeia de certificação é verificada no validador oficial do ITI.
+
+## Notificações, cobrança por boleto e opcionais (v0.3.0)
+
+- **Notificações** (migração 6): `notifications` registra eventos de abertura, comentário, aceite, recusa e pagamento de parcela; dispara alerta por e-mail via `src/lib/mail.ts` (SMTP ou log) sem bloquear a ação do cliente.
+- **Cobrança por boleto** (migração 7): `charges` e `webhook_events`. Ao aceitar uma proposta, `ensureChargesForAcceptedVersion` cria uma cobrança por parcela (`aberto`, `pago`, `vencido`, `cancelado`). O modo manual valida linhas digitáveis de 47/48 dígitos (`src/lib/boleto.ts`, com reinício do fator de vencimento FEBRABAN de 22/02/2025) e aceita PDF anexo; o modo automático usa a interface `BoletoProvider` (`src/lib/boleto-provider.ts`) com driver inicial Asaas, `POST /api/webhooks/asaas` (token `asaas-access-token` em tempo constante, idempotente via `webhook_events`) e consulta sob demanda ("Conferir agora").
+- **Opcionais interativos** (migração 8): `versions.selected_optionals` guarda os índices escolhidos pelo cliente sem mutar `versions.data`, preservando o hash e o selo Ed25519 da assinatura do emissor.
+- **Saúde e deploy:** `GET /health` (alias de `/api/health`) e `deploy/docker-compose.yml` com limites rígidos (`192m`, `0.25` CPU, `read_only`, `cap_drop: ALL`, `no-new-privileges`).

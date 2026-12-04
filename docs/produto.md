@@ -51,27 +51,26 @@ Sem tela vazia fria: depois do passo 4, "Hoje" já mostra a proposta enviada e o
 
 ## 5. Escopo
 
-### Dentro (v0.1.0, utilizável)
-- **Conta e acesso:** cadastro, login, logout, recuperar senha (driver de e-mail com log em dev), sessão em cookie `HttpOnly`. Um papel: dono. O banco já guarda `workspace_id`, para a equipe vir depois sem migração dolorosa.
-- **Clientes**, **catálogo** (itens com unidade e preço), **modelos** (de proposta e de condições).
-- **Proposta:** itens, desconto (% ou valor), imposto configurável (somado ou incluso), parcelas e entrada, validade em dias, idioma PT ou EN, uma de duas paletas do PDF.
-- **Versões e histórico:** enviada trava; editar abre v2; histórico de eventos (criada, enviada, vista, comentada, aceita, recusada, expirada).
-- **Status:** rascunho, enviada, vista, aceita, recusada, expirada.
-- **Preview A4 ao vivo e PDF** pelo mesmo motor (`docs/referencias.md`).
-- **Link público** sem login, com expiração: ver, comentar, aceitar ou recusar. Registro da primeira abertura.
-- **Dados:** exportar tudo (JSON e CSV), importar (JSON de backup, CSV de clientes e catálogo), baixar o banco consistente, **apagar a conta**.
-- **PWA instalável**, claro e escuro, PT e EN na interface.
-- **Landing** com prints reais.
+### Dentro (v0.3.0, uso real)
+- **Conta e acesso:** cadastro, login, logout, recuperar senha, autenticador opcional (TOTP RFC 6238 com códigos de recuperação), sessão em cookie `HttpOnly`. Um papel: dono. O banco já guarda `workspace_id`, para a equipe vir depois sem migração dolorosa.
+- **Clientes**, **catálogo** (itens com unidade e preço), **modelos** (editáveis, em branco ou do exemplo).
+- **Proposta completa:** contexto, objetivos, abordagem, escopo, entregáveis, fora do escopo, premissas, fases/cronograma, itens agrupados, opcionais interativos (cliente marca e o total recalcula), desconto (% ou valor), imposto configurável (somado ou incluso), parcelas (com primeira parcela diferenciada opcional, sem linguagem de sinal), validade em dias, moeda (BRL ou USD), idioma PT ou EN, duas paletas do PDF (Papel e Tinta), cláusulas com presets e rascunho opcional por IA (OpenRouter).
+- **Versões, comparação e histórico:** enviada trava; editar abre v2 com comparação visual (diff de valor e itens); histórico de eventos; comentários do cliente com resposta do emissor.
+- **Assinatura eletrônica avançada (Lei 14.063/2020)** com selo Ed25519 e página `/verificar`, além de **anexo opcional de PDF assinado no gov.br / ICP-Brasil** (verificação PAdES).
+- **Notificações e envio por e-mail:** alerta no app (sino + atividade recente em Hoje) e por e-mail quando o cliente abre, comenta, aceita, recusa ou paga parcela; envio direto da proposta e de lembrete por e-mail via SMTP.
+- **Cobrança por boleto ligada às parcelas da proposta aceita:** cada parcela vira uma cobrança (`aberto`, `pago`, `vencido`, `cancelado`) visível na proposta, em Hoje ("vence amanhã", "pago ontem"), em Resultados e no link público do cliente. Modo **manual** (linha digitável 47/48 dígitos com validação de DVs, extração de banco/vencimento/valor, PDF anexo e baixa manual — declarando que não existe consulta pública para boleto de terceiros) e modo **automático** via interface `BoletoProvider` (driver inicial Asaas com sandbox, webhook autenticado/idempotente e botão "Conferir agora").
+- **Operação diária:** tela Hoje em 2 colunas com onboarding guiado, busca global (`Ctrl+K`), atalhos de teclado, troca rápida de tema claro/escuro, relatório com funil e recebimentos, exportar/importar JSON e CSV, backup SQLite e apagar conta.
+- **PWA instalável**, claro e escuro, PT e EN na interface, landing com prints reais.
 
-### v0.2 (declarado, não prometido agora)
-Opcionais que o cliente liga e desliga com o total recalculando; equipe com papéis; envio por e-mail pelo próprio produto; rascunho de escopo com IA (OpenRouter), só se justificar o custo.
+### Próximos passos (pós-v0.3.0)
+- Novos drivers de `BoletoProvider`: Efí Bank (OAuth2 + mTLS) e Banco Inter V3 (OAuth2 + mTLS).
+- Equipe com papéis (`workspace_id` já previsto no banco).
 
 ### Fora (de propósito)
-- Assinatura com certificado ICP-Brasil e carimbo de tempo de terceiro. (Mudança na v0.2.0: o aceite deixou de ser "simples" e virou assinatura eletrônica avançada, Lei 14.063/2020; ver `decisoes.md`, item 5.)
+- Pix, cartão de crédito e emissão de nota fiscal (decisão explícita do Edson: cobrança aqui é por boleto ligado às parcelas).
+- Emissão direta de certificado ICP-Brasil e carimbo de tempo de terceiro (o anexo de PDF assinado externamente cobre o uso com gov.br/ICP-Brasil).
 - Disparo de e-mail em massa.
-- Contrato, fatura, cobrança, Pix. (Bonsai e HoneyBook fazem; aqui seria outro produto.)
-- CRM, funil de vendas, pipeline.
-- IA obrigatória. Desde a v0.2.0 há um rascunho por IA **opcional** (desligado sem chave, modelo grátis primeiro); o produto funciona inteiro sem ela e a landing não vende IA como diferencial.
+- IA obrigatória: o rascunho por IA é opcional (desligado sem chave); o produto funciona inteiro sem ela.
 - Depoimento, avaliação ou métrica inventados.
 
 ## 6. Regras de negócio (cada uma nasce com teste)

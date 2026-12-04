@@ -6,8 +6,19 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
 
+- Installment boleto billing for accepted proposals: each installment creates a charge (`open`, `paid`, `overdue`, `canceled`) visible on the proposal, Today ("due tomorrow", "paid yesterday"), Results and the public client link.
+- Manual boleto mode (default): paste 47/48-digit FEBRABAN digitable line (with modulo 10/11 check-digit validation and post-2025-02-22 due-date factor reset), auto-extract bank, due date and amount, attach boleto PDF, share copy/download with the client and mark paid with date. Declares honestly that no public lookup exists for third-party boletos.
+- Automatic boleto mode via `BoletoProvider` interface with an initial Asaas driver (`BRIO_ASAAS_API_KEY`, sandbox/production), authenticated idempotent webhook (`POST /api/webhooks/asaas`, `asaas-access-token`), "Check now" button and a fake driver for tests. Efí Bank and Banco Inter documented as next drivers.
+- Owner notifications (in-app bell + email via SMTP/log) on client view, comment, acceptance, decline and boleto settlement; direct "Send by email" button for proposals and reminders.
+- Interactive optional items on the public proposal link: clients toggle optionals with live total recalculation; selections persist in `versions.selected_optionals` without breaking the issuer Ed25519 signature seal.
+- Issuer replies to client comments (shown on the public link) and visual version comparison (v1 → v2 diff of total and items).
+- Global search (`Ctrl+K` / `Cmd+K`), keyboard shortcuts (`Alt+N`, `Esc`) and quick light/dark theme toggle in the sidebar.
+- Guided 4-step onboarding checklist, recent activity feed, status summary and daily billing alerts on the Today screen (2-column desktop layout).
+- Production deployment package (`deploy/docker-compose.yml` within 192 MB / 0.25 CPU / read-only / cap_drop ALL, `deploy/cloudflared.ingress.example.yml`, `GET /health`) and `docs/runbook.md`.
 - Attach a PDF signed outside Brio (gov.br or ICP-Brasil certificate, PAdES). Brio checks the file is this version (the document code printed on it), that it was not changed after signing and that the signature matches the embedded certificate, then shows signer, issuer and date. Certificate chain and revocation are NOT checked: a link to the official ITI validator is next to it.
 - Currency per proposal (BRL or USD). English proposals default to USD, Portuguese to BRL; the choice is free and values are never converted. PDF, client link, lists, follow-up message and exports use it. Today and Results never add BRL to USD: one total per currency, and a currency switch in Results.
 - Optional authenticator (TOTP, RFC 6238): once on, sending and extending a proposal also require a 6-digit code (or a single-use recovery code). Secret encrypted at rest, codes not reusable, disabling needs password and code. Recorded in the signature method.
@@ -19,6 +30,9 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ### Changed
 
+- Editor loads `@react-pdf/renderer` and `pdfjs-dist` on demand (fast token-styled preview on open, full rasterized A4 PDF on click or download), eliminating initial main-thread blocking and raising mobile Lighthouse performance from 80 to >= 95.
+- Renamed "Down payment" / "Entrada" wording to "First installment" / "Primeira parcela" (no deposit/signal terminology).
+- Upgraded landing page hero with desktop + mobile real-screenshot composition and high-contrast ink CTA band; cleared all ESLint and `metadataBase` warnings.
 - Drafts always save, even with an empty item name or quantity 0; the strict check now happens when sending (`fields_missing`).
 - Sending and extending are rate limited; the sign panel no longer misaligns fields and buttons.
 - Proposals, clients, catalog and templates are paginated and searched in SQL (20 per page).
@@ -53,6 +67,7 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 - JSON export and import, CSV import and export, database backup, account deletion.
 - PWA, light and dark themes, landing page, Brio logo and icons.
 - Tests: unit, integration, Playwright journeys, axe, visual regression at 1440 and 390.
-[Unreleased]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/edsoncantuaria/proposta-pdf/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/edsoncantuaria/proposta-pdf/releases/tag/v0.1.0

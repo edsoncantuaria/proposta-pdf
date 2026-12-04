@@ -71,9 +71,12 @@ export default async function Today() {
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
             <span className="row" style={{ gap: 10 }}>
               <span className="ibox"><Sparkles aria-hidden="true" /></span>
-              <h2 id="onb-h" style={{ margin: 0 }}>{u.onboardTitle}</h2>
+              <h2 id="onb-h" style={{ margin: 0 }}>{h.total === 0 ? t.firstStepsTitle : u.onboardTitle}</h2>
             </span>
-            <span className="hint num">{u.onboardProgress(doneSteps, steps.length)}</span>
+            <span className="row" style={{ gap: 10, alignItems: "center" }}>
+              <span className="hint num">{u.onboardProgress(doneSteps, steps.length)}</span>
+              {h.total === 0 && <Link href="/propostas/nova" className="btn btn-primary btn-sm">{t.createProposal}</Link>}
+            </span>
           </div>
           <div className="bar" aria-hidden="true"><i style={{ width: `${(doneSteps / steps.length) * 100}%` }} /></div>
           <ul className="grid2" style={{ listStyle: "none", margin: 0, padding: 0, gap: 10 }}>
