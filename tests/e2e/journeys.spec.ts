@@ -187,6 +187,11 @@ test("7. redefinir senha pelo link enviado ao e-mail (driver de log)", async ({ 
   await page.waitForURL("**/hoje");
 });
 
+async function openPdfSection(page: import("@playwright/test").Page) {
+  const sec = page.locator("#s-pdf");
+  if (!(await sec.evaluate((e) => (e as HTMLDetailsElement).open))) await sec.locator("summary").click();
+}
+
 test("8. editor: total, parcelas e PDF coerentes e em inglês", async ({ page }) => {
   await signup(page);
   await newProposalFromTemplate(page);
@@ -197,10 +202,12 @@ test("8. editor: total, parcelas e PDF coerentes e em inglês", async ({ page })
   await page.locator("#inst").fill("3");
   await expect(page.getByTestId("totals")).toContainText("3 × R$ 1.860,00");
   await waitSaved(page);
+  await openPdfSection(page);
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await waitPreview(page);
   await waitSaved(page);
   await page.reload();
+  await openPdfSection(page);
   await expect(page.getByRole("button", { name: "EN", exact: true })).toHaveAttribute("aria-pressed", "true");
   // inglês leva o dólar; a moeda continua escolhível e o valor não é convertido
   await expect(page.getByTestId("total")).toHaveText(/^\$5,580\.00$/);
@@ -329,7 +336,7 @@ test("13. autenticador: ativar, enviar exige o código, recuperação e desativa
   await page.getByLabel("Sua senha").fill(PASSWORD);
   await page.getByLabel("Código do autenticador").fill(codes[0]);
   await page.getByRole("button", { name: "Desativar autenticador" }).last().click();
-  await expect(page.getByText("Desligado").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ativar autenticador" })).toBeVisible();
 });
 
 test("14. PDF assinado no gov.br/ICP-Brasil: anexa, confere o assinante e recusa arquivo de outro documento", async ({ page }) => {
