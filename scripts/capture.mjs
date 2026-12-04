@@ -1,7 +1,7 @@
 // Refaz as capturas reais da landing em PT-BR (R$) e EN (US$) + variantes WebP.
 // Uso: npm run build && npm run capture
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -12,7 +12,7 @@ const PORT = Number(process.env.CAPTURE_PORT ?? 3230);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DB = resolve(ROOT, "data/cap-bilingual.db");
 const OUTBOX = resolve(ROOT, "data/cap-outbox.log");
-const WIDTHS = { editor: [640, 1028], hoje: [640, 1000], propostas: [640, 1000], link: [390, 780] };
+const WIDTHS = { editor: [1028, 2056], hoje: [1000, 2000], link: [390, 780] };
 
 for (const f of [DB, `${DB}-wal`, `${DB}-shm`, OUTBOX]) rmSync(f, { force: true });
 
@@ -50,8 +50,9 @@ function makeWebp(dir, name, widths) {
   const src = resolve(dir, `${name}.jpg`);
   for (const w of widths) {
     const dst = resolve(dir, `${name}-${w}.webp`);
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-vf", `scale=${w}:-1`, "-c:v", "libwebp", "-quality", "78", dst]);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-vf", `scale=${w}:-1`, "-c:v", "libwebp", "-quality", "80", dst]);
   }
+  rmSync(src);
 }
 
 async function seedEnglish() {
@@ -230,15 +231,12 @@ async function captureLocale(browser, { email, pass, draftId, pubToken, outDir }
     return { ctx, page };
   }
 
-  const s1 = await session({ width: 1000, height: 640 });
+  const s1 = await session({ width: 1000, height: 640 }, 2);
   await s1.page.waitForTimeout(300);
   await jpg(s1.page, "hoje");
-  await s1.page.goto(`${BASE}/propostas`, { waitUntil: "networkidle" });
-  await s1.page.evaluate(() => document.fonts.ready);
-  await jpg(s1.page, "propostas");
   await s1.ctx.close();
 
-  const s2 = await session({ width: 1280, height: 760 });
+  const s2 = await session({ width: 1280, height: 760 }, 2);
   await s2.page.goto(`${BASE}/propostas/${draftId}`, { waitUntil: "networkidle" });
   const loadBtn = s2.page.getByTestId("load-pdf-preview");
   if (await loadBtn.isVisible().catch(() => false)) await loadBtn.click();
@@ -247,6 +245,35 @@ async function captureLocale(browser, { email, pass, draftId, pubToken, outDir }
   await s2.page.waitForTimeout(400);
   await jpg(s2.page, "editor", { clip: { x: 252, y: 0, width: 1028, height: 700 } });
   await s2.ctx.close();
+
+  // Páginas reais do PDF (mesmo componente do produto), em PNG a partir dos canvas do preview.
+  const s3 = await session({ width: 1280, height: 900 }, 2);
+  await s3.page.goto(`${BASE}/propostas/${draftId}`, { waitUntil: "networkidle" });
+  const loadBtn3 = s3.page.getByTestId("load-pdf-preview");
+  if (await loadBtn3.isVisible().catch(() => false)) await loadBtn3.click();
+  await s3.page.waitForFunction(() => document.querySelectorAll("[data-testid=pdf-pages] canvas").length > 1, null, { timeout: 40000 });
+  await s3.page.waitForTimeout(800);
+  const pagesPng = await s3.page.evaluate(() => [...document.querySelectorAll("[data-testid=pdf-pages] canvas")].map((c) => c.toDataURL("image/png")));
+  pagesPng.forEach((d, i) => writeFileSync(resolve(outDir, `doc-${i + 1}.png`), Buffer.from(d.split(",")[1], "base64")));
+  // Capa na paleta Tinta (opção real do PDF), para a landing mostrar capa escura e escopo claro.
+  await s3.page.locator("#s-pdf > summary").click();
+  await s3.page.locator("#s-pdf .seg button[aria-pressed]").last().click();
+  await s3.page.waitForFunction(() => {
+    const c = document.querySelector("[data-testid=pdf-pages] canvas");
+    if (!c) return false;
+    const px = c.getContext("2d").getImageData(8, 8, 1, 1).data;
+    return px[0] < 80;
+  }, null, { timeout: 40000 });
+  await s3.page.waitForTimeout(500);
+  const coverPng = await s3.page.evaluate(() => document.querySelector("[data-testid=pdf-pages] canvas").toDataURL("image/png"));
+  writeFileSync(resolve(outDir, "doc-cover.png"), Buffer.from(coverPng.split(",")[1], "base64"));
+  await s3.ctx.close();
+  for (const i of ["cover", 2, 3, 4]) {
+    const src = resolve(outDir, `doc-${i}.png`);
+    for (const w of [560, 1120]) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-vf", `scale=${w}:-1`, "-c:v", "libwebp", "-quality", "86", resolve(outDir, `doc-${i}-${w}.webp`)]);
+    rmSync(src);
+  }
+  rmSync(resolve(outDir, "doc-1.png"), { force: true });
 
   const ctxM = await browser.newContext({
     viewport: { width: 390, height: 780 },
