@@ -6,6 +6,24 @@ and the project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+UI/UX polish from a visual audit at 1440 and 390 px. No schema, API or behavior change.
+
+### Changed
+
+- Sign-in, sign-up, forgot and reset screens share a split layout: the form on one side and, on desktop, the real proposal life cycle (draft, sent, viewed, accepted) on the other. The side panel is hidden on mobile.
+- Proposals list on mobile is a stack of cards (title, client, status, validity, total, row menu) instead of a table that overflowed the viewport.
+- On a sent proposal, the optional gov.br / ICP-Brasil attachment is a collapsed section ("Optional") that opens by itself once a signed PDF is attached, so the client link and send actions come first.
+- Today status summary reads "2 Viewed" instead of "Viewed:2" and mutes empty statuses.
+- New proposal screen explains what a template keeps; landing FAQ uses two columns on desktop.
+- Warning markers in the send checklist no longer use a Unicode symbol.
+- Landing and README screenshots regenerated.
+
+### Fixed
+
+- The history of a sent proposal showed the raw key `signed_issuer`; it now reads "Assinada por você ao enviar" (EN: "Signed by you on sending").
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

@@ -132,9 +132,9 @@ export default async function Today() {
                   key={st}
                   href={`/propostas?status=${st}`}
                   className="pill num"
-                  style={{ background: "var(--muted)", color: "var(--foreground)", textDecoration: "none", padding: "6px 10px", fontSize: 13 }}
+                  style={{ background: "var(--muted)", color: (h.counts[st] ?? 0) > 0 ? "var(--foreground)" : "var(--muted-foreground)", textDecoration: "none", padding: "6px 12px", fontSize: 13, gap: 6 }}
                 >
-                  {statusLabel(s.locale, st)}: <b>{h.counts[st] ?? 0}</b>
+                  <b>{h.counts[st] ?? 0}</b> {statusLabel(s.locale, st)}
                 </Link>
               ))}
             </div>

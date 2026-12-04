@@ -201,7 +201,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
           {problems.length > 0 && <ul>
             {problems.map((p, i) => (
               <li key={i}>
-                <span>{p.level === "warning" ? "⚠ " : ""}{p.text}</span>
+                <span>{p.text}</span>
                 {p.field === "profile" ? <Link className="link" href="/conta" style={{ fontWeight: 700 }}>{tu(locale).probGo}</Link> : <button type="button" className="link" onClick={() => focusField(p.field)}>{tu(locale).probGo}</button>}
               </li>
             ))}
@@ -213,7 +213,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
         <section className="card sign-panel" aria-labelledby="cfm" style={{ borderColor: "var(--ring)" }}>
           <h2 id="cfm">{signing === "send" ? x.sendTitle : x.extendTitle}</h2>
           <p className="muted">{x.sendHelp}</p>
-          {problems.some((p) => p.level === "warning") && <ul className="problems warn" style={{ margin: 0 }}>{problems.filter((p) => p.level === "warning").map((p, i) => <li key={i}>⚠ {p.text}</li>)}</ul>}
+          {problems.some((p) => p.level === "warning") && <ul className="problems warn" style={{ margin: 0 }}>{problems.filter((p) => p.level === "warning").map((p, i) => <li key={i}>{p.text}</li>)}</ul>}
           <form className="stack" onSubmit={(e) => { e.preventDefault(); confirmSign(); }}>
             <div className="fields">
               <div className="f"><label htmlFor="pw">{x.sendPassword}</label><input id="pw" type="password" className="in" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus /></div>

@@ -34,3 +34,32 @@ Autoavaliação honesta com a régua do padrão v3: nota final mínima **9,3**, 
 - `src/components/ProposalEditor.tsx` (~520 linhas) concentra formulário de rascunho, proposta enviada, histórico e comentários — funciona bem e está coberto por testes, mas em uma próxima versão vale extrair os blocos de proposta enviada (versões/diff, comentários) para subcomponentes menores.
 - As capturas de `public/landing/*.webp` ainda trazem o print da tela Hoje da v0.2.0 dentro da seção "Como funciona"; o hero e a estrutura da landing foram atualizados na v0.3.0, e rodar `npm run capture` com o seed atualiza as miniaturas internas quando desejado.
 - Validar a emissão de 1 boleto real no **Sandbox do Asaas** quando o Edson configurar `BRIO_ASAAS_API_KEY` (não executado aqui para respeitar o limite de não chamar APIs externas).
+
+---
+
+## Polimento de UI/UX (v0.3.1, 2026-12-04)
+
+Auditoria visual com capturas reais em 1440 e 390 px (Playwright + Chrome) das telas de entrada, Hoje, Propostas, Nova proposta, editor (rascunho e enviada), link público e landing. Notas da v0.3.0 acima não foram reavaliadas; esta rodada corrige problemas concretos, sem mexer em regra de negócio.
+
+**Problemas encontrados e corrigidos**
+
+| Problema | Correção |
+| --- | --- |
+| Entrar/criar conta/esqueci/redefinir: formulário pequeno e solto no meio de uma tela vazia | Moldura em duas colunas (`AuthShell`); no desktop o painel escuro mostra o ciclo real rascunho, enviada, vista, aceita, sem número, depoimento ou promessa inventada; some no celular |
+| Propostas no celular: tabela estourava a largura e cortava "Nova proposta" e "Buscar" | Linhas viram cartões abaixo de 640 px, com o mesmo menu de ações |
+| Proposta enviada: bloco longo do gov.br/ICP-Brasil vinha antes do link do cliente | Seção recolhida ("Opcional"), abre sozinha quando há PDF assinado anexado |
+| Histórico exibia a chave crua `signed_issuer` | Texto traduzido PT/EN |
+| Resumo por status em Hoje: "Rascunho:0" | "0 Rascunho", zeros em tom apagado |
+| Nova proposta sem contexto sobre o que o modelo guarda | Dica sob o seletor de modelo, botão sem largura total |
+| Símbolo Unicode de alerta na lista de pendências | Removido (o bloco já tem título e estilo próprios) |
+| FAQ da landing em coluna estreita com meia tela vazia | Duas colunas no desktop |
+
+**Stitch.** Uma geração (tela de entrada, projeto "Brio - propostas comerciais (rascunhos)") funcionou na primeira tentativa. Usada só como inspiração: a ideia de painel editorial ao lado do formulário. A implementação é própria e troca o cartão de proposta com dados fictícios do protótipo (total, cliente, data) pelo ciclo de status real do produto. Não houve segunda geração; as demais telas foram decididas pelo julgamento da auditoria, sem protótipo.
+
+**Verificado:** `npm run check` (132 testes unitários e de integração, lint, tipos, tokens, glossário), `npm run build`, `npx playwright test` (20 passam, axe sem violações sérias, 16 pulados por desenho do projeto). Baselines visuais de entrar e criar conta (1440 e 390) e da landing (1440) regeneradas por mudança intencional.
+
+**Não feito / limites**
+
+- Landing: mantida a composição da v0.3.0 (hero com moldura tinta, capítulos 01 a 04). As miniaturas são pequenas e pouco legíveis; trocar por recortes focados exigiria nova direção de landing, não aplicada aqui.
+- Editor de rascunho e link público do cliente não foram alterados (auditados; sem problema grave novo). A lista de seções do editor continua longa no celular.
+- Seeds e capturas de demonstração usam dados fictícios; nenhum deploy foi feito.

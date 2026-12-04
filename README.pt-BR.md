@@ -20,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> Versão 0.3.0, instância única (um dono por espaço), pronta para uso em produção no seu servidor. A proposta usa assinatura eletrônica avançada (Lei 14.063/2020) com anexo opcional de PDF assinado no gov.br/ICP-Brasil, e cobrança por boleto ligada às parcelas (manual ou via Asaas). Defina `BRIO_SMTP_URL` para os e-mails chegarem às pessoas; sem isso vão para um arquivo de log. Veja [docs/runbook.md](docs/runbook.md).
+> Versão 0.3.1, instância única (um dono por espaço), pronta para uso em produção no seu servidor. A proposta usa assinatura eletrônica avançada (Lei 14.063/2020) com anexo opcional de PDF assinado no gov.br/ICP-Brasil, e cobrança por boleto ligada às parcelas (manual ou via Asaas). Defina `BRIO_SMTP_URL` para os e-mails chegarem às pessoas; sem isso vão para um arquivo de log. Veja [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Editor do Brio: formulário de itens à esquerda e a prévia do PDF A4 à direita" width="760">

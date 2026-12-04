@@ -89,7 +89,7 @@ export function ProposalsList({ items, counts, total, page, q, status, locale }:
       {err && <p className="err" role="alert">{err}</p>}
       {items.length === 0 ? <p className="muted">{u.noMatch}</p> : (
         <div className="tbl-wrap" style={{ overflow: "visible" }}>
-          <table className="tbl">
+          <table className="tbl resp">
             <thead>
               <tr>
                 <th scope="col">{t.proposalsTitle}</th>
@@ -114,9 +114,9 @@ export function ProposalsList({ items, counts, total, page, q, status, locale }:
                       <Link className="rowlink" href={`/propostas/${i.id}`} onClick={(e) => e.stopPropagation()}>{i.title || "—"}</Link>
                       <div className="hint">#{i.number} · {t.version} {i.version} · {u.colUpdated} {dateFmt(locale, i.updatedAt)}</div>
                     </td>
-                    <td>{i.clientName || "—"}</td>
+                    <td data-l={u.colClient}>{i.clientName || "—"}</td>
                     <td><StatusPill status={i.status} locale={locale} /></td>
-                    <td className="num">{i.expiresAt ? dateFmt(locale, i.expiresAt) : "—"}</td>
+                    <td className="num" data-l={t.validUntil}>{i.expiresAt ? dateFmt(locale, i.expiresAt) : "—"}</td>
                     <td className="n"><b>{formatMoney(i.totalCents, locale, i.currency)}</b></td>
                     <td className="n" onClick={(e) => e.stopPropagation()}>
                       <div className="menu-wrap">

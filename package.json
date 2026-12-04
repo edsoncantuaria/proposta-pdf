@@ -1,6 +1,6 @@
 {
   "name": "brio",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Brio: commercial proposals in PDF with a client link, versions and history.",

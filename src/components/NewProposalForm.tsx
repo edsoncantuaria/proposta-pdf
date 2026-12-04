@@ -3,10 +3,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
+import { tu } from "@/lib/i18n-ui";
 import type { Locale } from "@/lib/types";
 
 export function NewProposalForm({ locale, templates, clients, initialTemplate }: { locale: Locale; templates: { id: string; name: string }[]; clients: { id: string; name: string }[]; initialTemplate?: string }) {
   const t = tr(locale);
+  const u = tu(locale);
   const router = useRouter();
   const [tpl, setTpl] = useState(initialTemplate ?? templates[0]?.id ?? "");
   const [clientId, setClientId] = useState("");
@@ -32,6 +34,7 @@ export function NewProposalForm({ locale, templates, clients, initialTemplate }:
           {templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           <option value="">{t.blank}</option>
         </select>
+        <span className="hint">{u.templateHint}</span>
       </div>
       <div className="f">
         <label htmlFor="cl">{t.chooseClient}</label>
@@ -41,7 +44,7 @@ export function NewProposalForm({ locale, templates, clients, initialTemplate }:
         </select>
       </div>
       {error && <p className="err" role="alert">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}>{t.createProposal}</button>
+      <button className="btn btn-primary" style={{ justifySelf: "start", minWidth: 200 }} disabled={busy}>{t.createProposal}</button>
     </form>
   );
 }
