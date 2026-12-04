@@ -60,7 +60,11 @@ describe("anexos PDF, contagem de aberturas, WhatsApp e lembrete automático", (
     const tok = sent.latest.token!;
 
     P.openPublic(db, tok, { countView: true });
+    // Refresh imediato (< 60s) não infla a contagem
     P.openPublic(db, tok, { countView: true });
+    setClock(() => new Date("2026-12-03T12:05:00.000Z"));
+    P.openPublic(db, tok, { countView: true });
+    setClock(() => new Date("2026-12-03T12:15:00.000Z"));
     P.openPublic(db, tok, { countView: true });
     const afterViews = P.getProposal(db, ws, p.id);
     expect(afterViews.viewCount).toBe(3);

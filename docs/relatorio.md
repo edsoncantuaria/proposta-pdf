@@ -6,13 +6,14 @@ Data: 2026-12-03. Tudo abaixo foi executado nesta máquina (Linux, Node 24.22.3,
 
 | O que | Resultado | Como rodar |
 | --- | --- | --- |
-| Unitários e integração (cálculo, estados, banco, PDF, propostas, conta, TOTP, ICP-Brasil/PAdES, notificações, boleto 47/48 dígitos, cobranças/Asaas webhook, opcionais/diff) | **129 testes, 18 arquivos, todos passam** | `npm test` |
+| Unitários e integração (cálculo, estados, banco, PDF, propostas, conta, TOTP, ICP-Brasil/PAdES, notificações, boleto 47/48 dígitos, cobranças/Asaas webhook, opcionais/diff, anexos PDF, WhatsApp e lembrete automático) | **132 testes, 19 arquivos, todos passam** | `npm test` |
 | Lint (`eslint .`), TypeScript (`tsc --noEmit`), tokens (`design/tokens.json`), glossário PT-BR | **0 erros, 0 warnings** | `npm run check` |
 | Jornadas ponta a ponta (Playwright, Chrome) | **20 passam** (15 jornadas completas + axe + 4 suítes de regressão visual em 1440 e 390) | `npx playwright test` |
 | Acessibilidade (axe, WCAG 2.1 A e AA) | **0 violações sérias ou críticas** em landing, entrar, criar conta, Hoje (vazio e cheio), editor, proposta enviada, Propostas, Clientes, Catálogo, Modelos, Resultados, Conta, Mais e link do cliente | idem |
 | Regressão visual | 12 telas em **1440 px** e **390 px**, estáveis em duas execuções seguidas | idem |
 | `next build` (standalone) | **passa** (44 rotas) | `npm run build` |
 | Container Docker (192 MB, read-only, cap_drop ALL) | **passa** — 150 requisições (0 erros), pico **151,6 MiB** | `deploy/docker-compose.yml` |
+| Playtest real 2 atores (Emissor desktop + Cliente celular) | **passa** — 13 passos de ponta a ponta em 5,5 s, 0 erros de console, 0 erros HTTP | Playwright (2 contextos isolados) |
 
 O PDF tem testes automatizados de texto extraível, número de páginas, fonte embutida, 12 e 60 itens, inglês, paleta tinta, assinatura eletrônica e rodapé com `"2 / 2"`.
 

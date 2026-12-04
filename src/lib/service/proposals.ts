@@ -356,7 +356,11 @@ export function openPublic(db: Db, token: string, opts: { countView: boolean; ip
     });
     cur = byToken(db, token)!;
   } else if (opts.countView && cur.status === "vista") {
-    logEvent(db, cur.pid, cur.id, "opened");
+    const last = db
+      .prepare("SELECT at FROM events WHERE proposal_id=? AND version_id=? AND type IN ('viewed','opened') ORDER BY id DESC LIMIT 1")
+      .get(cur.pid, cur.id) as { at: string } | undefined;
+    const elapsedMs = last ? Date.parse(nowIso()) - Date.parse(last.at) : Infinity;
+    if (elapsedMs >= 60_000) logEvent(db, cur.pid, cur.id, "opened");
   }
   const latest = latestRow(db, cur.pid);
   const superseded = latest.version > cur.version;
