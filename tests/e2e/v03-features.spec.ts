@@ -63,3 +63,22 @@ test("15. v0.3: cobrança por boleto manual, notificações, resposta a comentá
   await expect(page.getByRole("dialog").getByText(/Clínica Vida/).first()).toBeVisible();
   await page.keyboard.press("Escape");
 });
+
+test("16. cliente PJ: busca de CNPJ preenche razão social e nome e mostra a situação", async ({ page }) => {
+  await signup(page);
+  await page.route("**/api/cnpj/*", (route) =>
+    route.fulfill({ json: { cnpj: "11222333000181", razaoSocial: "PADARIA DO CEDRO LTDA", nomeFantasia: "Padaria do Cedro", situacao: "ATIVA", municipio: "NITEROI", uf: "RJ" } }),
+  );
+  await page.goto("/clientes");
+  await page.getByRole("button", { name: "Novo cliente" }).click();
+
+  const doc = page.getByLabel("CPF ou CNPJ");
+  await doc.fill("11.222.333/0001-81");
+  await page.getByRole("button", { name: "Buscar CNPJ" }).click();
+
+  await expect(page.locator("#n-new")).toHaveValue("Padaria do Cedro");
+  await expect(page.locator("#c-new")).toHaveValue("PADARIA DO CEDRO LTDA");
+  await expect(page.locator("#ds-new")).toContainText("PADARIA DO CEDRO LTDA — ativa — NITEROI/RJ");
+  await doc.fill("529.982.247-25");
+  await expect(page.getByRole("button", { name: "Buscar CNPJ" })).toBeHidden();
+});

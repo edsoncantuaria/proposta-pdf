@@ -236,6 +236,7 @@ a.tab { display: inline-flex; align-items: center; text-decoration: none; color:
 }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .toolbar .grow { flex: 1; min-width: 200px; }
+.row .grow { flex: 1; min-width: 0; }
 .pager { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 13px; color: var(--muted-foreground); }
 .pager .btns { display: flex; gap: 6px; }
 .bar { height: 8px; border-radius: 4px; background: var(--muted); overflow: hidden; }

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Pager } from "./Pager";
 import { CsvImport } from "./CsvImport";
 import { api, ApiError } from "@/lib/client";
+import { digits, formatTaxId } from "@/lib/br";
 import { errMessage, tr } from "@/lib/i18n";
 import { tx } from "@/lib/i18n-extra";
 import { tu } from "@/lib/i18n-ui";
@@ -20,6 +21,21 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [askDel, setAskDel] = useState(false);
+  const [doc, setDoc] = useState(c?.document ?? "");
+  const [lookup, setLookup] = useState<{ busy: boolean; msg: string }>({ busy: false, msg: "" });
+  async function findCnpj() {
+    setLookup({ busy: true, msg: "" });
+    try {
+      const co = await api<{ razaoSocial: string; nomeFantasia: string; situacao: string; municipio: string; uf: string }>(`/api/cnpj/${digits(doc)}`);
+      const fill = (field: string, text: string) => { const el = document.getElementById(`${field}-${c?.id ?? "new"}`) as HTMLInputElement | null; if (el && text && !el.value.trim()) el.value = text; };
+      fill("c", co.razaoSocial);
+      fill("n", co.nomeFantasia || co.razaoSocial);
+      setDoc(formatTaxId(doc));
+      setLookup({ busy: false, msg: `${co.razaoSocial} — ${co.situacao.toLowerCase()}${co.municipio ? ` — ${co.municipio}/${co.uf}` : ""}` });
+    } catch (x) {
+      setLookup({ busy: false, msg: x instanceof ApiError && x.status === 404 ? tx(locale).cnpjNotFound : errMessage(locale, x instanceof ApiError ? x.code : "internal") });
+    }
+  }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -42,7 +58,14 @@ function ClientForm({ c, locale, onDone }: { c?: C; locale: Locale; onDone: () =
         <div className="f"><label htmlFor={`c-${id}`}>{t.company}</label><input id={`c-${id}`} name="company" className="in" defaultValue={c?.company} maxLength={160} /></div>
         <div className="f"><label htmlFor={`e-${id}`}>{t.email}</label><input id={`e-${id}`} name="email" type="email" className="in" defaultValue={c?.email} /></div>
         <div className="f"><label htmlFor={`p-${id}`}>{t.phone}</label><input id={`p-${id}`} name="phone" className="in" defaultValue={c?.phone} inputMode="tel" /></div>
-        <div className="f"><label htmlFor={`d-${id}`}>{tx(locale).clientDocument}</label><input id={`d-${id}`} name="document" className="in num" defaultValue={c?.document} inputMode="numeric" maxLength={20} /></div>
+        <div className="f">
+          <label htmlFor={`d-${id}`}>{tx(locale).clientDocument}</label>
+          <div className="row">
+            <input id={`d-${id}`} name="document" className="in num grow" value={doc} onChange={(e) => { setDoc(e.target.value); setLookup({ busy: false, msg: "" }); }} inputMode="numeric" maxLength={20} aria-describedby={`ds-${id}`} />
+            {digits(doc).length === 14 && <button type="button" className="btn btn-sm" onClick={findCnpj} disabled={lookup.busy}>{lookup.busy ? tx(locale).lookingUp : tx(locale).lookupCnpj}</button>}
+          </div>
+          <span id={`ds-${id}`} className="hint" role="status" aria-live="polite">{lookup.msg}</span>
+        </div>
       </div>
       <div className="f"><label htmlFor={`o-${id}`}>{t.notes}</label><textarea id={`o-${id}`} name="notes" className="in" defaultValue={c?.notes} /></div>
       {err && <p className="err" role="alert">{err}</p>}
