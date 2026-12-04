@@ -16,6 +16,8 @@ import { hashIp } from "@/lib/crypto";
 import { countsAsView } from "@/lib/status";
 import { openPublic } from "@/lib/service/proposals";
 import { listPublicCharges } from "@/lib/service/charges";
+import { listPublicAttachments } from "@/lib/service/attachments";
+import { tu } from "@/lib/i18n-ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proposta", robots: { index: false, follow: false } };
@@ -57,6 +59,8 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
   const calc = calculateData(displayData);
   const money = (c: number) => formatMoney(c, L, v.data.currency ?? "BRL");
   const x = tx(L);
+  const u = tu(L);
+  const attachments = listPublicAttachments(db, view.proposalId);
   const para = (text: string) => text.split(/\n{2,}/).filter(Boolean).map((q, i) => <p key={i}>{q}</p>);
   const list = (text: string) => <ul className="stack" style={{ margin: 0, paddingLeft: 20 }}>{text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <li key={i}>{l}</li>)}</ul>;
   const firm = displayData.items.map((it, i) => ({ it, i })).filter((r) => !r.it.optional);
@@ -87,6 +91,11 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
           <div><small>{t.totalLabel}</small><b className="y num">{money(calc.totalCents)}</b></div>
           <div><small>{t.valid}</small><b className="num">{dateFmt(L, v.expiresAt)}</b></div>
         </div>
+        {view.canRespond && (
+          <div style={{ marginTop: 18 }}>
+            <a href="#acc" className="btn btn-primary btn-sm" style={{ borderRadius: "var(--r-pill)" }}>{u.jumpToSign}</a>
+          </div>
+        )}
       </header>
 
       {(v.data.context.trim() || v.data.objectives.trim()) && (
@@ -175,6 +184,20 @@ export default async function PublicProposal({ params }: { params: Promise<{ tok
       </section>
 
       {v.status === "aceita" && <PublicCharges token={token} charges={listPublicCharges(db, v.id)} locale={L} />}
+
+      {attachments.length > 0 && (
+        <section className="card stack" aria-labelledby="pub-att">
+          <h2 id="pub-att">{u.attachmentsTitle}</h2>
+          <ul className="timeline">
+            {attachments.map((a) => (
+              <li key={a.id}>
+                <span><b>{a.filename}</b></span>
+                <a className="btn btn-sm" href={`/api/p/${token}/attachments/${a.id}`}>{t.downloadPdf}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {view.comments.length > 0 && (
         <section className="card stack" aria-labelledby="pub-cm">

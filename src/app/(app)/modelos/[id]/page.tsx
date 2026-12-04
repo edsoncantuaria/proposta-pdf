@@ -19,6 +19,7 @@ export default async function EditTemplate({ params }: { params: Promise<{ id: s
     id: tpl.id, number: 0, createdAt: tpl.createdAt, client: null,
     versions: [],
     latest: { id: tpl.id, version: 1, status: "rascunho", data: tpl.data, totalCents: 0, selectedOptionals: [], token: null, docHash: null, declineReason: null, createdAt: tpl.createdAt, updatedAt: tpl.createdAt, sentAt: null, expiresAt: null, viewedAt: null, respondedAt: null },
+    viewCount: 0, lastViewedAt: null,
   };
   return (
     <ProposalEditor

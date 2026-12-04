@@ -1,8 +1,9 @@
 import { emptyData, proposalDataSchema, type Locale, type ProposalData } from "@/lib/types";
 import { AppError } from "./errors";
 
+const apiKey = () => (process.env.BRIO_AI_KEY || process.env.OPENROUTER_API_KEY || "").trim();
 /** Rascunho de proposta por IA. Provedor compatível com a API de chat da OpenAI (padrão: OpenRouter, modelo gratuito). */
-export const aiEnabled = (): boolean => Boolean(process.env.BRIO_AI_KEY);
+export const aiEnabled = (): boolean => Boolean(apiKey());
 const url = () => process.env.BRIO_AI_URL ?? "https://openrouter.ai/api/v1/chat/completions";
 const model = () => process.env.BRIO_AI_MODEL ?? "google/gemma-4-31b-it:free";
 
@@ -105,7 +106,7 @@ async function askLocale(f: Fetcher, mdl: string, system: string, prompt: string
   try {
     res = await f(url(), {
       method: "POST", signal: ctl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.BRIO_AI_KEY}`, "X-Title": "Brio" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey()}`, "X-Title": "Brio" },
       body: JSON.stringify({ model: mdl, temperature: 0.4, max_tokens: 4000, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] }),
     });
   } catch { throw new AppError(502, "ai_failed", "Falha ao falar com a IA."); }

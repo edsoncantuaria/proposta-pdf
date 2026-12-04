@@ -34,7 +34,7 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
     const f = new FormData(e.currentTarget);
     setMsg(""); setErr("");
     try {
-      await api("/api/settings", "PUT", { name: f.get("name"), issuerEmail: f.get("issuerEmail"), locale: f.get("locale"), legalName: f.get("legalName"), document: f.get("document"), phone: f.get("phone"), website: f.get("website"), address: f.get("address"), about: f.get("about"), paymentInfo: f.get("paymentInfo") });
+      await api("/api/settings", "PUT", { name: f.get("name"), issuerEmail: f.get("issuerEmail"), locale: f.get("locale"), legalName: f.get("legalName"), document: f.get("document"), phone: f.get("phone"), website: f.get("website"), address: f.get("address"), about: f.get("about"), paymentInfo: f.get("paymentInfo"), autoRemindDays: Number(f.get("autoRemindDays") || 0) });
       setMsg(t.settingsSaved);
       router.refresh();
     } catch (x) { setErr(errMessage(locale, x instanceof ApiError ? x.code : "internal")); }
@@ -118,6 +118,15 @@ export function AccountForms({ locale, name, issuerEmail, email, theme, profile,
             <div className="f"><label htmlFor="ie">{t.issuerEmail}</label><input id="ie" name="issuerEmail" type="email" className="in" defaultValue={issuerEmail} /></div>
             <div className="f"><label htmlFor="loc">{t.interfaceLanguage}</label>
               <select id="loc" name="locale" className="in" defaultValue={locale}><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></div>
+            <div className="f"><label htmlFor="arm">{u.autoRemindLabel}</label>
+              <select id="arm" name="autoRemindDays" className="in" defaultValue={String(profile.autoRemindDays ?? 0)}>
+                <option value="0">{u.autoRemindOff}</option>
+                <option value="3">{u.autoRemindDays(3)}</option>
+                <option value="5">{u.autoRemindDays(5)}</option>
+                <option value="7">{u.autoRemindDays(7)}</option>
+              </select>
+              <span className="hint">{u.autoRemindHint}</span>
+            </div>
           </div>
         </Acc>
 

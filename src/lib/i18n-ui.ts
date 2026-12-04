@@ -110,6 +110,18 @@ const pt = {
   // ações rápidas e modal
   rowActions: "Mais ações",
   confirmTitle: "Confirmar exclusão",
+  // WhatsApp, anexos, aberturas e lembrete automático
+  whatsappSend: "WhatsApp",
+  attachmentsTitle: "Anexos (contrato, NDA, portfólio)",
+  attachmentsHint: "PDFs de apoio até 5 MB (máx. 5). O cliente baixa direto no link da proposta.",
+  attachmentsAdd: "Anexar PDF",
+  attachmentsEmpty: "Nenhum anexo adicionado.",
+  openedCount: (n: number) => (n === 1 ? "Vista 1 vez" : `Vista ${n} vezes`),
+  autoRemindLabel: "Lembrete automático por e-mail",
+  autoRemindHint: "Envia 1 lembrete automático quando o cliente abre a proposta e fica sem responder (requer SMTP configurado).",
+  autoRemindOff: "Desligado",
+  autoRemindDays: (n: number) => `Após ${n} dias sem resposta`,
+  jumpToSign: "Ir para assinatura",
 };
 type Ui = typeof pt;
 const en: Ui = {
@@ -209,6 +221,17 @@ const en: Ui = {
   quickShortcutsHint: "Ctrl+K search · Alt+N new proposal · Esc close",
   rowActions: "More actions",
   confirmTitle: "Confirm deletion",
+  whatsappSend: "WhatsApp",
+  attachmentsTitle: "Attachments (contract, NDA, portfolio)",
+  attachmentsHint: "Supporting PDFs up to 5 MB (max 5). Your client downloads them right on the proposal link.",
+  attachmentsAdd: "Attach PDF",
+  attachmentsEmpty: "No attachments yet.",
+  openedCount: (n: number) => (n === 1 ? "Viewed 1 time" : `Viewed ${n} times`),
+  autoRemindLabel: "Automatic email reminder",
+  autoRemindHint: "Sends 1 automatic reminder when a client opens a proposal and does not reply (requires SMTP).",
+  autoRemindOff: "Off",
+  autoRemindDays: (n: number) => `After ${n} days with no reply`,
+  jumpToSign: "Jump to sign",
 };
 export const messagesU = { "pt-BR": pt, en } satisfies Record<Locale, Ui>;
 export const tu = (l: Locale): Ui => messagesU[l];

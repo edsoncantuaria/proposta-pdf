@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Download, Mail, Plus, Send, Trash2 } from "lucide-react";
+import { Copy, Download, Mail, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
 import { MoneyInput, PctInput, QtyInput } from "./Inputs";
 import { buildPdf, PdfPreview } from "./PdfPreview";
 import { Acc } from "./Acc";
@@ -16,8 +16,11 @@ import { proposalProblems } from "@/lib/validate";
 import type { SignatureView } from "@/lib/service/signatures";
 import type { ExternalSignature } from "@/lib/service/external";
 import type { ChargeView } from "@/lib/service/charges";
+import type { AttachmentView } from "@/lib/service/attachments";
+import { whatsappUrl } from "@/lib/whatsapp";
 import { ExternalSign } from "./ExternalSign";
 import { ChargesPanel } from "./ChargesPanel";
+import { AttachmentsPanel } from "./AttachmentsPanel";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { Profile } from "@/lib/service/library";
 import { calculateData, formatMoney } from "@/lib/money";
@@ -44,13 +47,14 @@ type Props = {
   totp?: boolean;
   external?: ExternalSignature | null;
   charges?: ChargeView[];
+  attachments?: AttachmentView[];
   providerReady?: boolean;
   versionDiff?: { fromVersion: number; toVersion: number; diff: VersionDiff } | null;
 };
 
 const strip = (d: ProposalView["latest"]["data"]): ProposalData => { const { snapshot: _s, ...rest } = d; void _s; return rest; };
 
-export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false, external = null, charges = [], providerReady = false, versionDiff = null }: Props) {
+export function ProposalEditor({ proposal, events, comments, clients, catalog, locale, issuer, profile, base, signatures, template, totp = false, external = null, charges = [], attachments = [], providerReady = false, versionDiff = null }: Props) {
   const t = tr(locale);
   const x = tx(locale);
   const acceptance = signatures.find((g) => g.role === "client");
@@ -174,6 +178,12 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
           <h1 style={{ overflowWrap: "anywhere" }}>{data.title || t.editorTitle}</h1>
           <span className="row" style={{ gap: 8 }}>
             {!template && <StatusPill status={v.status} locale={locale} />}
+            {!template && <b className="num" style={{ fontSize: 15 }}>{formatMoney(calc.totalCents, locale, data.currency)}</b>}
+            {!template && proposal.viewCount > 0 && (
+              <span className="hint num">
+                {tu(locale).openedCount(proposal.viewCount)}{proposal.lastViewedAt ? ` · ${dateFmt(locale, proposal.lastViewedAt, true)}` : ""}
+              </span>
+            )}
             {template ? <span className="hint">{tu(locale).templateEdit}</span> : <span className="hint">#{proposal.number} · {t.version} {v.version}{v.expiresAt ? ` · ${t.validUntil} ${dateFmt(locale, v.expiresAt)}` : ""}</span>}
             {draft && <span className="hint" aria-live="polite" data-testid="save-state">{save === "saving" ? t.saving : save === "error" ? t.saveError : t.saved}</span>}
           </span>
@@ -233,13 +243,23 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                   <div className="linkbox"><code data-testid="public-link">{link}</code><button className="btn btn-sm" onClick={copyLink}><Copy aria-hidden="true" />{copied ? t.linkCopied : t.copyLink}</button></div>
                   <div className="row">
                     {(v.status === "enviada" || v.status === "vista") && (
-                      <button
-                        className="btn btn-sm btn-primary"
-                        disabled={busy}
-                        onClick={() => act(async () => { const res = await api<{ to: string }>(`/api/proposals/${proposal.id}/email`, "POST", { kind: "proposal" }); setMsg(tu(locale).emailSentTo(res.to)); })}
-                      >
-                        <Mail aria-hidden="true" />{tu(locale).sendByEmail}
-                      </button>
+                      <>
+                        <button
+                          className="btn btn-sm btn-primary"
+                          disabled={busy}
+                          onClick={() => act(async () => { const res = await api<{ to: string }>(`/api/proposals/${proposal.id}/email`, "POST", { kind: "proposal" }); setMsg(tu(locale).emailSentTo(res.to)); })}
+                        >
+                          <Mail aria-hidden="true" />{tu(locale).sendByEmail}
+                        </button>
+                        <a
+                          className="btn btn-sm"
+                          href={whatsappUrl(proposal.client?.phone, follow)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle aria-hidden="true" />{tu(locale).whatsappSend}
+                        </a>
+                      </>
                     )}
                     <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => act(() => api(`/api/proposals/${proposal.id}/revoke`, "POST"))}>{t.revokeLink}</button>
                   </div>
@@ -441,7 +461,7 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
                 <label className="row" style={{ gap: 8, flexWrap: "nowrap" }}><input type="checkbox" checked={data.showAbout} onChange={(e) => set("showAbout", e.target.checked)} />{x.showAbout}</label>
               </Acc>
 
-              <Acc id="s-pdf" title={t.pdfSection} open>
+              <Acc id="s-pdf" title={t.pdfSection} hint={`${data.lang === "en" ? "EN" : "PT"} · ${data.currency} · ${data.palette === "tinta" ? t.paletteDark : t.paletteMain}`}>
                 <div className="row">
                   <div className="stack" style={{ gap: 6 }}><span className="lbl">{t.language}</span>
                     <div className="seg" role="group" aria-label={t.language}>
@@ -463,6 +483,8 @@ export function ProposalEditor({ proposal, events, comments, clients, catalog, l
               </Acc>
             </>
           )}
+
+          {!template && <AttachmentsPanel proposalId={proposal.id} initial={attachments} locale={locale} />}
 
           {!template && <section className="card stack" aria-labelledby="hist">
             <h2 id="hist">{t.history}</h2>

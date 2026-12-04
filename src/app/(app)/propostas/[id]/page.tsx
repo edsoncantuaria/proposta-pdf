@@ -6,6 +6,7 @@ import { listSignatures } from "@/lib/service/signatures";
 import { totpEnabled } from "@/lib/service/totp";
 import { getExternalSignature } from "@/lib/service/external";
 import { listChargesForProposal } from "@/lib/service/charges";
+import { listAttachments } from "@/lib/service/attachments";
 import { providerConfigured } from "@/lib/boleto-provider";
 import { AppError } from "@/lib/service/errors";
 import { getProposal, latestVersionDiff, listComments, listEvents } from "@/lib/service/proposals";
@@ -35,6 +36,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       totp={totpEnabled(db, s.userId)}
       external={getExternalSignature(db, proposal.latest.id)}
       charges={listChargesForProposal(db, s.workspaceId, id)}
+      attachments={listAttachments(db, s.workspaceId, id)}
       providerReady={providerConfigured()}
       versionDiff={latestVersionDiff(db, s.workspaceId, id)}
     />

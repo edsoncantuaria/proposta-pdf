@@ -21,8 +21,9 @@ export type VersionView = {
 };
 export type ProposalView = {
   id: string; number: number; createdAt: string;
-  client: { id: string; name: string; company: string; email: string } | null;
+  client: { id: string; name: string; company: string; email: string; phone: string } | null;
   latest: VersionView; versions: { id: string; version: number; status: Status; sentAt: string | null }[];
+  viewCount: number; lastViewedAt: string | null;
 };
 export type EventView = { id: number; type: string; version: number | null; meta: Record<string, unknown>; at: string };
 
@@ -93,13 +94,19 @@ export function getProposal(db: Db, ws: string, id: string): ProposalView {
   expireDue(db, ws);
   const p = ownedProposal(db, ws, id);
   const client = p.client_id
-    ? (db.prepare("SELECT id, name, company, email FROM clients WHERE id=?").get(p.client_id) as ProposalView["client"])
+    ? (db.prepare("SELECT id, name, company, email, phone FROM clients WHERE id=?").get(p.client_id) as ProposalView["client"])
     : null;
   const versions = db.prepare("SELECT id, version, status, sent_at FROM versions WHERE proposal_id=? ORDER BY version DESC").all(id) as { id: string; version: number; status: Status; sent_at: string | null }[];
+  const latest = toVersion(latestRow(db, id));
+  const vs = db
+    .prepare("SELECT count(*) AS n, max(at) AS lastAt FROM events WHERE proposal_id=? AND version_id=? AND type IN ('viewed','opened')")
+    .get(id, latest.id) as { n: number; lastAt: string | null };
   return {
     id: p.id, number: p.number, createdAt: p.created_at, client,
-    latest: toVersion(latestRow(db, id)),
+    latest,
     versions: versions.map((v) => ({ id: v.id, version: v.version, status: v.status, sentAt: v.sent_at })),
+    viewCount: vs.n,
+    lastViewedAt: vs.lastAt ?? latest.viewedAt,
   };
 }
 
@@ -322,7 +329,7 @@ export function latestVersionDiff(db: Db, ws: string, proposalId: string): { fro
 
 type SignatureViewT = ReturnType<typeof listSignatures>[number];
 export type PublicView =
-  | { kind: "ok"; proposalNumber: number; version: VersionView; superseded: boolean; acceptance: { name: string; at: string } | null; signatures: SignatureViewT[]; comments: { author: string; body: string; at: string }[]; canRespond: boolean }
+  | { kind: "ok"; proposalId: string; proposalNumber: number; version: VersionView; superseded: boolean; acceptance: { name: string; at: string } | null; signatures: SignatureViewT[]; comments: { author: string; body: string; at: string }[]; canRespond: boolean }
   | { kind: "missing" };
 
 function byToken(db: Db, token: string) {
@@ -357,7 +364,7 @@ export function openPublic(db: Db, token: string, opts: { countView: boolean; ip
   const accSig = signatures.find((x) => x.role === "client");
   const comments = db.prepare("SELECT author, body, created_at AS at FROM comments WHERE version_id=? ORDER BY id").all(cur.id) as { author: string; body: string; at: string }[];
   return {
-    kind: "ok", proposalNumber: cur.pnumber, version: toVersion(cur), superseded,
+    kind: "ok", proposalId: cur.pid, proposalNumber: cur.pnumber, version: toVersion(cur), superseded,
     acceptance: accSig ? { name: accSig.name, at: accSig.signedAt } : null, signatures, comments,
     canRespond: !superseded && isOpen(cur.status),
   };

@@ -262,4 +262,29 @@ CREATE TABLE webhook_events (
     name: "opcionais_escolhidos",
     sql: `ALTER TABLE versions ADD COLUMN selected_optionals TEXT NOT NULL DEFAULT '[]';`,
   },
+  {
+    id: 9,
+    name: "anexos_proposta",
+    sql: `
+CREATE TABLE proposal_attachments (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  proposal_id TEXT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mime TEXT NOT NULL,
+  content BLOB NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX attachments_proposal ON proposal_attachments(proposal_id);
+`,
+  },
+  {
+    id: 10,
+    name: "lembrete_automatico",
+    sql: `
+ALTER TABLE workspaces ADD COLUMN auto_remind_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE versions ADD COLUMN auto_reminded_at TEXT;
+`,
+  },
 ];

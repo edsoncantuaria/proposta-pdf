@@ -147,3 +147,42 @@ export async function sendProposalByEmail(
   logEvent(db, proposalId, v.id, input.kind === "reminder" ? "reminded_email" : "emailed", { to: clientEmail });
   return { to: clientEmail, kind: input.kind };
 }
+
+/**
+ * Job de lembrete automático: para workspaces com `auto_remind_days > 0`,
+ * envia 1 lembrete gentil por e-mail para propostas `vista` há >= N dias sem resposta
+ * e marca `auto_reminded_at` para nunca repetir. Só envia quando SMTP está configurado ou em teste.
+ */
+export async function runAutoReminders(db: Db, base: string): Promise<number> {
+  if (!smtpConfigured() && process.env.NODE_ENV !== "test") return 0;
+  const rows = db
+    .prepare(
+      `SELECT v.id AS vid, v.proposal_id AS pid, p.workspace_id AS ws, v.viewed_at, w.auto_remind_days
+       FROM versions v
+       JOIN proposals p ON p.id=v.proposal_id
+       JOIN workspaces w ON w.id=p.workspace_id
+       WHERE w.auto_remind_days > 0
+         AND v.status='vista'
+         AND v.viewed_at IS NOT NULL
+         AND v.auto_reminded_at IS NULL
+         AND v.token IS NOT NULL
+         AND v.version=(SELECT max(version) FROM versions WHERE proposal_id=p.id)`,
+    )
+    .all() as { vid: string; pid: string; ws: string; viewed_at: string; auto_remind_days: number }[];
+
+  const nowMs = Date.parse(nowIso());
+  let sent = 0;
+  for (const r of rows) {
+    const days = (nowMs - Date.parse(r.viewed_at)) / 86_400_000;
+    if (days < r.auto_remind_days) continue;
+    try {
+      await sendProposalByEmail(db, r.ws, r.pid, { base, kind: "reminder" });
+      db.prepare("UPDATE versions SET auto_reminded_at=? WHERE id=?").run(nowIso(), r.vid);
+      logEvent(db, r.pid, r.vid, "auto_reminded", { afterDays: r.auto_remind_days });
+      sent++;
+    } catch {
+      // ignora proposta sem e-mail ou falha pontual de SMTP
+    }
+  }
+  return sent;
+}

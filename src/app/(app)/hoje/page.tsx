@@ -47,7 +47,7 @@ export default async function Today() {
     const p = getProposal(db, s.workspaceId, a.proposalId);
     const link = p.latest.token ? `${base}/p/${p.latest.token}` : "";
     return {
-      key: `${a.proposalId}:${a.reason}`, proposalId: a.proposalId, title: a.title, client: a.client, reason: a.reason, days: a.days,
+      key: `${a.proposalId}:${a.reason}`, proposalId: a.proposalId, title: a.title, client: a.client, phone: p.client?.phone ?? "", reason: a.reason, days: a.days,
       message: followUpMessage({ locale: p.latest.data.lang, client: a.client, title: a.title, totalCents: p.latest.totalCents, expiresAt: p.latest.expiresAt, link }),
     };
   });

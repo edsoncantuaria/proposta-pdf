@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/client";
 import { errMessage, tr } from "@/lib/i18n";
 import { tu } from "@/lib/i18n-ui";
+import { whatsappUrl } from "@/lib/whatsapp";
 import type { Locale } from "@/lib/types";
 
-export type AttentionRow = { key: string; proposalId: string; title: string; client: string; reason: "seen_no_reply" | "expires_soon" | "stale_draft"; days: number; message: string };
+export type AttentionRow = { key: string; proposalId: string; title: string; client: string; phone?: string; reason: "seen_no_reply" | "expires_soon" | "stale_draft"; days: number; message: string };
 
 export function AttentionList({ rows, locale }: { rows: AttentionRow[]; locale: Locale }) {
   const t = tr(locale);
@@ -59,6 +60,7 @@ export function AttentionList({ rows, locale }: { rows: AttentionRow[]; locale: 
               <p className="hint">{t.followUpHelp}</p>
               <div className="row">
                 <button className="btn btn-primary btn-sm" onClick={() => copy(r)}>{copied === r.key ? t.copied : t.copy}</button>
+                <a className="btn btn-sm" href={whatsappUrl(r.phone, texts[r.key])} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" />{u.whatsappSend}</a>
                 <button className="btn btn-sm" disabled={sending === r.key} onClick={() => sendEmail(r)}><Mail aria-hidden="true" />{sending === r.key ? u.emailSending : u.sendByEmail}</button>
               </div>
               {sentInfo[r.key] && <p className="ok-msg" role="status">{sentInfo[r.key]}</p>}

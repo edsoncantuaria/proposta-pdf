@@ -151,8 +151,9 @@ export const settingsSchema = z.object({
   address: z.string().trim().max(300).default(""),
   about: z.string().max(3000).default(""),
   paymentInfo: z.string().max(2000).default(""),
+  autoRemindDays: z.number().int().min(0).max(30).default(0),
 });
-export type Profile = { logo: string; legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo: string };
+export type Profile = { logo: string; legalName: string; document: string; phone: string; website: string; address: string; about: string; paymentInfo: string; autoRemindDays: number };
 const LOGO_MAX_BYTES = 700_000;
 const logoPrefix = /^data:image\/(png|jpeg);base64,/;
 
@@ -171,13 +172,13 @@ export function setLogo(db: Db, ws: string, dataUrl: unknown): void {
 export const clearLogo = (db: Db, ws: string): void => { db.prepare("UPDATE workspaces SET logo='' WHERE id=?").run(ws); };
 
 export function getProfile(db: Db, ws: string): Profile {
-  return db.prepare("SELECT logo, legal_name AS legalName, document, phone, website, address, about, payment_info AS paymentInfo FROM workspaces WHERE id=?").get(ws) as Profile;
+  return db.prepare("SELECT logo, legal_name AS legalName, document, phone, website, address, about, payment_info AS paymentInfo, auto_remind_days AS autoRemindDays FROM workspaces WHERE id=?").get(ws) as Profile;
 }
 export function updateSettings(db: Db, ws: string, input: unknown): void {
   const p = settingsSchema.safeParse(input);
   if (!p.success) throw badRequest("settings_invalid");
   const d = p.data;
-  db.prepare("UPDATE workspaces SET name=?, issuer_email=?, locale=?, legal_name=?, document=?, phone=?, website=?, address=?, about=?, payment_info=? WHERE id=?").run(
-    d.name, d.issuerEmail, d.locale, d.legalName, digitsOnly(d.document), d.phone, d.website, d.address, d.about, d.paymentInfo, ws,
+  db.prepare("UPDATE workspaces SET name=?, issuer_email=?, locale=?, legal_name=?, document=?, phone=?, website=?, address=?, about=?, payment_info=?, auto_remind_days=? WHERE id=?").run(
+    d.name, d.issuerEmail, d.locale, d.legalName, digitsOnly(d.document), d.phone, d.website, d.address, d.about, d.paymentInfo, d.autoRemindDays, ws,
   );
 }
