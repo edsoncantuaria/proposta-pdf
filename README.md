@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.pt-BR.md">Português</a>
+  <b>English</b> · <a href="README.pt-BR.md">Português</a> · <a href="README.es.md">Español</a>
 </p>
 
 </div>
@@ -83,6 +83,20 @@ npx playwright test  # 18 end-to-end tests, axe, visual regression at 1440 and 3
 ```
 
 The same commands run in `.github/workflows/ci.yml`. The visual baselines in `tests/e2e/__screenshots__` were generated on one Linux machine; another OS may render fonts differently and need `--update-snapshots`.
+
+## What it validates
+
+| Rule | Covered by |
+| --- | --- |
+| CPF and CNPJ check digits | `tests/unit/br.test.ts` |
+| Boleto digitable line (47/48 digits) check digits, bank and due-date extraction | `tests/unit/boleto.test.ts` |
+| Money arithmetic in cents: totals, discount, tax and installments | `tests/unit/money.test.ts` |
+| Proposal status transitions (locked after sending, new version on edit) | `tests/unit/status.test.ts`, `tests/integration/proposals.test.ts` |
+| Signed PDF integrity and signer extraction | `tests/unit/pades.test.ts` |
+| Authenticator (TOTP) and recovery codes | `tests/integration/totp.test.ts` |
+| Charges lifecycle: open, paid, overdue, canceled | `tests/integration/charges.test.ts` |
+| CNPJ lookup response handling | `tests/unit/cnpj-lookup.test.ts` |
+| Accessibility (axe, color-contrast on) and visual regression at 1440 and 390 | `tests/e2e/a11y.spec.ts`, `tests/e2e/visual.spec.ts` |
 
 ## Decisions
 

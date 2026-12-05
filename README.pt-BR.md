@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Português</b>
+  <a href="README.md">English</a> · <b>Português</b> · <a href="README.es.md">Español</a>
 </p>
 
 </div>
@@ -79,6 +79,20 @@ npx playwright test  # 18 testes ponta a ponta, axe, regressão visual em 1440 e
 ```
 
 Os mesmos comandos rodam em `.github/workflows/ci.yml`. As imagens de referência da regressão visual (`tests/e2e/__screenshots__`) foram geradas em uma máquina Linux; outro sistema pode renderizar as fontes de outro jeito e exigir `--update-snapshots`.
+
+## O que é validado
+
+| Regra | Coberta por |
+| --- | --- |
+| Dígitos verificadores de CPF e CNPJ | `tests/unit/br.test.ts` |
+| Linha digitável do boleto (47/48 dígitos): dígitos verificadores, banco e vencimento | `tests/unit/boleto.test.ts` |
+| Aritmética de dinheiro em centavos: total, desconto, imposto e parcelas | `tests/unit/money.test.ts` |
+| Transições de status da proposta (trava após o envio, nova versão ao editar) | `tests/unit/status.test.ts`, `tests/integration/proposals.test.ts` |
+| Integridade do PDF assinado e leitura do signatário | `tests/unit/pades.test.ts` |
+| Autenticador (TOTP) e códigos de recuperação | `tests/integration/totp.test.ts` |
+| Ciclo da cobrança: aberta, paga, vencida, cancelada | `tests/integration/charges.test.ts` |
+| Tratamento da resposta da consulta de CNPJ | `tests/unit/cnpj-lookup.test.ts` |
+| Acessibilidade (axe, color-contrast ativo) e regressão visual em 1440 e 390 | `tests/e2e/a11y.spec.ts`, `tests/e2e/visual.spec.ts` |
 
 ## Decisões
 

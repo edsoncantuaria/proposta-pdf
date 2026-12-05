@@ -11,3 +11,4 @@ next-env.d.ts
 .lighthouse
 public/pdf.worker.min.mjs
 data/*.log
+.claude/
