@@ -27,7 +27,15 @@
 > Version 0.3.1, single instance (one owner per workspace), ready to use in production on your own server. Proposals use advanced electronic signature (Brazilian Law 14.063/2020) with optional gov.br/ICP-Brasil PDF attachment, and installment boleto billing (manual or via Asaas). Set `BRIO_SMTP_URL` so emails reach people; without it they go to a log file. See [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
+  <img src="./docs/screenshots/hero.jpg" alt="Brio landing page: headline, call to action, and the editor with the PDF preview and the phone link" width="760">
+</div>
+
+<div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Brio editor: item form on the left and the A4 PDF preview on the right" width="760">
+</div>
+
+<div align="center">
+  <img src="./docs/assets/preview.gif" alt="Brio screens in sequence: Today, proposals list, editor with the PDF preview and the client link on a phone" width="760">
 </div>
 
 ## What it is
@@ -77,9 +85,9 @@ Or with Docker: `docker build -t brio .` and `docker run -p 3000:3000 -v brio-da
 ## How to test
 
 ```sh
-npm run check      # glossary, design tokens, lint, types, unit and integration tests
+npm run check      # glossary, design tokens, lint, types, 140 unit and integration tests
 npm run build
-npx playwright test  # 18 end-to-end tests, axe, visual regression at 1440 and 390 (needs Google Chrome)
+npx playwright test  # 29 end-to-end tests (17 more are skipped by design per viewport), axe, visual regression at 1440 and 390 (needs Google Chrome)
 ```
 
 The same commands run in `.github/workflows/ci.yml`. The visual baselines in `tests/e2e/__screenshots__` were generated on one Linux machine; another OS may render fonts differently and need `--update-snapshots`.
@@ -97,6 +105,7 @@ The same commands run in `.github/workflows/ci.yml`. The visual baselines in `te
 | Charges lifecycle: open, paid, overdue, canceled | `tests/integration/charges.test.ts` |
 | CNPJ lookup response handling | `tests/unit/cnpj-lookup.test.ts` |
 | Accessibility (axe, color-contrast on) and visual regression at 1440 and 390 | `tests/e2e/a11y.spec.ts`, `tests/e2e/visual.spec.ts` |
+| Landing motion: hero path animates and ends complete, reduced motion shows the final state, sections reach full opacity | `tests/e2e/landing-motion.spec.ts` |
 
 ## Decisions
 

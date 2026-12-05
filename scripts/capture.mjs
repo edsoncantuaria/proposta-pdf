@@ -264,6 +264,27 @@ async function captureLocale(browser, { email, pass, draftId, pubToken, outDir }
   }
 }
 
+// Hero do README (topo da landing em PT-BR) e GIF de prévia montado com as capturas reais do app.
+async function captureShowcase(browser) {
+  const shots = resolve(ROOT, "docs/screenshots");
+  const assets = resolve(ROOT, "docs/assets");
+  mkdirSync(shots, { recursive: true });
+  mkdirSync(assets, { recursive: true });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, locale: "pt-BR" });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: resolve(shots, "hero.jpg"), type: "jpeg", quality: 86 });
+  await ctx.close();
+  const sources = ["hoje", "propostas", "editor", "link"].map((n) => resolve(ROOT, `public/landing/${n}.jpg`));
+  const args = ["-y", "-loglevel", "error"];
+  for (const f of sources) args.push("-loop", "1", "-t", "1.6", "-i", f);
+  const scaled = sources.map((_, i) => `[${i}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1[v${i}]`);
+  const filter = `${scaled.join(";")};${sources.map((_, i) => `[v${i}]`).join("")}concat=n=${sources.length}:v=1:a=0,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse`;
+  execFileSync("ffmpeg", [...args, "-filter_complex", filter, "-r", "8", resolve(assets, "preview.gif")]);
+}
+
 try {
   await waitReady();
   execFileSync("node", ["scripts/seed.mjs"], {
@@ -282,6 +303,8 @@ try {
   try {
     await captureLocale(browser, { email: "demo@brio.test", pass: "demo-brio-2026", draftId: ptDraft, pubToken: ptTok, outDir: resolve(ROOT, "public/landing") });
     console.log("PT-BR captures + webp OK");
+    await captureShowcase(browser);
+    console.log("hero + preview.gif OK");
     await captureLocale(browser, { ...enInfo, outDir: resolve(ROOT, "public/landing/en") });
     console.log("EN/USD captures + webp OK");
   } finally {

@@ -22,6 +22,10 @@
   <img src="./docs/screenshots/editor.jpg" alt="Editor de Brio: formulario de ítems a la izquierda y vista previa del PDF A4 a la derecha" width="760">
 </div>
 
+<div align="center">
+  <img src="./docs/assets/preview.gif" alt="Pantallas de Brio en secuencia: Hoy, lista de propuestas, editor con la vista previa del PDF y el enlace del cliente en el móvil" width="760">
+</div>
+
 ## Qué es
 
 Brio es un sistema de propuestas, no un formulario que imprime un PDF. Escribes la propuesta desde una plantilla, eliges al cliente, traes ítems del catálogo y el total, el descuento, el impuesto y las cuotas se calculan solos. La vista previa junto al formulario es el PDF real (portugués o inglés, dos paletas).

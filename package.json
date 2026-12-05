@@ -25,7 +25,8 @@
     "predev": "node scripts/copy-assets.mjs",
     "prebuild": "node scripts/copy-assets.mjs && node scripts/gen-tokens.mjs",
     "capture": "node scripts/capture.mjs",
-    "check:copy": "node scripts/check-copy.mjs"
+    "check:copy": "node scripts/check-copy.mjs",
+    "format": "eslint . --fix"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

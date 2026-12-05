@@ -72,6 +72,9 @@ export default async function Landing() {
                 <a className="btn" style={{ minHeight: 52, padding: "0 22px", borderRadius: "var(--r-pill)" }} href="#como">{c.ctaSecondary}</a>
               </div>
               <p className="hint" style={{ marginTop: 14 }}>{c.note}</p>
+              <ol className="track" aria-label={c.track.label}>
+                {c.track.steps.map((step, i) => <li key={step} style={{ "--i": i } as React.CSSProperties}>{step}</li>)}
+              </ol>
             </div>
             <div className="hero-stage">
               <div className="shot hero-desktop">

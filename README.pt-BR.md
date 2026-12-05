@@ -23,7 +23,15 @@
 > Versão 0.3.1, instância única (um dono por espaço), pronta para uso em produção no seu servidor. A proposta usa assinatura eletrônica avançada (Lei 14.063/2020) com anexo opcional de PDF assinado no gov.br/ICP-Brasil, e cobrança por boleto ligada às parcelas (manual ou via Asaas). Defina `BRIO_SMTP_URL` para os e-mails chegarem às pessoas; sem isso vão para um arquivo de log. Veja [docs/runbook.md](docs/runbook.md).
 
 <div align="center">
+  <img src="./docs/screenshots/hero.jpg" alt="Landing do Brio: título, botão de criar proposta e o editor com a prévia do PDF e o link no celular" width="760">
+</div>
+
+<div align="center">
   <img src="./docs/screenshots/editor.jpg" alt="Editor do Brio: formulário de itens à esquerda e a prévia do PDF A4 à direita" width="760">
+</div>
+
+<div align="center">
+  <img src="./docs/assets/preview.gif" alt="Telas do Brio em sequência: Hoje, lista de propostas, editor com a prévia do PDF e o link do cliente no celular" width="760">
 </div>
 
 ## O que é
@@ -73,9 +81,9 @@ Ou com Docker: `docker build -t brio .` e `docker run -p 3000:3000 -v brio-data:
 ## Como testar
 
 ```sh
-npm run check      # glossário, tokens, lint, tipos, testes unitários e de integração
+npm run check      # glossário, tokens, lint, tipos, 140 testes unitários e de integração
 npm run build
-npx playwright test  # 18 testes ponta a ponta, axe, regressão visual em 1440 e 390 (precisa do Google Chrome)
+npx playwright test  # 29 testes ponta a ponta (outros 17 são pulados por projeto, de propósito), axe, regressão visual em 1440 e 390 (precisa do Google Chrome)
 ```
 
 Os mesmos comandos rodam em `.github/workflows/ci.yml`. As imagens de referência da regressão visual (`tests/e2e/__screenshots__`) foram geradas em uma máquina Linux; outro sistema pode renderizar as fontes de outro jeito e exigir `--update-snapshots`.
@@ -93,6 +101,7 @@ Os mesmos comandos rodam em `.github/workflows/ci.yml`. As imagens de referênci
 | Ciclo da cobrança: aberta, paga, vencida, cancelada | `tests/integration/charges.test.ts` |
 | Tratamento da resposta da consulta de CNPJ | `tests/unit/cnpj-lookup.test.ts` |
 | Acessibilidade (axe, color-contrast ativo) e regressão visual em 1440 e 390 | `tests/e2e/a11y.spec.ts`, `tests/e2e/visual.spec.ts` |
+| Movimento da landing: a trilha do hero anima e termina completa, movimento reduzido mostra o estado final, seções chegam a opacidade total | `tests/e2e/landing-motion.spec.ts` |
 
 ## Decisões
 
